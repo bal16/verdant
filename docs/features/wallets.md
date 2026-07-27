@@ -6,7 +6,7 @@ Track money across multiple wallets (e.g. Cash, Bank, E-Wallet).
 ## Database Schema
 
 ### `wallets`
-- `id` (UUID)
+- `id` (CUID2)
 - `name` (TEXT)
 - `type` ('cash' | 'bank' | 'e-wallet')
 - `icon` (TEXT)

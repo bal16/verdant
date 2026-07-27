@@ -6,7 +6,7 @@ Set and monitor spending limits per category.
 ## Database Schema
 
 ### `budgets`
-- `id` (UUID)
+- `id` (CUID2)
 - `category_id` (FK to categories)
 - `amount` (INTEGER, limit)
 - `period` ('daily' | 'weekly' | 'monthly')

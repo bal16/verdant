@@ -17,7 +17,7 @@
 | Bottom Sheets | `@gorhom/bottom-sheet` v5 |
 | Animations | `react-native-reanimated` v4 |
 | Gestures | `react-native-gesture-handler` |
-| UUID Generation | `expo-crypto` (`randomUUID()`) |
+| ID Generation | `@paralleldrive/cuid2` (Generated in Service Layer) |
 | Persistent Cache | `@react-native-async-storage/async-storage` (for settings/sync state) |
 | Secure Storage | `expo-secure-store` (for Custom PIN encryption) |
 | Dev Tools | `expo-drizzle-studio-plugin` (in-app DB inspector) |

@@ -6,7 +6,7 @@ Record income and expense transactions. Organize spending into categories.
 ## Database Schema
 
 ### `transactions`
-- `id` (UUID)
+- `id` (CUID2)
 - `wallet_id` (FK to wallets, CASCADE)
 - `category_id` (FK to categories, RESTRICT)
 - `amount` (INTEGER)
@@ -17,7 +17,7 @@ Record income and expense transactions. Organize spending into categories.
 - `created_at` (INTEGER)
 
 ### `categories`
-- `id` (UUID)
+- `id` (CUID2)
 - `name` (TEXT)
 - `type` ('income' | 'expense')
 - `icon` (TEXT)
