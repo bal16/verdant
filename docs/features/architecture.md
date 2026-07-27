@@ -10,6 +10,7 @@
 | Database | `expo-sqlite` v16 (synchronous API) |
 | ORM | `drizzle-orm` 1.0.0-rc.4 |
 | State Management | `zustand` v5 |
+| Data Validation | `zod` + `drizzle-zod` |
 | Styling | `nativewind` v4 (TailwindCSS for RN) |
 | UI Primitives | Custom components + `@rn-primitives` |
 | Icons | `@react-native-vector-icons/ionicons` |
@@ -17,7 +18,8 @@
 | Animations | `react-native-reanimated` v4 |
 | Gestures | `react-native-gesture-handler` |
 | UUID Generation | `expo-crypto` (`randomUUID()`) |
-| Persistent Cache | `@react-native-async-storage/async-storage` (for sync state) |
+| Persistent Cache | `@react-native-async-storage/async-storage` (for settings/sync state) |
+| Secure Storage | `expo-secure-store` (for Custom PIN encryption) |
 | Dev Tools | `expo-drizzle-studio-plugin` (in-app DB inspector) |
 
 ## Project Structure
@@ -59,6 +61,7 @@ erDiagram
         string icon
         string color
         integer created_at
+        integer updated_at
     }
 
     TRANSACTIONS {
@@ -71,6 +74,7 @@ erDiagram
         integer transaction_date
         integer synced_at
         integer created_at
+        integer updated_at
     }
 
     BUDGETS {
@@ -81,7 +85,47 @@ erDiagram
         integer start_date
         integer end_date
         integer created_at
+        integer updated_at
     }
+
+    TOMBSTONES {
+        string id PK
+        string table_name
+        integer deleted_at
+    }
+```
+
+## Key-Value & Secure Storage
+While SQLite handles heavy relational data, we use Key-Value stores for lightweight user preferences and security configurations.
+
+```mermaid
+classDiagram
+    namespace Local_Storage {
+        class AsyncStorage {
+            <<zustand-persist>>
+            +@settings_storage
+            +@sync_storage
+        }
+        class SecureStore {
+            <<expo-secure-store>>
+            +@app_pin
+        }
+    }
+    
+    class useSettingsStore {
+        +string theme
+        +string language
+        +string baseCurrency
+        +boolean isAppLockEnabled
+    }
+    
+    class useSyncStore {
+        +integer lastSyncedAt
+    }
+    
+    AsyncStorage "1" *-- "1" useSettingsStore : persists
+    AsyncStorage "1" *-- "1" useSyncStore : persists
+    SecureStore "1" *-- "1" AppLock : encrypts Custom PIN
 ```
 
 ## UI Design System

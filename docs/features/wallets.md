@@ -24,6 +24,39 @@ Default Wallets (Seeded): Uang Tunai, Rekening Bank, E-Wallet.
 - **WalletCard:** Chip UI in dashboard.
 - **BalanceCard:** Overall balance display.
 - **Wallet Picker:** A horizontal scrollable list of wallet chips integrated into the `AddTransactionSheet`.
+- **Wallet Form:** *(Planned)* Form to create and edit wallet records.
 
 ## Status & TODOs
 *Tracked in [Kanban Board](../todo/)*
+
+## Diagrams
+
+### Activity Diagram (Wallet CRUD & Balance)
+```mermaid
+flowchart LR
+    A[User UI] -->|Create/Edit Wallet| B[useWalletStore]
+    A -->|View Balance| C[Dashboard UI]
+    B --> D{wallet.service.ts}
+    D -->|Insert/Update| E[(DB: Wallets)]
+    E --> F[Return Wallet]
+    F --> G[Store Updates State]
+    G --> H[UI Re-renders]
+    C -->|Reads from| G
+```
+
+### Sequence Diagram (Wallet Balance Calculation)
+```mermaid
+sequenceDiagram
+    participant UI as Dashboard Screen
+    participant Store as useWalletStore
+    participant Service as wallet.service.ts
+    participant DB as SQLite
+
+    UI->>Store: fetchWallets()
+    Store->>Service: getWallets()
+    Service->>DB: SELECT * FROM wallets
+    DB-->>Service: Return wallets data
+    Service-->>Store: Return Wallets[]
+    Store->>Store: Update local state (wallets)
+    Store-->>UI: Render WalletCard & BalanceCard
+```
