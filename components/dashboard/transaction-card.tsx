@@ -1,0 +1,52 @@
+import Ionicons, {
+  type IoniconsIconName,
+} from "@react-native-vector-icons/ionicons";
+import { View } from "react-native";
+import { Text } from "../ui/text";
+
+export interface TransactionCardProps {
+  transaction: {
+    id: string;
+    name: string;
+    category: string;
+    type: "income" | "expense";
+    amount: number;
+    icon: IoniconsIconName;
+  };
+}
+
+export const TransactionCard = ({ transaction }: TransactionCardProps) => {
+  return (
+    <View className="flex-row items-center justify-between w-full p-4 mb-6 border rounded-lg bg-card border-border">
+      <View className="flex-row items-center justify-between gap-10 ">
+        <View className="p-3 rounded-lg bg-muted-foreground/10">
+          <Text className="text-muted-foreground">
+            <Ionicons name={transaction.icon} size={24} color="currentColor" />
+          </Text>
+        </View>
+
+        <View>
+          <Text variant="h4" className="font-semibold">
+            {transaction.name || "Spent"}
+          </Text>
+          <Text variant="p" className="">
+            {transaction.category || "Food"}
+          </Text>
+        </View>
+      </View>
+      {/* expense (-) income (+)<Text */}
+      <View
+        className={
+          transaction.type === "expense" ? "text-destructive" : "text-green-500"
+        }
+      >
+        <Text variant="p" className="text-xl font-semibold">
+          {transaction.type === "expense" ? "-" : "+"}
+          {transaction.amount
+            ? `Rp${transaction.amount.toLocaleString()}`
+            : "Rp0"}
+        </Text>
+      </View>
+    </View>
+  );
+};

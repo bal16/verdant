@@ -1,0 +1,81 @@
+import { SafeArea } from "@/components/ui/safe-area";
+import { ThemeProvider } from "@/components/ui/theme-provider";
+import { db, expoDb } from "@/db/client";
+import { seedDatabase } from "@/db/seed";
+import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
+import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
+import { useDrizzleStudio } from "expo-drizzle-studio-plugin";
+import { SplashScreen, Stack } from "expo-router";
+import { useEffect, useState } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import migrations from "../drizzle/migrations";
+import "../global.css";
+
+// Mencegah SplashScreen menutup otomatis secara prematur
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  // @ts-expect-error
+  const { success, error } = useMigrations(db, migrations);
+  const [isReady, setIsReady] = useState(false);
+
+  useDrizzleStudio(expoDb);
+
+  useEffect(() => {
+    async function initializeApp() {
+      if (success) {
+        try {
+          await seedDatabase(db);
+        } catch (e) {
+          console.error("Gagal melakukan seeding database:", e);
+        } finally {
+          setIsReady(true);
+          // Sembunyikan splash screen hanya ketika migrasi dan seeding selesai
+          await SplashScreen.hideAsync();
+        }
+      }
+    }
+
+    initializeApp();
+  }, [success]);
+
+  // Sembunyikan splash screen jika terjadi error migrasi
+  useEffect(() => {
+    if (error) {
+      SplashScreen.hideAsync();
+    }
+  }, [error]);
+
+  // Jika terjadi error pada migrasi database
+  if (error) {
+    return (
+      <ThemeProvider defaultTheme="system">
+        <SafeArea variant="default">
+          <Stack screenOptions={{ headerShown: false }}>
+            {/* Sediakan fallback screen atau tampilkan error di sini */}
+          </Stack>
+        </SafeArea>
+      </ThemeProvider>
+    );
+  }
+
+  // Jika database belum siap, biarkan SplashScreen Native yang tampil (menghindari merender UI prematur)
+  if (!success || !isReady) {
+    return null;
+  }
+
+  // Render utama setelah semuanya siap
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <BottomSheetModalProvider>
+        <ThemeProvider defaultTheme="system">
+          <SafeArea variant="default">
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="(tabs)" />
+            </Stack>
+          </SafeArea>
+        </ThemeProvider>
+      </BottomSheetModalProvider>
+    </GestureHandlerRootView>
+  );
+}

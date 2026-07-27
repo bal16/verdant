@@ -1,0 +1,337 @@
+import { cn } from "@/lib/utils";
+import { useCategoryStore } from "@/store/useCategoryStore";
+import { useTransactionStore } from "@/store/useTransactionStore";
+import { useWalletStore } from "@/store/useWalletStore";
+import { BottomSheetModal, useBottomSheetModal } from "@gorhom/bottom-sheet";
+import Ionicons, {
+  type IoniconsIconName,
+} from "@react-native-vector-icons/ionicons";
+import { forwardRef, useEffect, useState, type ReactNode } from "react";
+import { Pressable, ScrollView, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
+import { Numpad, numpadKeys } from "./numpad";
+import { BottomSheet } from "./ui/bottom-sheet";
+import { Button } from "./ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "./ui/collapsible";
+import { Input } from "./ui/input";
+import { Select } from "./ui/select";
+import { Text } from "./ui/text";
+
+type TransactionType = "expense" | "income";
+
+const AddTransactionSheet = forwardRef<BottomSheetModal>((_props, ref) => {
+  const { dismiss } = useBottomSheetModal();
+
+  // --- Form state ---
+  const [amount, setAmount] = useState("0");
+  const [transactionType, setTransactionType] =
+    useState<TransactionType>("expense");
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [notes, setNotes] = useState("");
+
+  // --- Store selectors ---
+  const categories = useCategoryStore((state) => state.categories);
+  const fetchCategories = useCategoryStore((state) => state.fetchCategories);
+  const addTransaction = useTransactionStore((state) => state.addTransaction);
+  const wallets = useWalletStore((state) => state.wallets);
+  const fetchWallets = useWalletStore((state) => state.fetchWallets);
+
+  const defaultWalletId = wallets[0]?.id ?? "";
+
+  // --- Category filtering by transaction type ---
+  const filteredCategories = categories.filter(
+    (c) => c.type === transactionType,
+  );
+  const initialCategories = filteredCategories.slice(0, 4);
+  const collapsibleCategories = filteredCategories.slice(4);
+
+  // --- Validation ---
+  const isValid = amount !== "0" && !!selectedCategory && !!defaultWalletId;
+
+  // --- Numpad handlers ---
+  const handleNumpadPress = (key: string) => {
+    if (key === "backspace") {
+      setAmount((prev) => (prev.length > 1 ? prev.slice(0, -1) : "0"));
+    } else if (amount === "0" && key !== "00") {
+      setAmount(key);
+    } else if (amount !== "0") {
+      setAmount((prev) => prev + key);
+    }
+  };
+
+  const handleBackSpaceHold = () => setAmount("0");
+
+  // --- Type toggle — resets category since types don't share categories ---
+  const handleTypeChange = (type: TransactionType) => {
+    setTransactionType(type);
+    setSelectedCategory("");
+  };
+
+  // --- Save ---
+  const handleSave = () => {
+    if (!isValid) return;
+
+    addTransaction({
+      amount: Number(amount),
+      categoryId: selectedCategory,
+      type: transactionType,
+      // TODO: for now, we just use the first wallet as the default wallet. In the future, we can allow users to select a wallet when adding a transaction.
+      walletId: defaultWalletId,
+      notes: notes.trim() !== "" ? notes.trim() : null,
+      transactionDate: new Date(),
+    });
+
+    // Reset form for next use
+    setAmount("0");
+    setSelectedCategory("");
+    setNotes("");
+    setTransactionType("expense");
+    dismiss();
+  };
+
+  const formattedAmount = new Intl.NumberFormat("id-ID").format(Number(amount));
+
+  useEffect(() => {
+    fetchCategories();
+    fetchWallets();
+  }, [fetchCategories, fetchWallets]);
+
+  return (
+    <BottomSheet ref={ref} snapPoints={["90%"]}>
+      {/* Header — "New" + inline type selector styled as plain text */}
+      <View className="flex-row items-center justify-between px-4 pt-2 pb-3">
+        <View className="flex-row items-center">
+          <Text variant="h3" className="mr-1 font-semibold">
+            New
+          </Text>
+          {/* Wrap in self-start so the unconstrained Select View doesn't stretch */}
+          <View className="self-start">
+            <Select
+              value={transactionType}
+              onValueChange={(val) => handleTypeChange(val as TransactionType)}
+              options={[
+                { label: "Expense", value: "expense" },
+                { label: "Income", value: "income" },
+              ]}
+              className="px-1 bg-transparent border-0 h-9 w-28"
+            />
+          </View>
+        </View>
+        <Pressable
+          onPress={() => dismiss()}
+          className="p-2 rounded-full active:bg-muted"
+        >
+          <Text className="text-muted-foreground">
+            <Ionicons name="close" size={24} color="currentColor" />
+          </Text>
+        </Pressable>
+      </View>
+
+      <View className="flex-1">
+        <ScrollView keyboardShouldPersistTaps="handled">
+          {/* Amount Display */}
+          <View className="items-center py-4 border-b border-border">
+            <View className="flex-row items-baseline space-x-2">
+              <Text className="text-2xl font-semibold text-muted-foreground">
+                Rp
+              </Text>
+              <View className="flex-row items-center space-x-1">
+                <Text className="text-5xl font-bold tracking-tight text-foreground">
+                  {formattedAmount}
+                </Text>
+                {/* Blinking cursor */}
+                <ReanimatedBlink>
+                  <View className="w-[2px] h-10 rounded-full bg-primary" />
+                </ReanimatedBlink>
+              </View>
+            </View>
+
+            {/* Notes — inline TextInput */}
+            {/* <View className=""> */}
+            <Input
+              value={notes}
+              onChangeText={setNotes}
+              placeholder="Add a note..."
+              placeholderTextColor="#9ca3af"
+              returnKeyType="done"
+              className="flex-1 px-4 py-2 mt-6 text-sm border rounded-lg border-border w-72"
+              leadingIcon={
+                <Text className="mr-3 text-muted-foreground">
+                  <Ionicons
+                    name="pencil-outline"
+                    size={16}
+                    color="currentColor"
+                  />
+                </Text>
+              }
+            />
+            {/* </View> */}
+          </View>
+
+          {/* Categories */}
+          <View className="px-4 py-6">
+            <Collapsible>
+              <View className="flex-row items-center justify-between mb-3">
+                <Text className="text-sm font-semibold tracking-wider uppercase text-muted-foreground">
+                  Category
+                </Text>
+                {collapsibleCategories.length > 0 && (
+                  <CollapsibleTrigger>
+                    <Text className="font-semibold text-primary">More</Text>
+                  </CollapsibleTrigger>
+                )}
+              </View>
+
+              {filteredCategories.length === 0 && (
+                <Text className="py-4 text-sm text-center text-muted-foreground">
+                  No categories found.
+                </Text>
+              )}
+
+              <View className="flex-row flex-wrap justify-center gap-4">
+                {initialCategories.map((category) => (
+                  <Pressable
+                    key={category.id}
+                    onPress={() => setSelectedCategory(category.id)}
+                    className="items-center w-20 space-y-2"
+                  >
+                    <View
+                      className={`size-14 items-center justify-center rounded-2xl border-2 ${
+                        selectedCategory === category.id
+                          ? "bg-primary border-primary"
+                          : "bg-card border-transparent"
+                      }`}
+                    >
+                      <Text
+                        className={
+                          selectedCategory === category.id
+                            ? "text-primary-foreground"
+                            : "text-muted-foreground"
+                        }
+                      >
+                        <Ionicons
+                          name={category.icon as IoniconsIconName}
+                          size={28}
+                          color="currentColor"
+                        />
+                      </Text>
+                    </View>
+                    <Text
+                      className={cn(
+                        "text-center",
+                        `text-xs font-semibold ${
+                          selectedCategory === category.id
+                            ? "text-primary"
+                            : "text-muted-foreground"
+                        }`,
+                      )}
+                    >
+                      {category.name}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              <CollapsibleContent>
+                <View className="flex-row flex-wrap justify-center gap-4 mt-4">
+                  {collapsibleCategories.map((category) => (
+                    <Pressable
+                      key={category.id}
+                      onPress={() => setSelectedCategory(category.id)}
+                      className="items-center w-20 space-y-2"
+                    >
+                      <View
+                        className={`size-14 items-center justify-center rounded-2xl border-2 ${
+                          selectedCategory === category.id
+                            ? "bg-primary border-primary"
+                            : "bg-card border-transparent"
+                        }`}
+                      >
+                        <Text
+                          className={
+                            selectedCategory === category.id
+                              ? "text-primary-foreground"
+                              : "text-muted-foreground"
+                          }
+                        >
+                          <Ionicons
+                            name={category.icon as IoniconsIconName}
+                            size={28}
+                            color="currentColor"
+                          />
+                        </Text>
+                      </View>
+                      <Text
+                        className={`text-xs font-semibold ${
+                          selectedCategory === category.id
+                            ? "text-primary"
+                            : "text-muted-foreground"
+                        }`}
+                      >
+                        {category.name}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </CollapsibleContent>
+            </Collapsible>
+          </View>
+        </ScrollView>
+      </View>
+
+      {/* Numpad & Save Button */}
+      <View className="px-1 pt-1 bg-muted/30">
+        <View className="flex-row flex-wrap items-center justify-center">
+          {numpadKeys.map((key) => (
+            <Numpad
+              key={key}
+              name={key}
+              onPress={() => handleNumpadPress(key)}
+              onLongPress={handleBackSpaceHold}
+            />
+          ))}
+        </View>
+
+        <View className="p-4 bg-card">
+          <Button
+            size="lg"
+            className="w-full h-14"
+            textClassName="text-lg font-semibold"
+            disabled={!isValid}
+            onPress={handleSave}
+          >
+            {transactionType === "expense" ? "Save Expense" : "Save Income"}
+          </Button>
+        </View>
+      </View>
+    </BottomSheet>
+  );
+});
+
+AddTransactionSheet.displayName = "AddTransactionSheet";
+
+const ReanimatedBlink = ({ children }: { children: ReactNode }) => {
+  const opacity = useSharedValue(1);
+
+  useEffect(() => {
+    opacity.value = withRepeat(withTiming(0.1, { duration: 500 }), -1, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+  }));
+
+  return <Animated.View style={animatedStyle}>{children}</Animated.View>;
+};
+
+export { AddTransactionSheet };
