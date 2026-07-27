@@ -1,13 +1,16 @@
 # Feature: Settings & Sync
 
 ## Requirements & Overview
+
 Customize preferences, manage data, app security, localization, and true local sync.
 
 ## State Management
+
 - **Store:** `useSyncStore` (persists `lastSyncedAt`), `useSettingsStore` (persists theme, language, base currency, custom PIN, and app lock toggle).
 
 ## UI & Components
-- **Settings Screen (`app/(tabs)/settings.tsx`)**: 
+
+- **Settings Screen (`app/(tabs)/settings.tsx`)**:
   - **User Profile**: Display "Local Account" for v1.0.
   - **Preferences**: Theme (Light/Dark/System), Language (System/EN/ID via `i18n`), Base Currency (IDR/USD/EUR).
   - **Security**: App Lock toggle, Set/Change Custom PIN.
@@ -17,11 +20,13 @@ Customize preferences, manage data, app security, localization, and true local s
 - **Lock Screen**: Overlays the app on startup/resume if App Lock is enabled. Uses Biometrics with Custom PIN fallback.
 
 ## Status & TODOs
+
 *Tracked in [Kanban Board](../todo/)*
 
 ## Diagrams
 
 ### Activity Diagram (True Sync / JSON Import)
+
 ```mermaid
 flowchart LR
     A[User UI] -->|Select JSON File| B[Parse JSON]
@@ -40,6 +45,7 @@ flowchart LR
 ```
 
 ### Sequence Diagram (True Sync Import)
+
 ```mermaid
 sequenceDiagram
     participant UI as Settings Screen

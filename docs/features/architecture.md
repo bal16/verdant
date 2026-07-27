@@ -1,10 +1,14 @@
 # Architecture Overview: SpendSense
 
-**Platform:** React Native (Expo SDK 54) · **Storage:** expo-sqlite + Drizzle ORM · **State:** Zustand · **UI:** NativeWind (TailwindCSS)
+**Platform:** React Native (Expo SDK 54) ·
+**Storage:** expo-sqlite + Drizzle ORM ·
+**State:** Zustand ·
+**UI:** NativeWind (TailwindCSS)
 
 ## Tech Stack
+
 | Layer | Technology |
-|-------|-----------|
+| ------- | ----------- |
 | Framework | Expo SDK 54 / React Native 0.81 |
 | Navigation | Expo Router v6 (file-based) |
 | Database | `expo-sqlite` v16 (synchronous API) |
@@ -23,6 +27,7 @@
 | Dev Tools | `expo-drizzle-studio-plugin` (in-app DB inspector) |
 
 ## Project Structure
+
 ```text
 money-tracker/
 ├── app/                        # Expo Router screens
@@ -35,7 +40,9 @@ money-tracker/
 ```
 
 ## Database Setup
-`db/client.ts` opens a **synchronous** SQLite database file `db.db` and wraps it with Drizzle ORM.
+
+`db/client.ts` opens a **synchronous** SQLite database file `db.db`
+and wraps it with Drizzle ORM.
 *Note: WAL mode and foreign key enforcement are commented out currently. (TODO)*
 
 ```mermaid
@@ -96,7 +103,9 @@ erDiagram
 ```
 
 ## Key-Value & Secure Storage
-While SQLite handles heavy relational data, we use Key-Value stores for lightweight user preferences and security configurations.
+
+While SQLite handles heavy relational data,
+we use Key-Value stores for lightweight user preferences and security configurations.
 
 ```mermaid
 classDiagram
@@ -129,4 +138,6 @@ classDiagram
 ```
 
 ## UI Design System
-Found in `components/ui/`, includes primitives like `Text`, `Button`, `Card`, `BottomSheet`, `ThemeProvider`, etc.
+
+Found in `components/ui/`, includes primitives
+like `Text`, `Button`, `Card`, `BottomSheet`, `ThemeProvider`, etc.

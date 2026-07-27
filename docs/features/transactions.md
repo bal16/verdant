@@ -1,11 +1,13 @@
 # Feature: Transactions & Categories
 
 ## Requirements & Overview
+
 Record income and expense transactions. Organize spending into categories.
 
 ## Database Schema
 
 ### `transactions`
+
 - `id` (CUID2)
 - `wallet_id` (FK to wallets, CASCADE)
 - `category_id` (FK to categories, RESTRICT)
@@ -17,6 +19,7 @@ Record income and expense transactions. Organize spending into categories.
 - `created_at` (INTEGER)
 
 ### `categories`
+
 - `id` (CUID2)
 - `name` (TEXT)
 - `type` ('income' | 'expense')
@@ -25,6 +28,7 @@ Record income and expense transactions. Organize spending into categories.
 - `created_at` (INTEGER)
 
 Default Categories (Seeded):
+
 - Makanan & Minuman (expense, red)
 - Transportasi (expense, blue)
 - Hiburan & Gaming (expense, green)
@@ -35,20 +39,24 @@ Default Categories (Seeded):
 - Lain-lain (income, gray)
 
 ## Service & Store
+
 - **Service:** `transaction.service.ts`, `category.service.ts`
   - *Note: `transaction.service.ts` is responsible for keeping `wallets.balance` synchronized during transaction mutations (create/update/delete).*
 - **Store:** `useTransactionStore`, `useCategoryStore`
 
 ## UI & Components
+
 - **TransactionSheet:** Bottom sheet for creating and editing transactions (amount, category, wallet picker, type). Uses custom `Numpad`. Includes a "Delete" button in the header during Edit mode. Uses `BottomSheetScrollView` to prevent gesture conflicts.
 - **TransactionCard:** Displays transaction details on lists. Click to open the `TransactionSheet` in Edit mode.
 
 ## Status & TODOs
+
 *Tracked in [Kanban Board](../todo/)*
 
 ## Diagrams
 
 ### Activity Diagram (Transaction Flow)
+
 ```mermaid
 flowchart LR
     A[User opens TransactionSheet] --> B{Action?}
@@ -66,6 +74,7 @@ flowchart LR
 ```
 
 ### Sequence Diagram (Add/Edit Transaction)
+
 ```mermaid
 sequenceDiagram
     participant UI as TransactionSheet

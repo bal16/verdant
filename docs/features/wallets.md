@@ -1,11 +1,13 @@
 # Feature: Wallets
 
 ## Requirements & Overview
+
 Track money across multiple wallets (e.g. Cash, Bank, E-Wallet).
 
 ## Database Schema
 
 ### `wallets`
+
 - `id` (CUID2)
 - `name` (TEXT)
 - `type` ('cash' | 'bank' | 'e-wallet')
@@ -17,21 +19,25 @@ Track money across multiple wallets (e.g. Cash, Bank, E-Wallet).
 Default Wallets (Seeded): Uang Tunai, Rekening Bank, E-Wallet.
 
 ## Service & Store
+
 - **Service:** `wallet.service.ts`
 - **Store:** `useWalletStore`
 
 ## UI & Components
+
 - **WalletCard:** Chip UI in dashboard.
 - **BalanceCard:** Overall balance display.
 - **Wallet Picker:** A horizontal scrollable list of wallet chips integrated into the `AddTransactionSheet`.
 - **Wallet Form:** *(Planned)* Form to create and edit wallet records.
 
 ## Status & TODOs
+
 *Tracked in [Kanban Board](../todo/)*
 
 ## Diagrams
 
 ### Activity Diagram (Wallet CRUD & Balance)
+
 ```mermaid
 flowchart LR
     A[User UI] -->|Create/Edit Wallet| B[useWalletStore]
@@ -45,6 +51,7 @@ flowchart LR
 ```
 
 ### Sequence Diagram (Wallet Balance Calculation)
+
 ```mermaid
 sequenceDiagram
     participant UI as Dashboard Screen

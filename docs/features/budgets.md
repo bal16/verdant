@@ -1,11 +1,13 @@
 # Feature: Budgets
 
 ## Requirements & Overview
+
 Set and monitor spending limits per category.
 
 ## Database Schema
 
 ### `budgets`
+
 - `id` (CUID2)
 - `category_id` (FK to categories)
 - `amount` (INTEGER, limit)
@@ -15,20 +17,24 @@ Set and monitor spending limits per category.
 - `created_at` (INTEGER)
 
 ## Service & Store
+
 - **Service:** `budget.service.ts` (Calculates `totalSpent`, `percentage`, and `isOverBudget` dynamically via SQL JOINs with `Transactions` filtered by category and date ranges).
 - **Store:** `useBudgetStore`
 
 ## UI & Components
+
 - **Budgets Screen (`app/(tabs)/budgets.tsx`)**: Lists budgets with progress bars.
 - **BudgetCard**: Progress bar color-coded (Green <=50%, Yellow 51-79%, Red >=80%).
 - **Budget Form:** *(Planned)* Form to create and edit budget configurations.
 
 ## Status & TODOs
+
 *Tracked in [Kanban Board](../todo/)*
 
 ## Diagrams
 
 ### Activity Diagram (Budget Tracking)
+
 ```mermaid
 flowchart LR
     A[User opens Budgets Tab] --> B[Fetch Budgets]
@@ -43,6 +49,7 @@ flowchart LR
 ```
 
 ### Sequence Diagram (Budget Calculation)
+
 ```mermaid
 sequenceDiagram
     participant UI as Budgets Screen

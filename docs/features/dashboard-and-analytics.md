@@ -1,22 +1,26 @@
 # Feature: Dashboard & Analytics
 
 ## Requirements & Overview
+
 View balance overview, recent transactions, and spending trends.
 
 ## UI & Components
-- **Dashboard (`app/(tabs)/dashboard.tsx`)**: 
+
+- **Dashboard (`app/(tabs)/dashboard.tsx`)**:
   - **BalanceCard**: Shows the Total Sum of all wallets.
   - **WalletCard**: Displays compact balance and navigates to Wallet Details on click.
   - **Transaction List**: Grouped by date (configurable grouping: day/month/year).
-- **Analytics (`app/(tabs)/analytics.tsx`)**: 
+- **Analytics (`app/(tabs)/analytics.tsx`)**:
   - Includes a Month/Year picker to dynamically filter charts and totals.
 
 ## Status & TODOs
+
 *Tracked in [Kanban Board](../todo/)*
 
 ## Diagrams
 
 ### Activity Diagram (Dashboard & Analytics Flow)
+
 ```mermaid
 flowchart LR
     A[User UI] -->|Opens Dashboard| B[Fetch Wallets & Transactions]
@@ -31,6 +35,7 @@ flowchart LR
 ```
 
 ### Sequence Diagram (Analytics Date Filtering)
+
 ```mermaid
 sequenceDiagram
     participant UI as Analytics Screen
