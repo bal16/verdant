@@ -1,0 +1,37 @@
+import {
+  createWallet as createWalletService,
+  getWallets,
+  updateWallet as updateWalletService,
+  type createWalletDTO,
+  type IWallet,
+} from "@/services/wallet.service";
+import { create } from "zustand";
+
+interface WalletState {
+  wallets: IWallet[];
+  totalBalance: number;
+  fetchWallets: () => void;
+  createWallet: (data: createWalletDTO) => void;
+  updateWallet: (id: string, data: Partial<createWalletDTO>) => void;
+}
+
+export const useWalletStore = create<WalletState>((set) => ({
+  wallets: [],
+  totalBalance: 0,
+  fetchWallets: () => {
+    const wallets = getWallets();
+    set({ wallets });
+  },
+  createWallet: (data) => {
+    const newWallet = createWalletService(data);
+    set((state) => ({ wallets: [...state.wallets, newWallet] }));
+  },
+  updateWallet: (id, data) => {
+    const updatedWallet = updateWalletService(id, data);
+    set((state) => ({
+      wallets: state.wallets.map((wallet) =>
+        wallet.id === id ? updatedWallet : wallet,
+      ),
+    }));
+  },
+}));

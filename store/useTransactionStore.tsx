@@ -1,0 +1,48 @@
+import {
+  createTransaction,
+  deleteTransaction as deleteTransactionService,
+  getTransactions,
+  updateTransaction as updateTransactionService,
+  type createTransactionDTO,
+  type ITransaction,
+} from "@/services/transaction.service";
+import { create } from "zustand";
+
+interface TransactionState {
+  transactions: ITransaction[];
+  fetchTransactions: () => void;
+  addTransaction: (transaction: createTransactionDTO) => void;
+  updateTransaction: (
+    id: ITransaction["id"],
+    data: Partial<createTransactionDTO>,
+  ) => void;
+  deleteTransaction: (id: ITransaction["id"]) => void;
+}
+
+export const useTransactionStore = create<TransactionState>((set) => ({
+  transactions: [],
+  fetchTransactions: () => {
+    const transactions = getTransactions();
+    set({ transactions });
+  },
+  addTransaction: (transaction) => {
+    const newTransaction = createTransaction(transaction);
+    set((state) => ({ transactions: [...state.transactions, newTransaction] }));
+  },
+  updateTransaction: (id, data) => {
+    const updated = updateTransactionService(id, data);
+    set((state) => ({
+      transactions: state.transactions.map((t) =>
+        t.id === id ? updated : t,
+      ),
+    }));
+  },
+  deleteTransaction: (id) => {
+    deleteTransactionService(id);
+    set((state) => ({
+      transactions: state.transactions.filter(
+        (transaction) => transaction.id !== id,
+      ),
+    }));
+  },
+}));
