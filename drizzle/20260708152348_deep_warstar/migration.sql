@@ -1,0 +1,1 @@
+ALTER TABLE `wallets` ADD `icon` text DEFAULT 'wallet-outline' NOT NULL;
