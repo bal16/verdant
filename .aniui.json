@@ -1,0 +1,110 @@
+{
+  "componentsDir": "components/ui",
+  "utilPath": "lib/utils.ts",
+  "theme": "default",
+  "style": "nativewind",
+  "tsx": true,
+  "sdkGeneration": "v4",
+  "installed": {
+    "card": {
+      "version": "0.4.0",
+      "hash": "01af7b1d",
+      "addedAt": "2026-07-08T01:41:12.697Z"
+    },
+    "text": {
+      "version": "0.4.0",
+      "hash": "e1729b9b",
+      "addedAt": "2026-07-08T01:41:12.696Z"
+    },
+    "input": {
+      "version": "0.4.0",
+      "hash": "40941cf2",
+      "addedAt": "2026-07-08T01:41:12.697Z"
+    },
+    "button": {
+      "version": "0.4.0",
+      "hash": "a949db07",
+      "addedAt": "2026-07-08T01:41:12.697Z"
+    },
+    "tabs": {
+      "version": "0.3.0",
+      "hash": "63595405",
+      "addedAt": "2026-06-29T14:27:46.161Z"
+    },
+    "theme-provider": {
+      "version": "0.3.0",
+      "hash": "56008849",
+      "addedAt": "2026-06-29T15:19:08.926Z"
+    },
+    "safe-area": {
+      "version": "0.3.0",
+      "hash": "76c50662",
+      "addedAt": "2026-07-03T12:56:06.669Z"
+    },
+    "badge": {
+      "version": "0.3.0",
+      "hash": "3d0961be",
+      "addedAt": "2026-07-03T13:05:22.872Z"
+    },
+    "area-chart": {
+      "version": "0.3.0",
+      "hash": "22cac0ab",
+      "addedAt": "2026-07-03T13:10:42.746Z"
+    },
+    "chart-tooltip": {
+      "version": "0.3.0",
+      "hash": "81015ac5",
+      "addedAt": "2026-07-03T13:10:42.747Z"
+    },
+    "separator": {
+      "version": "0.3.0",
+      "hash": "288090ab",
+      "addedAt": "2026-07-03T13:29:57.016Z"
+    },
+    "switch": {
+      "version": "0.3.0",
+      "hash": "9fce468e",
+      "addedAt": "2026-07-03T13:30:02.853Z"
+    },
+    "avatar": {
+      "version": "0.3.0",
+      "hash": "e1e5042d",
+      "addedAt": "2026-07-03T13:48:11.491Z"
+    },
+    "progress": {
+      "version": "0.4.0",
+      "hash": "c0ec12f4",
+      "addedAt": "2026-07-08T12:26:49.764Z"
+    },
+    "bottom-sheet": {
+      "version": "0.4.0",
+      "hash": "250cdfc7",
+      "addedAt": "2026-07-08T12:55:28.133Z"
+    },
+    "animate": {
+      "version": "0.4.0",
+      "hash": "ddacc252",
+      "addedAt": "2026-07-08T14:34:26.331Z"
+    },
+    "collapsible": {
+      "version": "0.4.0",
+      "hash": "93d70c14",
+      "addedAt": "2026-07-08T16:25:15.078Z"
+    },
+    "select": {
+      "version": "0.4.0",
+      "hash": "aec6b5dc",
+      "addedAt": "2026-07-10T08:14:57.231Z"
+    },
+    "radial-chart": {
+      "version": "0.4.0",
+      "hash": "6d840627",
+      "addedAt": "2026-07-13T13:20:16.446Z"
+    },
+    "pie-chart": {
+      "version": "0.4.0",
+      "hash": "2805d91a",
+      "addedAt": "2026-07-13T13:24:33.034Z"
+    }
+  }
+}
