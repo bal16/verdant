@@ -17,6 +17,8 @@ export default function Dashboard() {
   const wallets = useWalletStore((state) => state.wallets);
   const fetchWallets = useWalletStore((state) => state.fetchWallets);
   const totalBalance = useWalletStore((state) => state.totalBalance);
+  const isBalanceHidden = useWalletStore((state) => state.isBalanceHidden);
+  const toggleBalanceHidden = useWalletStore((state) => state.toggleBalanceHidden);
   const transactions = useTransactionStore((state) => state.transactions);
   const fetchTransactions = useTransactionStore(
     (state) => state.fetchTransactions,
@@ -44,15 +46,21 @@ export default function Dashboard() {
   
   const groupedRecent = useMemo(() => groupTransactionsByDate(recentTransactions), [recentTransactions]);
 
+  const displayBalance = selectedWalletId
+    ? wallets.find(w => w.id === selectedWalletId)?.balance || 0
+    : totalBalance;
+
   return (
     <View className="flex flex-1 px-3 bg-background text-foreground">
       <View className="pt-3 mb-2">
         <UnifiedBalanceCard
-          balance={totalBalance}
+          balance={displayBalance}
           transactions={transactions}
           wallets={wallets as any[]}
           selectedWalletId={selectedWalletId}
           onSelectWallet={setSelectedWalletId}
+          isBalanceHidden={isBalanceHidden}
+          toggleBalanceHidden={toggleBalanceHidden}
         />
       </View>
       <View className="flex-row items-center justify-between px-4 pt-2">
@@ -72,6 +80,7 @@ export default function Dashboard() {
         renderItem={({ item }) => (
           <TransactionCard
             onPress={() => setEditingTransaction(item)}
+            isHidden={isBalanceHidden}
             transaction={{
               ...item,
               name: item.notes || item.category?.name || "No Name",

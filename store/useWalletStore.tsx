@@ -10,6 +10,8 @@ import { create } from "zustand";
 interface WalletState {
   wallets: IWallet[];
   totalBalance: number;
+  isBalanceHidden: boolean;
+  toggleBalanceHidden: () => void;
   fetchWallets: () => void;
   createWallet: (data: CreateWalletInput) => void;
   updateWallet: (id: string, data: Partial<CreateWalletInput>) => void;
@@ -18,6 +20,8 @@ interface WalletState {
 export const useWalletStore = create<WalletState>((set) => ({
   wallets: [],
   totalBalance: 0,
+  isBalanceHidden: false,
+  toggleBalanceHidden: () => set((state) => ({ isBalanceHidden: !state.isBalanceHidden })),
   fetchWallets: () => {
     const wallets = getWallets();
     const totalBalance = wallets.reduce((sum, w) => sum + w.balance, 0);

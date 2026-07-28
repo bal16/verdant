@@ -14,9 +14,10 @@ export interface TransactionCardProps {
     icon: IoniconsIconName;
   };
   onPress?: () => void;
+  isHidden?: boolean;
 }
 
-export const TransactionCard = ({ transaction, onPress }: TransactionCardProps) => {
+export const TransactionCard = ({ transaction, onPress, isHidden }: TransactionCardProps) => {
   return (
     <Pressable onPress={onPress}>
       <View className="flex-row items-center justify-between w-full p-4 mb-6 border rounded-lg bg-card border-border">
@@ -43,10 +44,12 @@ export const TransactionCard = ({ transaction, onPress }: TransactionCardProps) 
         }
       >
         <Text variant="p" className="text-xl font-semibold">
-          {transaction.type === "expense" ? "-" : "+"}
-          {transaction.amount
-            ? `Rp${transaction.amount.toLocaleString()}`
-            : "Rp0"}
+          {isHidden ? "********" : (
+            <>
+              {transaction.type === "expense" ? "-" : "+"}
+              {transaction.amount ? `Rp${transaction.amount.toLocaleString()}` : "Rp0"}
+            </>
+          )}
         </Text>
       </View>
       </View>
