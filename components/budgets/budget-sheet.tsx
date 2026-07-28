@@ -1,0 +1,282 @@
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Text } from "@/components/ui/text";
+import { createBudgetSchema, type CreateBudgetInput } from "@/db/validation";
+import { useThemeColor } from "@/lib/colors";
+import { useBudgetStore } from "@/store/useBudgetStore";
+import { useCategoryStore } from "@/store/useCategoryStore";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { BottomSheetModal, useBottomSheetModal } from "@gorhom/bottom-sheet";
+import Ionicons from "@react-native-vector-icons/ionicons";
+import { forwardRef, useEffect, useState, useMemo } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { Alert, Pressable, ScrollView, View } from "react-native";
+
+const PERIODS = [
+  { label: "Daily", value: "daily" },
+  { label: "Weekly", value: "weekly" },
+  { label: "Monthly", value: "monthly" },
+];
+
+const calculateDatesForPeriod = (period: "daily" | "weekly" | "monthly") => {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+
+  if (period === "daily") {
+    const end = new Date(start);
+    end.setHours(23, 59, 59, 999);
+    return { startDate: start, endDate: end };
+  }
+  
+  if (period === "weekly") {
+    // Start of week (Monday)
+    const day = start.getDay();
+    const diff = start.getDate() - day + (day === 0 ? -6 : 1);
+    start.setDate(diff);
+    
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+    end.setHours(23, 59, 59, 999);
+    return { startDate: start, endDate: end };
+  }
+
+  // Monthly
+  start.setDate(1);
+  const end = new Date(start.getFullYear(), start.getMonth() + 1, 0, 23, 59, 59, 999);
+  return { startDate: start, endDate: end };
+};
+
+export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
+  const { dismiss } = useBottomSheetModal();
+  
+  const budgets = useBudgetStore((state) => state.budgets);
+  const editingBudget = useBudgetStore((state) => state.editingBudget);
+  const setEditingBudget = useBudgetStore((state) => state.setEditingBudget);
+  const createBudget = useBudgetStore((state) => state.createBudget);
+  const updateBudget = useBudgetStore((state) => state.updateBudget);
+  const deleteBudget = useBudgetStore((state) => state.deleteBudget);
+
+  const categories = useCategoryStore((state) => state.categories);
+  const fetchCategories = useCategoryStore((state) => state.fetchCategories);
+
+  const foregroundColor = useThemeColor("--foreground");
+  
+  const [deleteError, setDeleteError] = useState("");
+
+  const availableCategories = useMemo(() => {
+    // Only expense categories
+    const expenses = categories.filter((c) => c.type === "expense");
+    
+    // If editing, allow the current budget's category, otherwise filter out categories that already have budgets
+    if (editingBudget) {
+      return expenses.map(c => ({ label: c.name, value: c.id }));
+    }
+    
+    const budgetCategoryIds = new Set(budgets.map(b => b.categoryId));
+    return expenses
+      .filter((c) => !budgetCategoryIds.has(c.id))
+      .map(c => ({ label: c.name, value: c.id }));
+  }, [categories, budgets, editingBudget]);
+
+  const {
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<CreateBudgetInput>({
+    resolver: zodResolver(createBudgetSchema),
+    defaultValues: {
+      categoryId: "",
+      amount: 0,
+      period: "monthly" as any,
+    },
+  });
+
+  useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
+
+  useEffect(() => {
+    if (editingBudget) {
+      reset({
+        categoryId: editingBudget.categoryId,
+        amount: editingBudget.amount,
+        period: editingBudget.period as any,
+      });
+    } else {
+      reset({
+        categoryId: availableCategories[0]?.value || "",
+        amount: 0,
+        period: "monthly" as any,
+      });
+    }
+    setDeleteError("");
+  }, [editingBudget, reset, availableCategories]);
+
+  const onSubmit = (data: CreateBudgetInput) => {
+    const { startDate, endDate } = calculateDatesForPeriod(data.period as any);
+    const budgetData = {
+      ...data,
+      startDate,
+      endDate,
+    };
+
+    if (editingBudget) {
+      updateBudget(editingBudget.id, budgetData);
+    } else {
+      createBudget(budgetData);
+    }
+    dismiss();
+  };
+
+  const handleDelete = () => {
+    if (!editingBudget) return;
+    try {
+      deleteBudget(editingBudget.id);
+      dismiss();
+    } catch (e: any) {
+      setDeleteError(e.message || "Failed to delete budget.");
+    }
+  };
+
+  const confirmDelete = () => {
+    Alert.alert(
+      "Delete Budget",
+      "Are you sure you want to delete this budget?",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: handleDelete },
+      ]
+    );
+  };
+
+  return (
+    <BottomSheet
+      ref={ref}
+      snapPoints={["80%"]}
+      onDismiss={() => {
+        setEditingBudget(null);
+        reset();
+      }}
+    >
+      <View className="flex-row items-center justify-between px-4 pt-2 pb-3 border-b border-border">
+        <Text variant="h3" className="font-semibold">
+          {editingBudget ? "Edit Budget" : "New Budget"}
+        </Text>
+        <View className="flex-row items-center space-x-2">
+          {editingBudget && (
+            <Pressable onPress={confirmDelete} className="p-2 rounded-full active:bg-muted">
+              <Text className="text-destructive">
+                <Ionicons name="trash-outline" size={24} color="currentColor" />
+              </Text>
+            </Pressable>
+          )}
+          <Pressable onPress={() => dismiss()} className="p-2 rounded-full active:bg-muted">
+            <Ionicons name="close" size={24} color={foregroundColor} />
+          </Pressable>
+        </View>
+      </View>
+
+      <ScrollView className="flex-1 px-4 py-4" keyboardShouldPersistTaps="handled">
+        {deleteError ? (
+          <View className="p-3 mb-4 rounded-lg bg-destructive/10 border border-destructive/20">
+            <Text className="text-sm font-medium text-destructive">{deleteError}</Text>
+          </View>
+        ) : null}
+
+        {availableCategories.length === 0 && !editingBudget ? (
+          <View className="items-center justify-center py-10">
+            <Text className="text-center text-muted-foreground">
+              All your expense categories already have active budgets.
+            </Text>
+          </View>
+        ) : (
+          <View className="space-y-6 pb-8">
+            {/* Category Field */}
+            <View className="space-y-2 z-50">
+              <Text className="text-sm font-medium">Category</Text>
+              <Controller
+                control={control}
+                name="categoryId"
+                render={({ field: { onChange, value } }) => (
+                  <Select
+                    value={value || availableCategories[0]?.value}
+                    onValueChange={onChange}
+                    options={availableCategories}
+                    className="w-full h-12 bg-card border-border"
+                  />
+                )}
+              />
+              {errors.categoryId && <Text className="text-xs text-destructive">{errors.categoryId.message}</Text>}
+              {editingBudget && (
+                <Text className="text-xs text-muted-foreground mt-1">
+                  Note: A category can only have one active budget.
+                </Text>
+              )}
+            </View>
+
+            {/* Amount Field */}
+            <View className="space-y-2 -z-10">
+              <Text className="text-sm font-medium">Limit Amount</Text>
+              <Controller
+                control={control}
+                name="amount"
+                render={({ field: { onChange, value } }) => (
+                  <Input
+                    placeholder="0"
+                    keyboardType="numeric"
+                    onChangeText={(val) => {
+                      const num = parseInt(val.replace(/\D/g, ""), 10);
+                      onChange(isNaN(num) ? 0 : num);
+                    }}
+                    value={value === 0 ? "" : value.toString()}
+                    className="w-full h-12 px-4 bg-card border-border"
+                    leadingIcon={
+                      <Text className="mr-2 text-muted-foreground">Rp</Text>
+                    }
+                  />
+                )}
+              />
+              {errors.amount && <Text className="text-xs text-destructive">{errors.amount.message}</Text>}
+            </View>
+
+            {/* Period Field */}
+            <View className="space-y-2 -z-20">
+              <Text className="text-sm font-medium">Period</Text>
+              <Controller
+                control={control}
+                name="period"
+                render={({ field: { onChange, value } }) => (
+                  <Select
+                    value={value || "monthly"}
+                    onValueChange={onChange}
+                    options={PERIODS}
+                    className="w-full h-12 bg-card border-border"
+                  />
+                )}
+              />
+              {errors.period && <Text className="text-xs text-destructive">{errors.period.message}</Text>}
+            </View>
+          </View>
+        )}
+      </ScrollView>
+
+      {availableCategories.length > 0 || editingBudget ? (
+        <View className="p-4 border-t border-border bg-card">
+          <Button 
+            size="lg" 
+            className="w-full h-14" 
+            textClassName="text-lg font-semibold text-primary-foreground"
+            onPress={handleSubmit(onSubmit)}
+          >
+            {editingBudget ? "Update Budget" : "Create Budget"}
+          </Button>
+        </View>
+      ) : null}
+    </BottomSheet>
+  );
+});
+
+BudgetSheet.displayName = "BudgetSheet";

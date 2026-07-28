@@ -23,9 +23,9 @@ Set and monitor spending limits per category.
 
 ## UI & Components
 
-- **Budgets Screen (`app/(tabs)/budgets.tsx`)**: Lists budgets with progress bars.
+- **Budgets Screen**: Lists budgets with progress bars. Located inside the **Analytics** tab (`app/(tabs)/analytics.tsx`) as a sub-segment.
 - **BudgetCard**: Progress bar color-coded (Green <=50%, Yellow 51-79%, Red >=80%).
-- **Budget Form:** *(Planned)* Form to create and edit budget configurations.
+- **Budget Form:** Bottom sheet form accessible from the Budgets screen to create, edit, and delete budget configurations.
 
 ## Status & TODOs
 

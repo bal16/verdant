@@ -1,6 +1,8 @@
 import {
   createBudget,
   getBudgets,
+  updateBudget as updateBudgetService,
+  deleteBudget as deleteBudgetService,
   type CreateBudgetInput,
   type IBudget,
 } from "@/services/budget.service";
@@ -8,18 +10,36 @@ import { create } from "zustand";
 
 interface BudgetState {
   budgets: IBudget[];
+  editingBudget: IBudget | null;
+  setEditingBudget: (budget: IBudget | null) => void;
   fetchBudgets: () => void;
-  setBudget: (data: CreateBudgetInput) => void;
+  createBudget: (data: CreateBudgetInput) => void;
+  updateBudget: (id: string, data: Partial<CreateBudgetInput>) => void;
+  deleteBudget: (id: string) => void;
 }
 
 export const useBudgetStore = create<BudgetState>((set) => ({
   budgets: [],
+  editingBudget: null,
+  setEditingBudget: (budget) => set({ editingBudget: budget }),
   fetchBudgets: () => {
     const budgets = getBudgets();
     set({ budgets });
   },
-  setBudget: (data) => {
+  createBudget: (data) => {
     const newBudget = createBudget(data);
     set((state) => ({ budgets: [...state.budgets, newBudget] }));
+  },
+  updateBudget: (id, data) => {
+    const updated = updateBudgetService(id, data);
+    set((state) => ({
+      budgets: state.budgets.map((b) => (b.id === id ? updated : b)),
+    }));
+  },
+  deleteBudget: (id) => {
+    deleteBudgetService(id);
+    set((state) => ({
+      budgets: state.budgets.filter((b) => b.id !== id),
+    }));
   },
 }));

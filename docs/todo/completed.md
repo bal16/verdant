@@ -23,3 +23,4 @@
 - [x] [Dashboard & Analytics] key={index} anti-pattern: Dashboard uses array index as key instead of IDs.
 - [x] [Budgets] Budget display: UI exists but data is hardcoded array. Not connected to store.
 - [x] [Wallets] Wallet CRUD UI: Bottom sheet implemented for create, edit, and safe deletion.
+- [x] [Budgets] Budget CRUD UI: Bottom sheet implemented for create, edit, and safe deletion, including period-based date calculations.

@@ -3,12 +3,16 @@ import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
-import { useEffect } from "react";
-import { ScrollView, View } from "react-native";
+import { useEffect, useRef } from "react";
+import { ScrollView, View, Pressable } from "react-native";
+import { BottomSheetModal } from "@gorhom/bottom-sheet";
+import { BudgetSheet } from "@/components/budgets/budget-sheet";
 
 export function BudgetsView() {
   const budgets = useBudgetStore((state) => state.budgets);
   const fetchBudgets = useBudgetStore((state) => state.fetchBudgets);
+  const setEditingBudget = useBudgetStore((state) => state.setEditingBudget);
+  const sheetRef = useRef<BottomSheetModal>(null);
 
   useEffect(() => {
     fetchBudgets();
@@ -37,22 +41,39 @@ export function BudgetsView() {
         </View>
         <View className="mb-4 space-y-2">
           {budgets.map((budget, index) => (
-            <BudgetCard
-              key={index}
-              budget={{
-                name: budget.categoryName!,
-                category: budget.categoryName!,
-                spent: budget.totalSpent!,
-                total: budget.amount,
-                icon: budget.categoryIcon as IoniconsIconName,
+            <Pressable 
+              key={index} 
+              onPress={() => {
+                setEditingBudget(budget);
+                sheetRef.current?.present();
               }}
-            />
+              className="active:opacity-80"
+            >
+              <BudgetCard
+                budget={{
+                  name: budget.categoryName!,
+                  category: budget.categoryName!,
+                  spent: budget.totalSpent!,
+                  total: budget.amount,
+                  icon: budget.categoryIcon as IoniconsIconName,
+                }}
+              />
+            </Pressable>
           ))}
         </View>
-        <Button variant="outline" textClassName="uppercase tracking-widest">
+        <Button 
+          variant="outline" 
+          textClassName="uppercase tracking-widest"
+          onPress={() => {
+            setEditingBudget(null);
+            sheetRef.current?.present();
+          }}
+        >
           + Create New Budget
         </Button>
       </ScrollView>
+
+      <BudgetSheet ref={sheetRef} />
     </View>
   );
 }
