@@ -1,7 +1,7 @@
 import type { IBudget } from "@/services/budget.service";
 import { count } from "drizzle-orm";
 import type { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
-import { randomUUID } from "expo-crypto";
+import { createId } from "@paralleldrive/cuid2";
 import { Budgets } from "../schema";
 import { defaultCategories } from "./category";
 
@@ -9,7 +9,7 @@ type BudgetSeed = Omit<IBudget, "category">;
 
 export const defaultBudgets: BudgetSeed[] = [
   {
-    id: randomUUID(),
+    id: createId(),
     categoryId: defaultCategories[0].id, // Makanan & Minuman
     amount: 500_000,
     startDate: new Date("2023-08-01T00:00:00Z"),
@@ -18,7 +18,7 @@ export const defaultBudgets: BudgetSeed[] = [
     period: "monthly",
   },
   {
-    id: randomUUID(),
+    id: createId(),
     categoryId: defaultCategories[1].id, // Transportasi
     amount: 200_000,
     startDate: new Date("2023-08-01T00:00:00Z"),
@@ -27,7 +27,7 @@ export const defaultBudgets: BudgetSeed[] = [
     period: "monthly",
   },
   {
-    id: randomUUID(),
+    id: createId(),
     categoryId: defaultCategories[3].id, // Tagihan & Pulsa
     amount: 150_000,
     startDate: new Date("2023-08-01T00:00:00Z"),

@@ -1,15 +1,12 @@
 import { defineRelations } from "drizzle-orm";
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import { randomUUID } from "expo-crypto";
 
 // ==========================================
 // 1. TABLE: WALLETS
 // ==========================================
 export const Wallets = sqliteTable("wallets", {
   id: text("id")
-    .primaryKey()
-    // .$defaultFn(() => crypto.randomUUID()),
-    .$defaultFn(() => randomUUID()),
+    .primaryKey(),
   name: text("name").notNull(),
   type: text("type", { enum: ["cash", "bank", "e-wallet"] })
     .notNull()
@@ -29,9 +26,7 @@ export const Wallets = sqliteTable("wallets", {
 // ==========================================
 export const Categories = sqliteTable("categories", {
   id: text("id")
-    .primaryKey()
-    // .$defaultFn(() => crypto.randomUUID()),
-    .$defaultFn(() => randomUUID()),
+    .primaryKey(),
 
   name: text("name").notNull(),
   type: text("type", { enum: ["income", "expense"] }).notNull(),
@@ -47,9 +42,7 @@ export const Categories = sqliteTable("categories", {
 // ==========================================
 export const Transactions = sqliteTable("transactions", {
   id: text("id")
-    .primaryKey()
-    // .$defaultFn(() => crypto.randomUUID()),
-    .$defaultFn(() => randomUUID()),
+    .primaryKey(),
   walletId: text("wallet_id")
     .notNull()
     .references(() => Wallets.id, { onDelete: "cascade" }),
@@ -74,9 +67,7 @@ export const Transactions = sqliteTable("transactions", {
 // ==========================================
 export const Budgets = sqliteTable("budgets", {
   id: text("id")
-    .primaryKey()
-    // .$defaultFn(() => crypto.randomUUID()),
-    .$defaultFn(() => randomUUID()),
+    .primaryKey(),
   categoryId: text("category_id")
     .notNull()
     .references(() => Categories.id, { onDelete: "cascade" }),

@@ -2,7 +2,7 @@ import { db } from "@/db/client";
 import { Categories, Transactions, Wallets } from "@/db/schema";
 import type { CreateTransactionInput } from "@/db/validation";
 import { eq, sql } from "drizzle-orm";
-import { randomUUID } from "expo-crypto";
+import { createId } from "@paralleldrive/cuid2";
 import type { ICategory } from "./category.service";
 import type { IWallet } from "./wallet.service";
 
@@ -98,7 +98,7 @@ export const getTransactions = (): ITransaction[] => {
 
 export const createTransaction = (data: CreateTransactionInput): ITransaction => {
   try {
-    const id = randomUUID();
+    const id = createId();
     const now = new Date();
     const transactionDate = data.transactionDate ?? now;
     const createdAt = data.createdAt ?? now;

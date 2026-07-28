@@ -2,7 +2,7 @@ import { db } from "@/db/client";
 import { Budgets, Categories, Transactions } from "@/db/schema";
 import type { CreateBudgetInput } from "@/db/validation";
 import { and, eq, gte, lte, sum } from "drizzle-orm";
-import { randomUUID } from "expo-crypto";
+import { createId } from "@paralleldrive/cuid2";
 
 export type IBudget = {
   id: string;
@@ -92,7 +92,7 @@ export const getBudgets = (): IBudget[] => {
 
 export const createBudget = (data: CreateBudgetInput): IBudget => {
   try {
-    const id = randomUUID();
+    const id = createId();
     const now = new Date();
     const createdAt = data.createdAt ?? now;
     const startDate = data.startDate || now;
