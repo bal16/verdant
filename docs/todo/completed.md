@@ -16,3 +16,10 @@
 - [x] **[Issue 5]** `[MVP] UI: Kelompokkan Daftar Transaksi Berdasarkan Tanggal (SectionList)`
 - [x] **[Issue 6]** `[MVP] UI: Perbaikan Total Saldo & Daftar Dompet di Dashboard`
 - [x] **[Issue 7]** `[MVP] Analytics: Tambahkan Filter Bulan & Tahun untuk Laporan`
+- [x] [Transactions] Transaction editing & deletion: Services exist, but no UI triggers.
+- [x] [Wallets] Wallet picker in sheet: Build a horizontal scrollable list of wallet chips above the Category section.
+- [x] [Wallets] Total balance calculation: `BalanceCard` is static (Rp100.000.000). Needs to compute from `useWalletStore`.
+- [x] [Dashboard & Analytics] Analytics screen: Empty placeholder.
+- [x] [Dashboard & Analytics] key={index} anti-pattern: Dashboard uses array index as key instead of IDs.
+- [x] [Budgets] Budget display: UI exists but data is hardcoded array. Not connected to store.
+- [x] [Wallets] Wallet CRUD UI: Bottom sheet implemented for create, edit, and safe deletion.

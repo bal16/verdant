@@ -28,7 +28,7 @@ Default Wallets (Seeded): Uang Tunai, Rekening Bank, E-Wallet.
 - **WalletCard:** Chip UI in dashboard.
 - **BalanceCard:** Overall balance display.
 - **Wallet Picker:** A horizontal scrollable list of wallet chips integrated into the `AddTransactionSheet`.
-- **Wallet Form:** *(Planned)* Form to create and edit wallet records.
+- **Wallet Form:** Bottom sheet form in the **Manage Wallets** screen to create, edit, and safely delete wallet records (blocks deletion if transactions exist).
 
 ## Status & TODOs
 

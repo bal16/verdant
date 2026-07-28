@@ -56,11 +56,19 @@
 
 ### Flow 2: Managing Budgets
 
-1. User navigates to the "Budgets" tab.
+1. User navigates to the "Analytics" tab and switches to the "Budgets" segment.
 2. User taps "+ Create New Budget".
 3. User selects a category and enters a limit amount for the chosen period.
 4. User taps "Save".
 5. Budget card appears with a progress bar indicating current spending vs limit.
+
+### Flow 3: Managing Wallets
+
+1. User navigates to the "Settings" tab and taps "Manage Wallets".
+2. User views the list of current wallets and their balances.
+3. User taps the "+" button to open the Wallet Sheet.
+4. User enters a name, initial balance, type, and selects an icon, then taps "Save".
+5. Alternatively, user taps an existing wallet to edit its details or delete it. Deletion is blocked if the wallet has transaction history.
 
 ## Non-Functional Requirements
 
