@@ -3,7 +3,7 @@ import {
   deleteTransaction as deleteTransactionService,
   getTransactions,
   updateTransaction as updateTransactionService,
-  type createTransactionDTO,
+  type CreateTransactionInput,
   type ITransaction,
 } from "@/services/transaction.service";
 import { create } from "zustand";
@@ -11,10 +11,10 @@ import { create } from "zustand";
 interface TransactionState {
   transactions: ITransaction[];
   fetchTransactions: () => void;
-  addTransaction: (transaction: createTransactionDTO) => void;
+  addTransaction: (transaction: CreateTransactionInput) => void;
   updateTransaction: (
     id: ITransaction["id"],
-    data: Partial<createTransactionDTO>,
+    data: Partial<CreateTransactionInput>,
   ) => void;
   deleteTransaction: (id: ITransaction["id"]) => void;
 }

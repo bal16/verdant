@@ -2,7 +2,7 @@ import {
   createWallet as createWalletService,
   getWallets,
   updateWallet as updateWalletService,
-  type createWalletDTO,
+  type CreateWalletInput,
   type IWallet,
 } from "@/services/wallet.service";
 import { create } from "zustand";
@@ -11,8 +11,8 @@ interface WalletState {
   wallets: IWallet[];
   totalBalance: number;
   fetchWallets: () => void;
-  createWallet: (data: createWalletDTO) => void;
-  updateWallet: (id: string, data: Partial<createWalletDTO>) => void;
+  createWallet: (data: CreateWalletInput) => void;
+  updateWallet: (id: string, data: Partial<CreateWalletInput>) => void;
 }
 
 export const useWalletStore = create<WalletState>((set) => ({

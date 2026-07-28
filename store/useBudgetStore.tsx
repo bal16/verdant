@@ -1,7 +1,7 @@
 import {
   createBudget,
   getBudgets,
-  type createBudgetDTO,
+  type CreateBudgetInput,
   type IBudget,
 } from "@/services/budget.service";
 import { create } from "zustand";
@@ -9,7 +9,7 @@ import { create } from "zustand";
 interface BudgetState {
   budgets: IBudget[];
   fetchBudgets: () => void;
-  setBudget: (data: createBudgetDTO) => void;
+  setBudget: (data: CreateBudgetInput) => void;
 }
 
 export const useBudgetStore = create<BudgetState>((set) => ({
