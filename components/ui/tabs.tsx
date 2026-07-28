@@ -90,11 +90,14 @@ export function TabsTrigger({
         triggerSize({ size }),
         orientation === "horizontal" ? "flex-1" : "self-stretch",
         variant === "filled" && "rounded-md",
-        variant === "filled" && isActive && "bg-background shadow-sm",
+        variant === "filled" && isActive && "bg-background",
         variant === "line" && isActive && (orientation === "horizontal" ? "border-b-2 border-primary" : "border-e-2 border-primary"),
-        disabled && "opacity-40",
         className
       )}
+      style={[
+        variant === "filled" && isActive && { shadowOpacity: 0.1, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
+        disabled && { opacity: 0.4 }
+      ]}
       onPress={() => !disabled && onValueChange(value)}
       disabled={disabled}
       accessible={true}
