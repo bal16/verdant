@@ -5,6 +5,8 @@ import { UserCard } from "@/components/settings/user-card";
 import { Text } from "@/components/ui/text";
 import { Pressable, ScrollView, View } from "react-native";
 
+import { Link } from "expo-router";
+
 export default function Settings() {
   return (
     <View className="flex-1 bg-background">
@@ -23,6 +25,22 @@ export default function Settings() {
 
         {/* Sync Card */}
         <SyncCard />
+
+        {/* Configuration */}
+        <SectionTitle title="Configuration" />
+        <View className="mx-4 mb-6 overflow-hidden border rounded-2xl border-border bg-card">
+          <Link href="/wallets" asChild>
+            <Pressable
+              className="flex-row items-center justify-between px-4 py-4"
+              accessibilityRole="button"
+            >
+              <Text className="flex-1 font-medium text-base">
+                Manage Wallets
+              </Text>
+              <Text className="text-base leading-none text-muted-foreground">›</Text>
+            </Pressable>
+          </Link>
+        </View>
 
         {/* Preferences */}
         <SectionTitle title="Preferences" />

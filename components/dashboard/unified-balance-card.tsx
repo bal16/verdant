@@ -1,0 +1,109 @@
+import type { ITransaction } from "@/services/transaction.service";
+import type { IWallet } from "@/services/wallet.service";
+import { ScrollView, View, Pressable } from "react-native";
+import { AreaChart } from "../ui/area-chart";
+import { Card, CardContent } from "../ui/card";
+import { Text } from "../ui/text";
+import { formatCurrency } from "@/lib/currency-utils";
+import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import { cn } from "@/lib/utils";
+
+export interface UnifiedBalanceCardProps {
+  balance: number;
+  transactions: ITransaction[];
+  wallets: IWallet[];
+  selectedWalletId: string | null;
+  onSelectWallet: (id: string | null) => void;
+}
+
+export const UnifiedBalanceCard = ({
+  balance,
+  transactions,
+  wallets,
+  selectedWalletId,
+  onSelectWallet,
+}: UnifiedBalanceCardProps) => {
+  const placehoderData = [
+    { label: "Start", value: 0 },
+    { label: "1", value: 305 },
+    { label: "2", value: 237 },
+    { label: "End", value: 173 },
+  ];
+  
+  const transactionData = transactions.map((transaction) => ({
+    label: transaction.transactionDate.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    }),
+    value: transaction.amount,
+  }));
+  
+  const data =
+    transactions.length > 0
+      ? [{ ...placehoderData[0] }, ...transactionData]
+      : placehoderData;
+
+  return (
+    <Card className="mb-2 overflow-hidden border-border bg-card">
+      <CardContent className="p-0">
+        {/* Top Section: Balance */}
+        <View className="p-4 pb-2">
+          <View className="flex-row items-center justify-between mb-2">
+            <Text variant="small" className="font-semibold text-muted-foreground tracking-widest">
+              TOTAL BALANCE
+            </Text>
+          </View>
+          <Text variant="h2" className="text-4xl font-bold">
+            {formatCurrency(balance)}
+          </Text>
+          <AreaChart data={data} showGrid={false} height={70} className="mt-2" />
+        </View>
+
+        {/* Divider */}
+        <View className="h-[1px] bg-border mx-4" />
+
+        {/* Bottom Section: Wallet Chips */}
+        <View className="py-3">
+          <ScrollView 
+            horizontal 
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
+          >
+            {wallets.length === 0 && (
+              <Text className="text-sm text-muted-foreground">No wallets found</Text>
+            )}
+            {wallets.map((wallet) => {
+              const isSelected = selectedWalletId === wallet.id;
+              return (
+                <Pressable
+                  key={wallet.id}
+                  onPress={() => onSelectWallet(isSelected ? null : wallet.id)}
+                  className={cn(
+                    "flex-row items-center gap-2 px-3 py-1.5 rounded-full border",
+                    isSelected 
+                      ? "bg-primary border-primary" 
+                      : "bg-background border-border"
+                  )}
+                >
+                  <Ionicons 
+                    name={wallet.icon as IoniconsIconName || "wallet-outline"} 
+                    size={16} 
+                    className={isSelected ? "text-primary-foreground" : "text-muted-foreground"} 
+                  />
+                  <Text 
+                    className={cn(
+                      "text-sm font-medium",
+                      isSelected ? "text-primary-foreground" : "text-foreground"
+                    )}
+                  >
+                    {wallet.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      </CardContent>
+    </Card>
+  );
+};

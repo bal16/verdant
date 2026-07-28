@@ -1,0 +1,59 @@
+import { Text } from "@/components/ui/text";
+import { useWalletStore } from "@/store/useWalletStore";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { router } from "expo-router";
+import { useEffect } from "react";
+import { Pressable, ScrollView, View } from "react-native";
+import { SafeArea } from "@/components/ui/safe-area";
+import { formatCurrency } from "@/lib/currency-utils";
+import { Button } from "@/components/ui/button";
+
+export default function WalletsScreen() {
+  const wallets = useWalletStore((state) => state.wallets);
+  const fetchWallets = useWalletStore((state) => state.fetchWallets);
+
+  useEffect(() => {
+    fetchWallets();
+  }, [fetchWallets]);
+
+  return (
+    <SafeArea variant="default" className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between px-4 py-3 border-b border-border">
+        <View className="flex-row items-center gap-3">
+          <Pressable onPress={() => router.back()} className="p-2 -ml-2 rounded-full active:bg-muted">
+            <Ionicons name="arrow-back" size={24} color="gray" />
+          </Pressable>
+          <Text variant="h3" className="font-bold">
+            Manage Wallets
+          </Text>
+        </View>
+        <Button variant="ghost" size="icon" icon={<Ionicons name="add" size={24} color="gray" />} />
+      </View>
+
+      <ScrollView className="flex-1 px-4 pt-4" contentContainerStyle={{ paddingBottom: 24 }}>
+        {wallets.length === 0 && (
+          <Text className="text-center text-muted-foreground mt-10">No wallets found.</Text>
+        )}
+        <View className="space-y-3">
+          {wallets.map((wallet) => (
+            <View key={wallet.id} className="flex-row items-center justify-between p-4 border rounded-xl border-border bg-card">
+              <View className="flex-row items-center gap-3">
+                <View className="items-center justify-center w-10 h-10 rounded-full bg-primary/10">
+                  <Ionicons name={wallet.icon as any || "wallet-outline"} size={20} className="text-primary" />
+                </View>
+                <View>
+                  <Text className="font-medium text-base">{wallet.name}</Text>
+                  <Text className="text-sm text-muted-foreground capitalize">{wallet.type}</Text>
+                </View>
+              </View>
+              <View className="items-end gap-1">
+                <Text className="font-medium">{formatCurrency(wallet.balance)}</Text>
+                <Ionicons name="chevron-forward" size={16} color="gray" />
+              </View>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+    </SafeArea>
+  );
+}

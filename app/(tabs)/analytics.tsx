@@ -5,6 +5,8 @@ import { useCategoryStore } from "@/store/useCategoryStore";
 import { formatCurrency } from "@/lib/currency-utils";
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BudgetsView } from "@/components/analytics/budgets-view";
 import { useThemeColor } from "@/lib/colors";
 import { useCallback } from "react";
 import { useFocusEffect } from "expo-router";
@@ -47,61 +49,75 @@ export default function Analytics() {
   const monthlyExpense = filteredCategories.reduce((acc, c) => acc + (c.totalAmount || 0), 0);
   
   return (
-    <View className="items-center flex-1 p-4 bg-background text-foreground">
-      <Text variant="h3" className="font-bold">
-        Monthly Breakdown
+    <View className="items-center flex-1 bg-background text-foreground pt-4">
+      <Text variant="h3" className="font-bold mb-4">
+        Analytics
       </Text>
 
-      <View className="flex-row items-center justify-between w-full px-4 my-4">
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          onPress={handlePrevMonth} 
-          icon={<Ionicons name="chevron-back" size={24} color={iconColor} />} 
-        />
-        <Text className="text-lg font-semibold">{monthName} {selectedYear}</Text>
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          onPress={handleNextMonth} 
-          icon={<Ionicons name="chevron-forward" size={24} color={iconColor} />} 
-        />
-      </View>
-
-      <View className="relative w-full items-center justify-center mb-6">
-        <PieChart data={data} innerRadius={0.6} />
-        
-        <View className="absolute items-center justify-center" pointerEvents="none">
-          <Text className="text-xl font-bold text-center">
-            {formatCurrency(monthlyExpense)}
-          </Text>
-          <Text className="text-sm text-center text-muted-foreground">Spent</Text>
+      <Tabs defaultValue="trends" className="flex-1 w-full flex-col">
+        <View className="px-4">
+          <TabsList className="w-full">
+            <TabsTrigger value="trends">Trends</TabsTrigger>
+            <TabsTrigger value="budgets">Budgets</TabsTrigger>
+          </TabsList>
         </View>
-      </View>
 
-      {filteredCategories.length === 0 && (
-        <Text className="text-center text-muted-foreground">
-          No categories found
-        </Text>
-      )}
-      <FlatList
-        className="w-full"
-        data={filteredCategories}
-        renderItem={({ item }) => (
-          <CategoryCard
-            key={item.id}
-            category={{
-              id: item.id,
-              name: item.name,
-              totalTransaction: item.totalTransactions || 0,
-              type: "expense",
-              amount: item.totalAmount || 0,
-              icon: item.icon as IoniconsIconName,
-              color: item.color,
-            }}
+        <TabsContent value="trends" className="flex-1">
+          <View className="flex-row items-center justify-between w-full px-4 my-4">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onPress={handlePrevMonth} 
+              icon={<Ionicons name="chevron-back" size={24} color={iconColor} />} 
+            />
+            <Text className="text-lg font-semibold">{monthName} {selectedYear}</Text>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onPress={handleNextMonth} 
+              icon={<Ionicons name="chevron-forward" size={24} color={iconColor} />} 
+            />
+          </View>
+
+          <View className="relative w-full items-center justify-center mb-6">
+            <PieChart data={data} innerRadius={0.6} />
+            
+            <View className="absolute items-center justify-center" pointerEvents="none">
+              <Text className="text-xl font-bold text-center">
+                {formatCurrency(monthlyExpense)}
+              </Text>
+              <Text className="text-sm text-center text-muted-foreground">Spent</Text>
+            </View>
+          </View>
+
+          {filteredCategories.length === 0 && (
+            <Text className="text-center text-muted-foreground">
+              No categories found
+            </Text>
+          )}
+          <FlatList
+            className="w-full px-4"
+            data={filteredCategories}
+            renderItem={({ item }) => (
+              <CategoryCard
+                key={item.id}
+                category={{
+                  id: item.id,
+                  name: item.name,
+                  totalTransaction: item.totalTransactions || 0,
+                  type: "expense",
+                  amount: item.totalAmount || 0,
+                  icon: item.icon as IoniconsIconName,
+                  color: item.color,
+                }}
+              />
+            )}
           />
-        )}
-      />
+        </TabsContent>
+        <TabsContent value="budgets" className="flex-1">
+          <BudgetsView />
+        </TabsContent>
+      </Tabs>
     </View>
   );
 }

@@ -6,7 +6,7 @@ import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { useEffect } from "react";
 import { ScrollView, View } from "react-native";
 
-export default function Budgets() {
+export function BudgetsView() {
   const budgets = useBudgetStore((state) => state.budgets);
   const fetchBudgets = useBudgetStore((state) => state.fetchBudgets);
 

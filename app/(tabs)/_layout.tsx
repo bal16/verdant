@@ -43,29 +43,23 @@ const TabsLayout = () => {
       icon_focused: "home",
     },
     {
+      name: "transactions",
+      title: "Transactions",
+      icon: "list-outline",
+      icon_focused: "list",
+    },
+    { name: "quick-add", title: "Quick Add", icon: "add-circle" },
+    {
       name: "analytics",
       title: "Analytics",
       icon: "analytics-outline",
       icon_focused: "analytics",
-    },
-    { name: "quick-add", title: "Quick Add", icon: "add-circle" },
-    {
-      name: "budgets",
-      title: "Budgets",
-      icon: "pie-chart-outline",
-      icon_focused: "pie-chart",
     },
     {
       name: "settings",
       title: "Settings",
       icon: "settings-outline",
       icon_focused: "settings",
-    },
-    {
-      name: "transactions",
-      title: "Transactions",
-      icon: "list-outline",
-      icon_focused: "list",
     },
   ];
 
@@ -109,7 +103,6 @@ const TabsLayout = () => {
               }
               options={{
                 title: tab.title,
-                href: tab.name === "transactions" ? null : undefined,
                 tabBarIcon: ({ color, size, focused }) =>
                   tab.name === "quick-add" ? (
                     <View className="absolute items-center justify-center overflow-visible size-[4.5rem] bottom-0.5  bg-background rounded-full">

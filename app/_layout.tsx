@@ -72,6 +72,7 @@ export default function RootLayout() {
           <SafeArea variant="default">
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="wallets" options={{ presentation: 'modal' }} />
             </Stack>
           </SafeArea>
         </ThemeProvider>
