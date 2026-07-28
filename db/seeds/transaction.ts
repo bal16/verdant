@@ -52,29 +52,6 @@ export const defaultTransactions: TransactionSeed[] = [
 ];
 
 export const seedTransactions = async (db: ExpoSQLiteDatabase) => {
-  for (const transaction of defaultTransactions) {
-    const wallet = db
-      .select({
-        id: Wallets.id,
-        balance: Wallets.balance,
-      })
-      .from(Wallets)
-      .where(eq(Wallets.id, transaction.walletId))
-      .limit(1)
-      .all()[0];
-
-    if (wallet) {
-      const newBalance =
-        transaction.type === "income"
-          ? wallet.balance + transaction.amount
-          : wallet.balance - transaction.amount;
-
-      await db
-        .update(Wallets)
-        .set({ balance: newBalance })
-        .where(eq(Wallets.id, transaction.walletId));
-    }
-  }
   const transactionCheck = db
     .select({ value: count() })
     .from(Transactions)
@@ -84,5 +61,29 @@ export const seedTransactions = async (db: ExpoSQLiteDatabase) => {
   if (!hasTransactions) {
     console.log("Seeding default transactions...");
     await db.insert(Transactions).values(defaultTransactions);
+
+    for (const transaction of defaultTransactions) {
+      const wallet = db
+        .select({
+          id: Wallets.id,
+          balance: Wallets.balance,
+        })
+        .from(Wallets)
+        .where(eq(Wallets.id, transaction.walletId))
+        .limit(1)
+        .all()[0];
+
+      if (wallet) {
+        const newBalance =
+          transaction.type === "income"
+            ? wallet.balance + transaction.amount
+            : wallet.balance - transaction.amount;
+
+        await db
+          .update(Wallets)
+          .set({ balance: newBalance })
+          .where(eq(Wallets.id, transaction.walletId));
+      }
+    }
   }
 };
