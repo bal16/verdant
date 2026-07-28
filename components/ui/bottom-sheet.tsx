@@ -44,6 +44,8 @@ export const BottomSheet = forwardRef<BottomSheetModal, BottomSheetProps>(
         backdropComponent={renderBackdrop}
         backgroundStyle={{ backgroundColor: cardBackgroundColor }}
         handleIndicatorStyle={{ backgroundColor: handleColor }}
+        keyboardBehavior="interactive"
+        keyboardBlurBehavior="restore"
         {...props}
       >
         <BottomSheetView>

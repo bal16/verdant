@@ -4,12 +4,12 @@ import { cn } from "@/lib/utils";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
-import { BottomSheetModal, useBottomSheetModal } from "@gorhom/bottom-sheet";
+import { BottomSheetModal, useBottomSheetModal, BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import Ionicons, {
   type IoniconsIconName,
 } from "@react-native-vector-icons/ionicons";
 import { forwardRef, useEffect, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -199,7 +199,7 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
       </View>
 
       <View className="flex-1">
-        <ScrollView keyboardShouldPersistTaps="handled">
+        <BottomSheetScrollView keyboardShouldPersistTaps="handled">
           {/* Amount Display */}
           <View className="items-center py-4 border-b border-border">
             <View className="flex-row items-baseline space-x-2">
@@ -387,7 +387,7 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
               </CollapsibleContent>
             </Collapsible>
           </View>
-        </ScrollView>
+        </BottomSheetScrollView>
       </View>
 
       {/* Numpad & Save Button */}

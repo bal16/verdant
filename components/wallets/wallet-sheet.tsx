@@ -7,11 +7,11 @@ import { createWalletSchema, type CreateWalletInput } from "@/db/validation";
 import { useThemeColor } from "@/lib/colors";
 import { useWalletStore } from "@/store/useWalletStore";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { BottomSheetModal, useBottomSheetModal } from "@gorhom/bottom-sheet";
+import { BottomSheetModal, useBottomSheetModal, BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { forwardRef, useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { formatCurrency } from "@/lib/currency-utils";
 
 const ICONS: IoniconsIconName[] = [
@@ -138,7 +138,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
         </View>
       </View>
 
-      <ScrollView className="flex-1 px-4 py-4" keyboardShouldPersistTaps="handled">
+      <BottomSheetScrollView className="flex-1 px-4 py-4" keyboardShouldPersistTaps="handled">
         {deleteError ? (
           <View className="p-3 mb-4 rounded-lg bg-destructive/10 border border-destructive/20">
             <Text className="text-sm font-medium text-destructive">{deleteError}</Text>
@@ -245,7 +245,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
             {errors.icon && <Text className="text-xs text-destructive">{errors.icon.message}</Text>}
           </View>
         </View>
-      </ScrollView>
+      </BottomSheetScrollView>
 
       <View className="p-4 border-t border-border bg-card">
         <Button 

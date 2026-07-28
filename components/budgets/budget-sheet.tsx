@@ -8,11 +8,11 @@ import { useThemeColor } from "@/lib/colors";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { BottomSheetModal, useBottomSheetModal } from "@gorhom/bottom-sheet";
+import { BottomSheetModal, useBottomSheetModal, BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { forwardRef, useEffect, useState, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 
 const PERIODS = [
   { label: "Daily", value: "daily" },
@@ -179,7 +179,7 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
         </View>
       </View>
 
-      <ScrollView className="flex-1 px-4 py-4" keyboardShouldPersistTaps="handled">
+      <BottomSheetScrollView className="flex-1 px-4 py-4" keyboardShouldPersistTaps="handled">
         {deleteError ? (
           <View className="p-3 mb-4 rounded-lg bg-destructive/10 border border-destructive/20">
             <Text className="text-sm font-medium text-destructive">{deleteError}</Text>
@@ -261,7 +261,7 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
             </View>
           </View>
         )}
-      </ScrollView>
+      </BottomSheetScrollView>
 
       {availableCategories.length > 0 || editingBudget ? (
         <View className="p-4 border-t border-border bg-card">
