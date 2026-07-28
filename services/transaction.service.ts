@@ -1,6 +1,6 @@
 import { db } from "@/db/client";
 import { Categories, Transactions, Wallets } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { randomUUID } from "expo-crypto";
 import type { ICategory } from "./category.service";
 import type { IWallet } from "./wallet.service";
@@ -111,9 +111,24 @@ export const createTransaction = (data: createTransactionDTO): ITransaction => {
     const transactionDate = data.transactionDate ?? now;
     const createdAt = data.createdAt ?? now;
 
-    db.insert(Transactions)
-      .values({ id, ...data, transactionDate, createdAt })
-      .run();
+    db.transaction((tx) => {
+      tx.insert(Transactions)
+        .values({ id, ...data, transactionDate, createdAt })
+        .run();
+
+      const addition = data.type === "income" ? data.amount : -data.amount;
+
+      tx.update(Wallets)
+        .set({
+          balance: sql`${Wallets.balance} + ${addition}`,
+        })
+        .where(eq(Wallets.id, data.walletId))
+        .run();
+    });
+
+    // db.insert(Transactions)
+    //   .values({ id, ...data, transactionDate, createdAt })
+    //   .run();
 
     return getTransactionById(id);
   } catch (error) {
@@ -127,27 +142,43 @@ export const updateTransaction = (
   data: Partial<createTransactionDTO>,
 ): ITransaction => {
   try {
-    db.update(Transactions).set(data).where(eq(Transactions.id, id)).run();
+    const oldTx = getTransactionById(id);
 
-    const updated = db
-      .select({
-        id: Transactions.id,
-        walletId: Transactions.walletId,
-        categoryId: Transactions.categoryId,
-        amount: Transactions.amount,
-        type: Transactions.type,
-        notes: Transactions.notes,
-        transactionDate: Transactions.transactionDate,
-        syncedAt: Transactions.syncedAt,
-        createdAt: Transactions.createdAt,
-      })
-      .from(Transactions)
-      .where(eq(Transactions.id, id))
-      .get();
+    db.transaction((tx) => {
+      tx.update(Transactions).set(data).where(eq(Transactions.id, id)).run();
 
-    if (!updated) {
-      throw new Error(`Transaction with id ${id} not found after update`);
-    }
+      const amountChanged = data.amount !== undefined && data.amount !== oldTx.amount;
+      const typeChanged = data.type !== undefined && data.type !== oldTx.type;
+      const walletChanged = data.walletId !== undefined && data.walletId !== oldTx.walletId;
+
+      if (amountChanged || typeChanged || walletChanged) {
+        const oldAddition = oldTx.type === "income" ? oldTx.amount : -oldTx.amount;
+        
+        const newType = data.type ?? oldTx.type;
+        const newAmount = data.amount ?? oldTx.amount;
+        const newWalletId = data.walletId ?? oldTx.walletId;
+        const newAddition = newType === "income" ? newAmount : -newAmount;
+
+        if (oldTx.walletId === newWalletId) {
+          const netAddition = newAddition - oldAddition;
+          tx.update(Wallets)
+            .set({ balance: sql`${Wallets.balance} + ${netAddition}` })
+            .where(eq(Wallets.id, oldTx.walletId))
+            .run();
+        } else {
+          tx.update(Wallets)
+            .set({ balance: sql`${Wallets.balance} - ${oldAddition}` })
+            .where(eq(Wallets.id, oldTx.walletId))
+            .run();
+          
+          tx.update(Wallets)
+            .set({ balance: sql`${Wallets.balance} + ${newAddition}` })
+            .where(eq(Wallets.id, newWalletId))
+            .run();
+        }
+      }
+    });
+
     return getTransactionById(id);
   } catch (error) {
     console.error("Error updating transaction:", error);
@@ -157,7 +188,17 @@ export const updateTransaction = (
 
 export const deleteTransaction = (id: ITransaction["id"]) => {
   try {
-    return db.delete(Transactions).where(eq(Transactions.id, id)).execute();
+    const oldTx = getTransactionById(id);
+
+    db.transaction((tx) => {
+      tx.delete(Transactions).where(eq(Transactions.id, id)).run();
+
+      const addition = oldTx.type === "income" ? oldTx.amount : -oldTx.amount;
+      tx.update(Wallets)
+        .set({ balance: sql`${Wallets.balance} - ${addition}` })
+        .where(eq(Wallets.id, oldTx.walletId))
+        .run();
+    });
   } catch (error) {
     console.error("Error deleting transaction:", error);
     throw new Error("Failed to delete transaction");
