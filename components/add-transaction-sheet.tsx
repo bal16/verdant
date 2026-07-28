@@ -1,3 +1,4 @@
+import { createTransactionSchema } from "@/db/validation";
 import { cn } from "@/lib/utils";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
@@ -55,6 +56,7 @@ const AddTransactionSheet = forwardRef<BottomSheetModal>((_props, ref) => {
   const collapsibleCategories = filteredCategories.slice(4);
 
   // --- Validation ---
+  const [validationError, setValidationError] = useState<string | null>(null);
   const isValid = amount !== "0" && !!selectedCategory && !!defaultWalletId;
 
   // --- Numpad handlers ---
@@ -78,17 +80,24 @@ const AddTransactionSheet = forwardRef<BottomSheetModal>((_props, ref) => {
 
   // --- Save ---
   const handleSave = () => {
-    if (!isValid) return;
-
-    addTransaction({
+    const data = {
       amount: Number(amount),
       categoryId: selectedCategory,
       type: transactionType,
-      // TODO: for now, we just use the first wallet as the default wallet. In the future, we can allow users to select a wallet when adding a transaction.
       walletId: defaultWalletId,
       notes: notes.trim() !== "" ? notes.trim() : null,
       transactionDate: new Date(),
-    });
+    };
+
+    const result = createTransactionSchema.safeParse(data);
+    if (!result.success) {
+      const firstError = result.error.issues[0];
+      setValidationError(firstError?.message ?? "Invalid input");
+      return;
+    }
+
+    setValidationError(null);
+    addTransaction(result.data);
 
     // Reset form for next use
     setAmount("0");
@@ -175,6 +184,11 @@ const AddTransactionSheet = forwardRef<BottomSheetModal>((_props, ref) => {
               }
             />
             {/* </View> */}
+            {validationError && (
+              <Text className="mt-2 text-sm font-medium text-red-500">
+                {validationError}
+              </Text>
+            )}
           </View>
 
           {/* Categories */}
