@@ -1,7 +1,7 @@
 import { db } from "@/db/client";
 import { Categories, Transactions, Wallets } from "@/db/schema";
 import type { CreateTransactionInput } from "@/db/validation";
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, desc, lt, or, and } from "drizzle-orm";
 import { createId } from "@paralleldrive/cuid2";
 import type { ICategory } from "./category.service";
 import type { IWallet } from "./wallet.service";
@@ -22,8 +22,23 @@ export type ITransaction = {
 
 export type { CreateTransactionInput };
 
-export const getTransactions = (): ITransaction[] => {
+export const getTransactions = (
+  limit = 20,
+  cursor?: { transactionDate: Date; id: string }
+): { data: ITransaction[]; nextCursor: { transactionDate: Date; id: string } | null } => {
   try {
+    let whereClause = undefined;
+    
+    if (cursor) {
+      whereClause = or(
+        lt(Transactions.transactionDate, cursor.transactionDate),
+        and(
+          eq(Transactions.transactionDate, cursor.transactionDate),
+          lt(Transactions.id, cursor.id)
+        )
+      );
+    }
+
     const rawResults = db
       .select({
         id: Transactions.id,
@@ -54,9 +69,15 @@ export const getTransactions = (): ITransaction[] => {
       .from(Transactions)
       .leftJoin(Wallets, eq(Transactions.walletId, Wallets.id))
       .leftJoin(Categories, eq(Transactions.categoryId, Categories.id))
+      .where(whereClause)
+      .orderBy(desc(Transactions.transactionDate), desc(Transactions.id))
+      .limit(limit + 1)
       .all();
 
-    return rawResults.map((row) => ({
+    const hasMore = rawResults.length > limit;
+    const results = hasMore ? rawResults.slice(0, limit) : rawResults;
+
+    const formattedData = results.map((row) => ({
       id: row.id,
       walletId: row.walletId,
       categoryId: row.categoryId,
@@ -90,6 +111,14 @@ export const getTransactions = (): ITransaction[] => {
           }
         : null,
     }));
+    
+    let nextCursor = null;
+    if (hasMore) {
+      const lastItem = formattedData[formattedData.length - 1];
+      nextCursor = { transactionDate: lastItem.transactionDate, id: lastItem.id };
+    }
+
+    return { data: formattedData, nextCursor };
   } catch (error) {
     console.error("Error fetching transactions:", error);
     throw new Error("Failed to fetch transactions");

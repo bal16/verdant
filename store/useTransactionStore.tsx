@@ -19,34 +19,42 @@ interface TransactionState {
   deleteTransaction: (id: ITransaction["id"]) => void;
   editingTransaction: ITransaction | null;
   setEditingTransaction: (transaction: ITransaction | null) => void;
+  hasMore: boolean;
+  cursor: { transactionDate: Date; id: string } | null;
+  loadMoreTransactions: () => void;
 }
 
-export const useTransactionStore = create<TransactionState>((set) => ({
+export const useTransactionStore = create<TransactionState>((set, get) => ({
   transactions: [],
+  hasMore: true,
+  cursor: null,
   editingTransaction: null,
   setEditingTransaction: (transaction) => set({ editingTransaction: transaction }),
   fetchTransactions: () => {
-    const transactions = getTransactions();
-    set({ transactions });
+    const { data, nextCursor } = getTransactions(20);
+    set({ transactions: data, cursor: nextCursor, hasMore: !!nextCursor });
+  },
+  loadMoreTransactions: () => {
+    const state = get();
+    if (!state.hasMore || !state.cursor) return;
+    
+    const { data, nextCursor } = getTransactions(20, state.cursor);
+    set({ 
+      transactions: [...state.transactions, ...data], 
+      cursor: nextCursor, 
+      hasMore: !!nextCursor 
+    });
   },
   addTransaction: (transaction) => {
-    const newTransaction = createTransaction(transaction);
-    set((state) => ({ transactions: [...state.transactions, newTransaction] }));
+    createTransaction(transaction);
+    get().fetchTransactions();
   },
   updateTransaction: (id, data) => {
-    const updated = updateTransactionService(id, data);
-    set((state) => ({
-      transactions: state.transactions.map((t) =>
-        t.id === id ? updated : t,
-      ),
-    }));
+    updateTransactionService(id, data);
+    get().fetchTransactions();
   },
   deleteTransaction: (id) => {
     deleteTransactionService(id);
-    set((state) => ({
-      transactions: state.transactions.filter(
-        (transaction) => transaction.id !== id,
-      ),
-    }));
+    get().fetchTransactions();
   },
 }));

@@ -13,3 +13,4 @@
 - [x] **[Issue 3]** `[MVP] Tech Debt: Pindahkan Pembuatan ID ke Service Layer & Gunakan CUID2` (Hapus `randomUUID` dari schema, gunakan `@paralleldrive/cuid2` di service layer).
 - [x] **[Issue 3 UI]** `[MVP] UI: Fitur Edit dan Hapus Transaksi (Transaction Sheet)`
 - [x] **[Issue 4]** `[MVP] UI: Buat Fitur Pilih Dompet (Wallet Picker) di Form Transaksi`
+- [x] **[Issue 5]** `[MVP] UI: Kelompokkan Daftar Transaksi Berdasarkan Tanggal (SectionList)`
