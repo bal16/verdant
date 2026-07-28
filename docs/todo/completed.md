@@ -9,3 +9,4 @@
 - [x] [Dashboard & Analytics] Dashboard basic layout
 - [x] [Settings & Sync] Theme toggling (Light/Dark/System) via `ThemeProvider`
 - [x] **[Issue 1]** `[MVP] Bug/Feature: Otomatis Update Saldo Dompet saat Transaksi Dibuat/Dihapus` (Pemasukan/Pengeluaran harus sinkron ke saldo dompet di `transaction.service.ts`).
+- [x] **[Issue 2]** `[MVP] Tech Debt: Implementasi Zod & Drizzle-Zod untuk Validasi Data & DTO` (Ganti manual DTO dengan `z.infer`, validasi form sebelum masuk DB).
