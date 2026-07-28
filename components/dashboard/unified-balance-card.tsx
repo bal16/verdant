@@ -90,14 +90,24 @@ export const UnifiedBalanceCard = ({
                     size={16} 
                     className={isSelected ? "text-primary-foreground" : "text-muted-foreground"} 
                   />
-                  <Text 
-                    className={cn(
-                      "text-sm font-medium",
-                      isSelected ? "text-primary-foreground" : "text-foreground"
-                    )}
-                  >
-                    {wallet.name}
-                  </Text>
+                  <View>
+                    <Text 
+                      className={cn(
+                        "text-sm font-medium leading-none",
+                        isSelected ? "text-primary-foreground" : "text-foreground"
+                      )}
+                    >
+                      {wallet.name}
+                    </Text>
+                    <Text 
+                      className={cn(
+                        "text-xs mt-1 leading-none font-bold",
+                        isSelected ? "text-primary-foreground/80" : "text-primary"
+                      )}
+                    >
+                      {formatCurrency(wallet.balance)}
+                    </Text>
+                  </View>
                 </Pressable>
               );
             })}
