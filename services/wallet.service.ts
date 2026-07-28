@@ -1,5 +1,6 @@
 import { db } from "@/db/client";
 import { Transactions, Wallets } from "@/db/schema";
+import type { CreateWalletInput } from "@/db/validation";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "expo-crypto";
 import type { ITransaction } from "./transaction.service";
@@ -16,14 +17,7 @@ export type IWallet = {
   transactions?: ITransaction[];
 };
 
-export type createWalletDTO = {
-  name: IWallet["name"];
-  type: IWallet["type"];
-  icon: IWallet["icon"];
-  balance: IWallet["balance"];
-  createdAt?: IWallet["createdAt"];
-  updatedAt?: IWallet["updatedAt"];
-};
+export type { CreateWalletInput };
 
 export const getWallets = (): IWallet[] => {
   try {
@@ -65,7 +59,7 @@ export const getWallets = (): IWallet[] => {
   }
 };
 
-export const createWallet = (data: createWalletDTO): IWallet => {
+export const createWallet = (data: CreateWalletInput): IWallet => {
   try {
     const id = randomUUID();
     const now = new Date();
@@ -79,8 +73,8 @@ export const createWallet = (data: createWalletDTO): IWallet => {
     return {
       id,
       name: data.name,
-      type: data.type,
-      icon: data.icon,
+      type: data.type ?? "cash",
+      icon: data.icon ?? "wallet-outline",
       balance: data.balance,
       createdAt,
       updatedAt,
@@ -93,7 +87,7 @@ export const createWallet = (data: createWalletDTO): IWallet => {
 
 export const updateWallet = (
   id: string,
-  data: Partial<createWalletDTO>,
+  data: Partial<CreateWalletInput>,
 ): IWallet => {
   try {
     db.update(Wallets).set(data).where(eq(Wallets.id, id)).run();

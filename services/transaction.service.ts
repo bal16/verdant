@@ -1,5 +1,6 @@
 import { db } from "@/db/client";
 import { Categories, Transactions, Wallets } from "@/db/schema";
+import type { CreateTransactionInput } from "@/db/validation";
 import { eq, sql } from "drizzle-orm";
 import { randomUUID } from "expo-crypto";
 import type { ICategory } from "./category.service";
@@ -19,16 +20,7 @@ export type ITransaction = {
   category?: ICategory | null;
 };
 
-export type createTransactionDTO = {
-  walletId: ITransaction["walletId"];
-  categoryId: ITransaction["categoryId"];
-  amount: ITransaction["amount"];
-  type: ITransaction["type"];
-  notes?: ITransaction["notes"];
-  transactionDate: ITransaction["transactionDate"];
-  syncedAt?: ITransaction["syncedAt"];
-  createdAt?: ITransaction["createdAt"];
-};
+export type { CreateTransactionInput };
 
 export const getTransactions = (): ITransaction[] => {
   try {
@@ -104,7 +96,7 @@ export const getTransactions = (): ITransaction[] => {
   }
 };
 
-export const createTransaction = (data: createTransactionDTO): ITransaction => {
+export const createTransaction = (data: CreateTransactionInput): ITransaction => {
   try {
     const id = randomUUID();
     const now = new Date();
@@ -139,7 +131,7 @@ export const createTransaction = (data: createTransactionDTO): ITransaction => {
 
 export const updateTransaction = (
   id: string,
-  data: Partial<createTransactionDTO>,
+  data: Partial<CreateTransactionInput>,
 ): ITransaction => {
   try {
     const oldTx = getTransactionById(id);

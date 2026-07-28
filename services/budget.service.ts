@@ -1,5 +1,6 @@
 import { db } from "@/db/client";
 import { Budgets, Categories, Transactions } from "@/db/schema";
+import type { CreateBudgetInput } from "@/db/validation";
 import { and, eq, gte, lte, sum } from "drizzle-orm";
 import { randomUUID } from "expo-crypto";
 
@@ -19,14 +20,7 @@ export type IBudget = {
   categoryColor?: string;
 };
 
-export type createBudgetDTO = {
-  categoryId: IBudget["categoryId"];
-  amount: IBudget["amount"];
-  period: IBudget["period"];
-  startDate: IBudget["startDate"];
-  endDate: IBudget["endDate"];
-  createdAt?: IBudget["createdAt"];
-};
+export type { CreateBudgetInput };
 
 export const getBudgets = (): IBudget[] => {
   try {
@@ -96,7 +90,7 @@ export const getBudgets = (): IBudget[] => {
   }
 };
 
-export const createBudget = (data: createBudgetDTO): IBudget => {
+export const createBudget = (data: CreateBudgetInput): IBudget => {
   try {
     const id = randomUUID();
     const now = new Date();
@@ -123,7 +117,7 @@ export const createBudget = (data: createBudgetDTO): IBudget => {
 
 export const updateBudget = (
   id: string,
-  data: Partial<createBudgetDTO>,
+  data: Partial<CreateBudgetInput>,
 ): IBudget => {
   try {
     db.update(Budgets).set(data).where(eq(Budgets.id, id)).run();
