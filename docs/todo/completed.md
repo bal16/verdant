@@ -14,3 +14,5 @@
 - [x] **[Issue 3 UI]** `[MVP] UI: Fitur Edit dan Hapus Transaksi (Transaction Sheet)`
 - [x] **[Issue 4]** `[MVP] UI: Buat Fitur Pilih Dompet (Wallet Picker) di Form Transaksi`
 - [x] **[Issue 5]** `[MVP] UI: Kelompokkan Daftar Transaksi Berdasarkan Tanggal (SectionList)`
+- [x] **[Issue 6]** `[MVP] UI: Perbaikan Total Saldo & Daftar Dompet di Dashboard`
+- [x] **[Issue 7]** `[MVP] Analytics: Tambahkan Filter Bulan & Tahun untuk Laporan`

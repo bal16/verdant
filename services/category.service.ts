@@ -1,6 +1,6 @@
 import { db } from "@/db/client";
 import { Categories, Transactions } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql, and, gte, lte } from "drizzle-orm";
 import type { ITransaction } from "./transaction.service";
 
 export type ICategory = {
@@ -11,40 +11,42 @@ export type ICategory = {
   color: string;
   createdAt: Date;
   transactions?: ITransaction[];
+  totalAmount?: number;
+  totalTransactions?: number;
 };
 
-export const getCategories = (): ICategory[] => {
+export const getCategories = (startDate?: Date, endDate?: Date): ICategory[] => {
   try {
-    // return db.select().from(Categories).all();
+    let joinCondition = eq(Categories.id, Transactions.categoryId);
+    
+    if (startDate && endDate) {
+      joinCondition = and(
+        joinCondition,
+        gte(Transactions.transactionDate, startDate),
+        lte(Transactions.transactionDate, endDate)
+      ) as any;
+    }
+
     const results = db
-      .select()
+      .select({
+        category: Categories,
+        totalAmount: sql<number>`COALESCE(SUM(${Transactions.amount}), 0)`,
+        totalTransactions: sql<number>`COUNT(${Transactions.id})`,
+      })
       .from(Categories)
-      .leftJoin(Transactions, eq(Categories.id, Transactions.categoryId))
+      .leftJoin(Transactions, joinCondition)
       .groupBy(Categories.id)
       .all();
 
-    return results.map(({ categories, transactions }) => ({
-      id: categories.id,
-      name: categories.name,
-      type: categories.type,
-      icon: categories.icon,
-      color: categories.color,
-      createdAt: categories.createdAt,
-      transactions: transactions
-        ? [
-            {
-              id: transactions.id,
-              walletId: transactions.walletId,
-              categoryId: transactions.categoryId,
-              amount: transactions.amount,
-              type: transactions.type,
-              notes: transactions.notes,
-              transactionDate: transactions.transactionDate,
-              syncedAt: transactions.syncedAt,
-              createdAt: transactions.createdAt,
-            },
-          ]
-        : [],
+    return results.map((row) => ({
+      id: row.category.id,
+      name: row.category.name,
+      type: row.category.type,
+      icon: row.category.icon,
+      color: row.category.color,
+      createdAt: row.category.createdAt,
+      totalAmount: Number(row.totalAmount),
+      totalTransactions: Number(row.totalTransactions),
     }));
   } catch (error) {
     console.error("Error fetching categories:", error);

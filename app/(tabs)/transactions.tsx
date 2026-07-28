@@ -1,4 +1,5 @@
-import React, { useMemo, useEffect } from "react";
+import React, { useMemo, useCallback } from "react";
+import { useFocusEffect } from "expo-router";
 import { View, SectionList, ActivityIndicator } from "react-native";
 import { Text } from "@/components/ui/text";
 import { useTransactionStore } from "@/store/useTransactionStore";
@@ -14,9 +15,11 @@ const Transactions = () => {
   const hasMore = useTransactionStore((state) => state.hasMore);
   const setEditingTransaction = useTransactionStore((state) => state.setEditingTransaction);
 
-  useEffect(() => {
-    fetchTransactions();
-  }, [fetchTransactions]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchTransactions();
+    }, [fetchTransactions])
+  );
 
   const groupedTransactions = useMemo(() => groupTransactionsByDate(transactions), [transactions]);
 

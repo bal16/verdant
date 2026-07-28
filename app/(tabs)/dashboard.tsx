@@ -7,8 +7,8 @@ import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
 import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { useThemeColor } from "@/lib/colors";
-import { useRouter } from "expo-router";
-import { useEffect, useMemo } from "react";
+import { useRouter, useFocusEffect } from "expo-router";
+import { useMemo, useCallback } from "react";
 import { ScrollView, View, SectionList } from "react-native";
 import { groupTransactionsByDate } from "@/lib/date-utils";
 
@@ -26,10 +26,12 @@ export default function Dashboard() {
     (state) => state.setEditingTransaction,
   );
 
-  useEffect(() => {
-    fetchWallets();
-    fetchTransactions();
-  }, [fetchWallets, fetchTransactions]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchWallets();
+      fetchTransactions();
+    }, [fetchWallets, fetchTransactions])
+  );
 
   const recentTransactions = useMemo(() => transactions.slice(0, 5), [transactions]);
   const groupedRecent = useMemo(() => groupTransactionsByDate(recentTransactions), [recentTransactions]);

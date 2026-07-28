@@ -21,10 +21,7 @@ export const CategoryCard = ({ category }: CategoryCardProps) => {
   return (
     <View className="flex-row items-center justify-between w-full p-4 mb-6 border rounded-lg bg-card border-border">
       <View className="flex-row items-center justify-between gap-10 ">
-        <View
-          className="p-3 rounded-lg"
-          style={{ backgroundColor: `${category.color}33` }}
-        >
+        <View className="p-3 rounded-lg bg-muted-foreground/10">
           <Text className="text-muted-foreground">
             <Ionicons name={category.icon} size={24} color="currentColor" />
           </Text>
