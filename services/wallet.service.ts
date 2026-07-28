@@ -21,41 +21,40 @@ export type { CreateWalletInput };
 
 export const getWallets = (): IWallet[] => {
   try {
-    const rows = db
-      .select()
-      .from(Wallets)
-      .leftJoin(Transactions, eq(Wallets.id, Transactions.walletId))
-      .groupBy(Wallets.id)
-      .all();
-
+    const rows = db.select().from(Wallets).all();
     return rows.map((row) => ({
-      id: row.wallets.id,
-      name: row.wallets.name,
-      type: row.wallets.type,
-      icon: row.wallets.icon,
-      balance: row.wallets.balance,
-      createdAt: row.wallets.createdAt,
-      updatedAt: row.wallets.updatedAt,
-
-      transactions: row.transactions
-        ? [
-            {
-              id: row.transactions.id,
-              walletId: row.transactions.walletId,
-              categoryId: row.transactions.categoryId,
-              amount: row.transactions.amount,
-              type: row.transactions.type,
-              notes: row.transactions.notes,
-              transactionDate: row.transactions.transactionDate,
-              syncedAt: row.transactions.syncedAt,
-              createdAt: row.transactions.createdAt,
-            },
-          ]
-        : [],
+      id: row.id,
+      name: row.name,
+      type: row.type,
+      icon: row.icon,
+      balance: row.balance,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      transactions: [],
     }));
   } catch (error) {
     console.error("Error fetching wallets:", error);
     throw new Error("Failed to fetch wallets");
+  }
+};
+
+export const deleteWallet = (id: string): void => {
+  try {
+    const existingTransactions = db
+      .select()
+      .from(Transactions)
+      .where(eq(Transactions.walletId, id))
+      .limit(1)
+      .all();
+
+    if (existingTransactions.length > 0) {
+      throw new Error("Cannot delete wallet because it has associated transactions.");
+    }
+
+    db.delete(Wallets).where(eq(Wallets.id, id)).run();
+  } catch (error) {
+    console.error("Error deleting wallet:", error);
+    throw error;
   }
 };
 

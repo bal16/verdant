@@ -1,0 +1,264 @@
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Text } from "@/components/ui/text";
+import { createWalletSchema, type CreateWalletInput } from "@/db/validation";
+import { useThemeColor } from "@/lib/colors";
+import { useWalletStore } from "@/store/useWalletStore";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { BottomSheetModal, useBottomSheetModal } from "@gorhom/bottom-sheet";
+import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import { forwardRef, useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { Alert, Pressable, ScrollView, View } from "react-native";
+import { formatCurrency } from "@/lib/currency-utils";
+
+const ICONS: IoniconsIconName[] = [
+  "wallet-outline",
+  "cash-outline",
+  "card-outline",
+  "business-outline",
+  "briefcase-outline",
+  "phone-portrait-outline",
+  "library-outline",
+  "gift-outline",
+  "server-outline",
+  "apps-outline",
+];
+
+const WALLET_TYPES = [
+  { label: "Cash", value: "cash" },
+  { label: "Bank Account", value: "bank" },
+  { label: "E-Wallet", value: "e-wallet" },
+];
+
+export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
+  const { dismiss } = useBottomSheetModal();
+  const editingWallet = useWalletStore((state) => state.editingWallet);
+  const setEditingWallet = useWalletStore((state) => state.setEditingWallet);
+  const createWallet = useWalletStore((state) => state.createWallet);
+  const updateWallet = useWalletStore((state) => state.updateWallet);
+  const deleteWallet = useWalletStore((state) => state.deleteWallet);
+
+  const foregroundColor = useThemeColor("--foreground");
+  const primaryColor = useThemeColor("--primary");
+  const mutedColor = useThemeColor("--muted-foreground");
+
+  const [deleteError, setDeleteError] = useState("");
+
+  const {
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<CreateWalletInput>({
+    resolver: zodResolver(createWalletSchema),
+    defaultValues: {
+      name: "",
+      type: "cash" as any,
+      icon: "wallet-outline",
+      balance: 0,
+    },
+  });
+
+  useEffect(() => {
+    if (editingWallet) {
+      reset({
+        name: editingWallet.name,
+        type: editingWallet.type as any,
+        icon: editingWallet.icon,
+        balance: editingWallet.balance,
+      });
+    } else {
+      reset({
+        name: "",
+        type: "cash" as any,
+        icon: "wallet-outline",
+        balance: 0,
+      });
+    }
+    setDeleteError("");
+  }, [editingWallet, reset]);
+
+  const onSubmit = (data: CreateWalletInput) => {
+    if (editingWallet) {
+      updateWallet(editingWallet.id, data);
+    } else {
+      createWallet(data);
+    }
+    dismiss();
+  };
+
+  const handleDelete = () => {
+    if (!editingWallet) return;
+    try {
+      deleteWallet(editingWallet.id);
+      dismiss();
+    } catch (e: any) {
+      setDeleteError(e.message || "Failed to delete wallet.");
+    }
+  };
+
+  const confirmDelete = () => {
+    Alert.alert(
+      "Delete Wallet",
+      "Are you sure you want to delete this wallet?",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: handleDelete },
+      ]
+    );
+  };
+
+  return (
+    <BottomSheet
+      ref={ref}
+      snapPoints={["85%"]}
+      onDismiss={() => {
+        setEditingWallet(null);
+        reset();
+      }}
+    >
+      <View className="flex-row items-center justify-between px-4 pt-2 pb-3 border-b border-border">
+        <Text variant="h3" className="font-semibold">
+          {editingWallet ? "Edit Wallet" : "New Wallet"}
+        </Text>
+        <View className="flex-row items-center space-x-2">
+          {editingWallet && (
+            <Pressable onPress={confirmDelete} className="p-2 rounded-full active:bg-muted">
+              <Text className="text-destructive">
+                <Ionicons name="trash-outline" size={24} color="currentColor" />
+              </Text>
+            </Pressable>
+          )}
+          <Pressable onPress={() => dismiss()} className="p-2 rounded-full active:bg-muted">
+            <Ionicons name="close" size={24} color={foregroundColor} />
+          </Pressable>
+        </View>
+      </View>
+
+      <ScrollView className="flex-1 px-4 py-4" keyboardShouldPersistTaps="handled">
+        {deleteError ? (
+          <View className="p-3 mb-4 rounded-lg bg-destructive/10 border border-destructive/20">
+            <Text className="text-sm font-medium text-destructive">{deleteError}</Text>
+          </View>
+        ) : null}
+
+        <View className="space-y-6 pb-8">
+          {/* Name Field */}
+          <View className="space-y-2">
+            <Text className="text-sm font-medium">Name</Text>
+            <Controller
+              control={control}
+              name="name"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <Input
+                  placeholder="e.g. Main Bank, Cash"
+                  onBlur={onBlur}
+                  onChangeText={onChange}
+                  value={value}
+                  className="w-full h-12 px-4 bg-card border-border"
+                />
+              )}
+            />
+            {errors.name && <Text className="text-xs text-destructive">{errors.name.message}</Text>}
+          </View>
+
+          {/* Initial Balance Field */}
+          <View className="space-y-2">
+            <Text className="text-sm font-medium">Balance</Text>
+            <Controller
+              control={control}
+              name="balance"
+              render={({ field: { onChange, value } }) => (
+                <Input
+                  placeholder="0"
+                  keyboardType="numeric"
+                  onChangeText={(val) => {
+                    const num = parseInt(val.replace(/\D/g, ""), 10);
+                    onChange(isNaN(num) ? 0 : num);
+                  }}
+                  value={value === 0 ? "" : value.toString()}
+                  editable={!editingWallet}
+                  className={`w-full h-12 px-4 border-border ${editingWallet ? "bg-muted text-muted-foreground" : "bg-card"}`}
+                  leadingIcon={
+                    <Text className="mr-2 text-muted-foreground">Rp</Text>
+                  }
+                />
+              )}
+            />
+            {editingWallet && (
+              <Text className="text-xs text-muted-foreground mt-1">
+                Balance cannot be edited after creation. Please create adjustment transactions instead.
+              </Text>
+            )}
+            {errors.balance && <Text className="text-xs text-destructive">{errors.balance.message}</Text>}
+          </View>
+
+          {/* Type Field */}
+          <View className="space-y-2 z-50">
+            <Text className="text-sm font-medium">Type</Text>
+            <Controller
+              control={control}
+              name="type"
+              render={({ field: { onChange, value } }) => (
+                <Select
+                  value={value || "cash"}
+                  onValueChange={onChange}
+                  options={WALLET_TYPES}
+                  className="w-full h-12 bg-card border-border"
+                />
+              )}
+            />
+            {errors.type && <Text className="text-xs text-destructive">{errors.type.message}</Text>}
+          </View>
+
+          {/* Icon Field */}
+          <View className="space-y-2 -z-10">
+            <Text className="text-sm font-medium mb-1">Icon</Text>
+            <Controller
+              control={control}
+              name="icon"
+              render={({ field: { onChange, value } }) => (
+                <View className="flex-row flex-wrap gap-3">
+                  {ICONS.map((iconName) => (
+                    <Pressable
+                      key={iconName}
+                      onPress={() => onChange(iconName)}
+                      className={`items-center justify-center w-12 h-12 rounded-2xl border-2 ${
+                        value === iconName
+                          ? "bg-primary/10 border-primary"
+                          : "bg-card border-transparent"
+                      }`}
+                    >
+                      <Ionicons
+                        name={iconName}
+                        size={24}
+                        color={value === iconName ? primaryColor : mutedColor}
+                      />
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+            />
+            {errors.icon && <Text className="text-xs text-destructive">{errors.icon.message}</Text>}
+          </View>
+        </View>
+      </ScrollView>
+
+      <View className="p-4 border-t border-border bg-card">
+        <Button 
+          size="lg" 
+          className="w-full h-14" 
+          textClassName="text-lg font-semibold text-primary-foreground"
+          onPress={handleSubmit(onSubmit)}
+        >
+          {editingWallet ? "Update Wallet" : "Create Wallet"}
+        </Button>
+      </View>
+    </BottomSheet>
+  );
+});
+
+WalletSheet.displayName = "WalletSheet";
