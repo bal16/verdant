@@ -42,6 +42,7 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
   const [transactionType, setTransactionType] =
     useState<TransactionType>("expense");
   const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedWalletId, setSelectedWalletId] = useState("");
   const [notes, setNotes] = useState("");
 
   // --- Store selectors ---
@@ -54,8 +55,6 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
   const wallets = useWalletStore((state) => state.wallets);
   const fetchWallets = useWalletStore((state) => state.fetchWallets);
 
-  const defaultWalletId = wallets[0]?.id ?? "";
-
   // --- Category filtering by transaction type ---
   const filteredCategories = categories.filter(
     (c) => c.type === transactionType,
@@ -65,7 +64,7 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
 
   // --- Validation ---
   const [validationError, setValidationError] = useState<string | null>(null);
-  const isValid = amount !== "0" && !!selectedCategory && !!defaultWalletId;
+  const isValid = amount !== "0" && !!selectedCategory && !!selectedWalletId;
 
   // --- Numpad handlers ---
   const handleNumpadPress = (key: string) => {
@@ -92,7 +91,7 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
       amount: Number(amount),
       categoryId: selectedCategory,
       type: transactionType,
-      walletId: defaultWalletId,
+      walletId: selectedWalletId,
       notes: notes.trim() !== "" ? notes.trim() : null,
       transactionDate: new Date(),
     };
@@ -114,6 +113,7 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
     // Reset form for next use
     setAmount("0");
     setSelectedCategory("");
+    setSelectedWalletId(wallets[0]?.id ?? "");
     setNotes("");
     setTransactionType("expense");
     dismiss();
@@ -133,14 +133,16 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
       setAmount(initialTransaction.amount.toString());
       setTransactionType(initialTransaction.type);
       setSelectedCategory(initialTransaction.categoryId);
+      setSelectedWalletId(initialTransaction.walletId);
       setNotes(initialTransaction.notes || "");
     } else {
       setAmount("0");
       setSelectedCategory("");
+      setSelectedWalletId(wallets[0]?.id ?? "");
       setNotes("");
       setTransactionType("expense");
     }
-  }, [initialTransaction]);
+  }, [initialTransaction, wallets]);
 
   useEffect(() => {
     fetchCategories();
@@ -242,8 +244,43 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
             )}
           </View>
 
+          {/* Wallets */}
+          <View className="px-4 py-4">
+            <Text className="mb-3 text-sm font-semibold tracking-wider uppercase text-muted-foreground">
+              Wallet
+            </Text>
+            <View className="flex-row flex-wrap gap-3">
+              {wallets.map((wallet) => (
+                <Pressable
+                  key={wallet.id}
+                  onPress={() => setSelectedWalletId(wallet.id)}
+                  className={`flex-row items-center px-4 py-2 rounded-xl border ${
+                    selectedWalletId === wallet.id
+                      ? "bg-primary/10 border-primary"
+                      : "bg-card border-border"
+                  }`}
+                >
+                  <Text
+                    className={`mr-2 ${
+                      selectedWalletId === wallet.id ? "text-primary" : "text-muted-foreground"
+                    }`}
+                  >
+                    <Ionicons name={wallet.icon as IoniconsIconName} size={18} color="currentColor" />
+                  </Text>
+                  <Text
+                    className={`font-medium ${
+                      selectedWalletId === wallet.id ? "text-primary" : "text-foreground"
+                    }`}
+                  >
+                    {wallet.name}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
           {/* Categories */}
-          <View className="px-4 py-6">
+          <View className="px-4 pb-6">
             <Collapsible>
               <View className="flex-row items-center justify-between mb-3">
                 <Text className="text-sm font-semibold tracking-wider uppercase text-muted-foreground">

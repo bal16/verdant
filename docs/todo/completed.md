@@ -12,3 +12,4 @@
 - [x] **[Issue 2]** `[MVP] Tech Debt: Implementasi Zod & Drizzle-Zod untuk Validasi Data & DTO` (Ganti manual DTO dengan `z.infer`, validasi form sebelum masuk DB).
 - [x] **[Issue 3]** `[MVP] Tech Debt: Pindahkan Pembuatan ID ke Service Layer & Gunakan CUID2` (Hapus `randomUUID` dari schema, gunakan `@paralleldrive/cuid2` di service layer).
 - [x] **[Issue 3 UI]** `[MVP] UI: Fitur Edit dan Hapus Transaksi (Transaction Sheet)`
+- [x] **[Issue 4]** `[MVP] UI: Buat Fitur Pilih Dompet (Wallet Picker) di Form Transaksi`
