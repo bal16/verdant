@@ -1,3 +1,4 @@
+import type { ITransaction } from "@/services/transaction.service";
 import { createTransactionSchema } from "@/db/validation";
 import { cn } from "@/lib/utils";
 import { useCategoryStore } from "@/store/useCategoryStore";
@@ -29,7 +30,11 @@ import { Text } from "./ui/text";
 
 type TransactionType = "expense" | "income";
 
-const AddTransactionSheet = forwardRef<BottomSheetModal>((_props, ref) => {
+export interface AddTransactionSheetProps {
+  initialTransaction?: ITransaction | null;
+}
+
+const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProps>(({ initialTransaction }, ref) => {
   const { dismiss } = useBottomSheetModal();
 
   // --- Form state ---
@@ -43,6 +48,9 @@ const AddTransactionSheet = forwardRef<BottomSheetModal>((_props, ref) => {
   const categories = useCategoryStore((state) => state.categories);
   const fetchCategories = useCategoryStore((state) => state.fetchCategories);
   const addTransaction = useTransactionStore((state) => state.addTransaction);
+  const updateTransaction = useTransactionStore((state) => state.updateTransaction);
+  const deleteTransaction = useTransactionStore((state) => state.deleteTransaction);
+  const setEditingTransaction = useTransactionStore((state) => state.setEditingTransaction);
   const wallets = useWalletStore((state) => state.wallets);
   const fetchWallets = useWalletStore((state) => state.fetchWallets);
 
@@ -97,7 +105,11 @@ const AddTransactionSheet = forwardRef<BottomSheetModal>((_props, ref) => {
     }
 
     setValidationError(null);
-    addTransaction(result.data);
+    if (initialTransaction) {
+      updateTransaction(initialTransaction.id, result.data);
+    } else {
+      addTransaction(result.data);
+    }
 
     // Reset form for next use
     setAmount("0");
@@ -107,7 +119,28 @@ const AddTransactionSheet = forwardRef<BottomSheetModal>((_props, ref) => {
     dismiss();
   };
 
+  const handleDelete = () => {
+    if (initialTransaction) {
+      deleteTransaction(initialTransaction.id);
+      dismiss();
+    }
+  };
+
   const formattedAmount = new Intl.NumberFormat("id-ID").format(Number(amount));
+
+  useEffect(() => {
+    if (initialTransaction) {
+      setAmount(initialTransaction.amount.toString());
+      setTransactionType(initialTransaction.type);
+      setSelectedCategory(initialTransaction.categoryId);
+      setNotes(initialTransaction.notes || "");
+    } else {
+      setAmount("0");
+      setSelectedCategory("");
+      setNotes("");
+      setTransactionType("expense");
+    }
+  }, [initialTransaction]);
 
   useEffect(() => {
     fetchCategories();
@@ -115,12 +148,18 @@ const AddTransactionSheet = forwardRef<BottomSheetModal>((_props, ref) => {
   }, [fetchCategories, fetchWallets]);
 
   return (
-    <BottomSheet ref={ref} snapPoints={["90%"]}>
+    <BottomSheet 
+      ref={ref} 
+      snapPoints={["90%"]}
+      onDismiss={() => {
+        setEditingTransaction(null);
+      }}
+    >
       {/* Header — "New" + inline type selector styled as plain text */}
       <View className="flex-row items-center justify-between px-4 pt-2 pb-3">
         <View className="flex-row items-center">
           <Text variant="h3" className="mr-1 font-semibold">
-            New
+            {initialTransaction ? "Edit" : "New"}
           </Text>
           {/* Wrap in self-start so the unconstrained Select View doesn't stretch */}
           <View className="self-start">
@@ -135,14 +174,26 @@ const AddTransactionSheet = forwardRef<BottomSheetModal>((_props, ref) => {
             />
           </View>
         </View>
-        <Pressable
-          onPress={() => dismiss()}
-          className="p-2 rounded-full active:bg-muted"
-        >
-          <Text className="text-muted-foreground">
-            <Ionicons name="close" size={24} color="currentColor" />
-          </Text>
-        </Pressable>
+        <View className="flex-row items-center space-x-2">
+          {initialTransaction && (
+            <Pressable
+              onPress={handleDelete}
+              className="p-2 rounded-full active:bg-muted"
+            >
+              <Text className="text-destructive">
+                <Ionicons name="trash-outline" size={24} color="currentColor" />
+              </Text>
+            </Pressable>
+          )}
+          <Pressable
+            onPress={() => dismiss()}
+            className="p-2 rounded-full active:bg-muted"
+          >
+            <Text className="text-muted-foreground">
+              <Ionicons name="close" size={24} color="currentColor" />
+            </Text>
+          </Pressable>
+        </View>
       </View>
 
       <View className="flex-1">

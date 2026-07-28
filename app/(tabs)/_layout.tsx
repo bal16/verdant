@@ -8,14 +8,22 @@ import { PortalHost } from "@rn-primitives/portal";
 import { Tabs } from "expo-router";
 // import { useState } from "react";
 import { AddTransactionSheet } from "@/components/add-transaction-sheet";
+import { useTransactionStore } from "@/store/useTransactionStore";
 import { type BottomSheetModal } from "@gorhom/bottom-sheet";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { View } from "react-native";
 
 const TabsLayout = () => {
   // const [modalVisible, setModalVisible] = useState(false);
   // const { toggleBottomSheet } = useBottomSheetStore();
   const sheetRef = useRef<BottomSheetModal>(null);
+  const editingTransaction = useTransactionStore((state) => state.editingTransaction);
+
+  useEffect(() => {
+    if (editingTransaction) {
+      sheetRef.current?.present();
+    }
+  }, [editingTransaction]);
 
   const primaryColor = useThemeColor("--primary");
   const backgroundColor = useThemeColor("--background");
@@ -124,7 +132,7 @@ const TabsLayout = () => {
         })}
       </Tabs>
 
-      <AddTransactionSheet ref={sheetRef} />
+      <AddTransactionSheet ref={sheetRef} initialTransaction={editingTransaction} />
 
       <PortalHost />
     </>

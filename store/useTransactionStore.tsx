@@ -17,10 +17,14 @@ interface TransactionState {
     data: Partial<CreateTransactionInput>,
   ) => void;
   deleteTransaction: (id: ITransaction["id"]) => void;
+  editingTransaction: ITransaction | null;
+  setEditingTransaction: (transaction: ITransaction | null) => void;
 }
 
 export const useTransactionStore = create<TransactionState>((set) => ({
   transactions: [],
+  editingTransaction: null,
+  setEditingTransaction: (transaction) => set({ editingTransaction: transaction }),
   fetchTransactions: () => {
     const transactions = getTransactions();
     set({ transactions });

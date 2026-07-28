@@ -6,17 +6,22 @@ import { Text } from "@/components/ui/text";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
 import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import { useThemeColor } from "@/lib/colors";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { ScrollView, View } from "react-native";
 
 export default function Dashboard() {
   const route = useRouter();
+  const primaryColor = useThemeColor("--primary");
   const wallets = useWalletStore((state) => state.wallets);
   const fetchWallets = useWalletStore((state) => state.fetchWallets);
   const transactions = useTransactionStore((state) => state.transactions);
   const fetchTransactions = useTransactionStore(
     (state) => state.fetchTransactions,
+  );
+  const setEditingTransaction = useTransactionStore(
+    (state) => state.setEditingTransaction,
   );
 
   useEffect(() => {
@@ -72,6 +77,7 @@ export default function Dashboard() {
         {transactions?.map((transaction) => (
           <TransactionCard
             key={transaction.id}
+            onPress={() => setEditingTransaction(transaction)}
             transaction={{
               ...transaction,
               name:

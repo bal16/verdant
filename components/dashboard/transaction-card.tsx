@@ -1,7 +1,7 @@
 import Ionicons, {
   type IoniconsIconName,
 } from "@react-native-vector-icons/ionicons";
-import { View } from "react-native";
+import { View, Pressable } from "react-native";
 import { Text } from "../ui/text";
 
 export interface TransactionCardProps {
@@ -13,11 +13,13 @@ export interface TransactionCardProps {
     amount: number;
     icon: IoniconsIconName;
   };
+  onPress?: () => void;
 }
 
-export const TransactionCard = ({ transaction }: TransactionCardProps) => {
+export const TransactionCard = ({ transaction, onPress }: TransactionCardProps) => {
   return (
-    <View className="flex-row items-center justify-between w-full p-4 mb-6 border rounded-lg bg-card border-border">
+    <Pressable onPress={onPress}>
+      <View className="flex-row items-center justify-between w-full p-4 mb-6 border rounded-lg bg-card border-border">
       <View className="flex-row items-center justify-between gap-10 ">
         <View className="p-3 rounded-lg bg-muted-foreground/10">
           <Text className="text-muted-foreground">
@@ -47,6 +49,7 @@ export const TransactionCard = ({ transaction }: TransactionCardProps) => {
             : "Rp0"}
         </Text>
       </View>
-    </View>
+      </View>
+    </Pressable>
   );
 };

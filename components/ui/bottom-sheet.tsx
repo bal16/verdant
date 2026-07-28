@@ -1,14 +1,16 @@
+import { useThemeColor } from "@/lib/colors";
 import { cn } from "@/lib/utils";
 import {
   BottomSheetBackdrop,
   BottomSheetModal,
   BottomSheetView,
+  type BottomSheetModalProps,
 } from "@gorhom/bottom-sheet";
 import React, { forwardRef, useCallback } from "react";
 import { View } from "react-native";
 import { useTheme } from "./theme-provider";
 
-export interface BottomSheetProps {
+export interface BottomSheetProps extends Omit<BottomSheetModalProps, "children" | "ref"> {
   className?: string;
   children: React.ReactNode;
   snapPoints?: (string | number)[];
@@ -19,8 +21,8 @@ export const BottomSheet = forwardRef<BottomSheetModal, BottomSheetProps>(
     const { resolvedTheme } = useTheme();
     const dark = resolvedTheme === "dark";
 
-    const cardBackgroundColor = dark ? "hsl(240 10% 3.9%)" : "hsl(0 0% 100%)"; // --card
-    const handleColor = dark ? "hsl(240 5% 64.9%)" : "hsl(240 3.8% 46.1%)"; // --muted-foreground
+    const cardBackgroundColor = useThemeColor("--card");
+    const handleColor = useThemeColor("--muted-foreground");
 
     const renderBackdrop = useCallback(
       (backdropProps: React.ComponentProps<typeof BottomSheetBackdrop>) => (
