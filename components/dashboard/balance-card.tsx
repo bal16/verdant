@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { AreaChart } from "../ui/area-chart";
 import { Card, CardContent } from "../ui/card";
 import { Text } from "../ui/text";
+import { formatCurrency } from "@/lib/currency-utils";
 
 export const BalanceCard = ({
   balance,
@@ -38,7 +39,7 @@ export const BalanceCard = ({
   //   ];
   // }
   return (
-    <Card className="mb-6">
+    <Card className="mb-3">
       <CardContent>
         <View className="flex-row items-center justify-between mb-3">
           <Text variant="p" className="font-semibold">
@@ -47,8 +48,7 @@ export const BalanceCard = ({
           {/* <Badge variant="secondary">+12%</Badge> */}
         </View>
         <Text variant="h2" className="text-4xl">
-          Rp
-          {balance.toLocaleString("id-ID")}
+          {formatCurrency(balance)}
         </Text>
         <AreaChart data={data} showGrid={false} height={75} className="mt-4 " />
       </CardContent>

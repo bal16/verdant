@@ -2,6 +2,7 @@ import { CategoryCard } from "@/components/analytics/category-card";
 import { PieChart } from "@/components/ui/pie-chart";
 import { Text } from "@/components/ui/text";
 import { useCategoryStore } from "@/store/useCategoryStore";
+import { formatCurrency } from "@/lib/currency-utils";
 import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { useEffect } from "react";
 import { View } from "react-native";
@@ -38,21 +39,26 @@ export default function Analytics() {
       <Text variant="h3" className="font-bold">
         Monthly Breakdown
       </Text>
-      <Text className="text-muted-foreground">July 2026</Text>
-      <PieChart data={data} innerRadius={0.6} />
+      <Text className="text-muted-foreground mb-4">July 2026</Text>
 
-      <View className="absolute top-1/4 ">
-        <Text className="text-xl font-bold text-center">
-          Rp{monthlyExpense.toLocaleString("id-Id")}
-        </Text>
-        <Text className="text-sm text-center text-muted-foreground">Spent</Text>
+      <View className="relative w-full items-center justify-center mb-6">
+        <PieChart data={data} innerRadius={0.6} />
+        
+        <View className="absolute items-center justify-center" pointerEvents="none">
+          <Text className="text-xl font-bold text-center">
+            {formatCurrency(monthlyExpense)}
+          </Text>
+          <Text className="text-sm text-center text-muted-foreground">Spent</Text>
+        </View>
       </View>
+
       {categories?.length === 0 && (
         <Text className="text-center text-muted-foreground">
           No categories found
         </Text>
       )}
       <FlatList
+        className="w-full"
         data={categories}
         renderItem={({ item }) => {
           const amount = (item.transactions ?? []).reduce(

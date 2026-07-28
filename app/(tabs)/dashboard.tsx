@@ -17,6 +17,7 @@ export default function Dashboard() {
   const primaryColor = useThemeColor("--primary");
   const wallets = useWalletStore((state) => state.wallets);
   const fetchWallets = useWalletStore((state) => state.fetchWallets);
+  const totalBalance = useWalletStore((state) => state.totalBalance);
   const transactions = useTransactionStore((state) => state.transactions);
   const fetchTransactions = useTransactionStore(
     (state) => state.fetchTransactions,
@@ -35,17 +36,17 @@ export default function Dashboard() {
 
   return (
     <View className="flex flex-1 px-3 bg-background text-foreground">
-      <View className="p-2">
+      <View className="px-2 pt-2">
         <BalanceCard
-          balance={wallets[1]?.balance || 0}
-          transactions={wallets[1]?.transactions || []}
+          balance={totalBalance}
+          transactions={wallets[0]?.transactions || []}
         />
       </View>
-      {/* <ScrollView
+      <ScrollView
         horizontal
-        className="flex justify-between gap-4 p-2 mb-4 border min-h-20 border-border"
-      > */}
-      <View className="flex-row justify-around gap-4 ">
+        showsHorizontalScrollIndicator={false}
+        className="flex-row pl-2 mb-0"
+      >
         {wallets?.length === 0 && (
           <Text className="text-center text-muted-foreground">
             No wallets found
@@ -54,14 +55,10 @@ export default function Dashboard() {
         {wallets?.map((wallet) => (
           <WalletCard
             key={wallet.id}
-            wallet={{
-              icon: wallet.icon as IoniconsIconName,
-              name: wallet.name,
-            }}
+            wallet={wallet as any}
           />
         ))}
-      </View>
-      {/* </ScrollView> */}
+      </ScrollView>
       <View className="flex-row items-center justify-between px-4 pt-2">
         <Text className="text-xl font-semibold">Recent Transactions</Text>
         <Button
@@ -73,7 +70,7 @@ export default function Dashboard() {
         </Button>
       </View>
       <SectionList
-        className="px-2 py-2 mb-4"
+        className="px-2 mb-0"
         sections={groupedRecent}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (

@@ -20,7 +20,8 @@ export const useWalletStore = create<WalletState>((set) => ({
   totalBalance: 0,
   fetchWallets: () => {
     const wallets = getWallets();
-    set({ wallets });
+    const totalBalance = wallets.reduce((sum, w) => sum + w.balance, 0);
+    set({ wallets, totalBalance });
   },
   createWallet: (data) => {
     const newWallet = createWalletService(data);

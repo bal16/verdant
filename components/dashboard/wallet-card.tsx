@@ -1,22 +1,25 @@
-import Ionicons, {
-  type IoniconsIconName,
-} from "@react-native-vector-icons/ionicons";
+import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { View } from "react-native";
 import { Text } from "../ui/text";
+import type { IWallet } from "@/services/wallet.service";
+import { formatCurrency } from "@/lib/currency-utils";
 
 export interface WalletCardProps {
-  wallet: { name: string; icon: IoniconsIconName };
+  wallet: IWallet;
 }
 
 export const WalletCard = ({ wallet }: WalletCardProps) => {
   return (
-    <View className="flex items-center justify-center w-[28%] py-3 border rounded-lg border-border bg-card">
-      <View className="p-3 mb-3 rounded-lg bg-muted-foreground/10">
+    <View className="flex items-center justify-center min-w-[120px] py-3 px-4 mr-4 border rounded-xl border-border bg-card">
+      <View className="p-3 mb-2 rounded-lg bg-muted-foreground/10">
         <Text className="font-semibold">
-          <Ionicons name={wallet.icon} size={20} color="currentColor" />
+          <Ionicons name={wallet.icon as IoniconsIconName} size={24} color="currentColor" />
         </Text>
       </View>
-      <Text variant="p">{wallet.name}</Text>
+      <Text variant="p" className="font-medium">{wallet.name}</Text>
+      <Text className="text-sm font-bold text-primary mt-1">
+        {formatCurrency(wallet.balance)}
+      </Text>
     </View>
   );
 };
