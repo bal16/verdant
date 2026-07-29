@@ -1,12 +1,12 @@
 import { BudgetCard } from "@/components/budgets/budget-card";
+import { BudgetSheet } from "@/components/budgets/budget-sheet";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { useBudgetStore } from "@/store/useBudgetStore";
+import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { useEffect, useRef } from "react";
-import { ScrollView, View, Pressable } from "react-native";
-import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import { BudgetSheet } from "@/components/budgets/budget-sheet";
+import { Pressable, ScrollView, View } from "react-native";
 
 export function BudgetsView() {
   const budgets = useBudgetStore((state) => state.budgets);
@@ -43,8 +43,8 @@ export function BudgetsView() {
         </View>
         <View className="mb-4 space-y-2">
           {budgets.map((budget, index) => (
-            <Pressable 
-              key={index} 
+            <Pressable
+              key={index}
               onPress={() => {
                 setEditingBudget(budget);
                 sheetRef.current?.present();
@@ -63,8 +63,8 @@ export function BudgetsView() {
             </Pressable>
           ))}
         </View>
-        <Button 
-          variant="outline" 
+        <Button
+          variant="outline"
           textClassName="uppercase tracking-widest"
           onPress={() => {
             setEditingBudget(null);
