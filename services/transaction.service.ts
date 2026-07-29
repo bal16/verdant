@@ -164,6 +164,109 @@ export const getTransactions = (
   }
 };
 
+export const getTransactionsByMonth = (month: Date, walletId?: string): ITransaction[] => {
+  try {
+    const conditions = [];
+
+    const startOfMonth = new Date(month.getFullYear(), month.getMonth(), 1);
+    const endOfMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0, 23, 59, 59, 999);
+    
+    conditions.push(
+      and(
+        gte(Transactions.transactionDate, startOfMonth),
+        lte(Transactions.transactionDate, endOfMonth)
+      )
+    );
+
+    if (walletId) {
+      conditions.push(
+        or(
+          eq(Transactions.walletId, walletId),
+          eq(Transactions.targetWalletId, walletId)
+        )
+      );
+    }
+
+    const whereClause = and(...conditions);
+
+    const rawResults = db
+      .select({
+        id: Transactions.id,
+        walletId: Transactions.walletId,
+        targetWalletId: Transactions.targetWalletId,
+        categoryId: Transactions.categoryId,
+        amount: Transactions.amount,
+        type: Transactions.type,
+        notes: Transactions.notes,
+        transactionDate: Transactions.transactionDate,
+        syncedAt: Transactions.syncedAt,
+        createdAt: Transactions.createdAt,
+
+        walletIdRel: Wallets.id,
+        walletName: Wallets.name,
+        walletType: Wallets.type,
+        walletIcon: Wallets.icon,
+        walletBalance: Wallets.balance,
+        walletInitialBalance: Wallets.initialBalance,
+        walletCreatedAt: Wallets.createdAt,
+        walletUpdatedAt: Wallets.updatedAt,
+
+        categoryIdRel: Categories.id,
+        categoryName: Categories.name,
+        categoryType: Categories.type,
+        categoryIcon: Categories.icon,
+        categoryColor: Categories.color,
+        categoryCreatedAt: Categories.createdAt,
+      })
+      .from(Transactions)
+      .leftJoin(Wallets, eq(Transactions.walletId, Wallets.id))
+      .leftJoin(Categories, eq(Transactions.categoryId, Categories.id))
+      .where(whereClause)
+      .orderBy(desc(Transactions.transactionDate), desc(Transactions.id))
+      .all();
+
+    return rawResults.map((row) => ({
+      id: row.id,
+      walletId: row.walletId,
+      targetWalletId: row.targetWalletId,
+      categoryId: row.categoryId,
+      amount: row.amount,
+      type: row.type,
+      notes: row.notes,
+      transactionDate: row.transactionDate,
+      syncedAt: row.syncedAt,
+      createdAt: row.createdAt,
+
+      wallet: row.walletIdRel
+        ? {
+            id: row.walletIdRel,
+            name: row.walletName!,
+            type: row.walletType!,
+            balance: row.walletBalance!,
+            initialBalance: row.walletInitialBalance!,
+            icon: row.walletIcon!,
+            createdAt: row.walletCreatedAt!,
+            updatedAt: row.walletUpdatedAt!,
+          }
+        : null,
+
+      category: row.categoryIdRel
+        ? {
+            id: row.categoryIdRel,
+            name: row.categoryName!,
+            type: row.categoryType!,
+            icon: row.categoryIcon!,
+            color: row.categoryColor!,
+            createdAt: row.categoryCreatedAt!,
+          }
+        : null,
+    }));
+  } catch (error) {
+    console.error("Error fetching transactions by month:", error);
+    throw new Error("Failed to fetch transactions by month");
+  }
+};
+
 export const createTransaction = (data: CreateTransactionInput): ITransaction => {
   try {
     const id = createId();

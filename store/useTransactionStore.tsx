@@ -34,6 +34,7 @@ interface TransactionState {
   setMonth: (date: Date) => void;
   filters: TransactionFilters;
   setFilters: (filters: TransactionFilters) => void;
+  lastUpdated: number;
 }
 
 export const useTransactionStore = create<TransactionState>((set, get) => ({
@@ -68,20 +69,25 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       hasMore: !!nextCursor 
     });
   },
+  lastUpdated: Date.now(),
   addTransaction: (transaction) => {
     createTransaction(transaction);
+    set({ lastUpdated: Date.now() });
     get().fetchTransactions();
   },
   updateTransaction: (id, data) => {
     updateTransactionService(id, data);
+    set({ lastUpdated: Date.now() });
     get().fetchTransactions();
   },
   deleteTransaction: (id) => {
     deleteTransactionService(id);
+    set({ lastUpdated: Date.now() });
     get().fetchTransactions();
   },
   deleteAllTransactions: () => {
     deleteAllTransactionsService();
+    set({ lastUpdated: Date.now() });
     get().fetchTransactions();
   },
 }));
