@@ -1,10 +1,10 @@
 import { useThemeColor } from "@/lib/colors";
+import { exportDataJSON, exportTransactionsCSV, importDataJSON } from "@/services/sync.service";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { View, Alert } from "react-native";
+import { useState } from "react";
+import { Alert, View } from "react-native";
 import { Button } from "../ui/button";
 import { Text } from "../ui/text";
-import { exportDataJSON, importDataJSON, exportTransactionsCSV } from "@/services/sync.service";
-import { useState } from "react";
 
 export const SyncCard = () => {
   const textMutedColor = useThemeColor("--muted-foreground");
@@ -14,7 +14,7 @@ export const SyncCard = () => {
     try {
       setIsSyncing(true);
       await exportDataJSON();
-    } catch (error) {
+    } catch {
       Alert.alert("Export Failed", "Could not export backup.");
     } finally {
       setIsSyncing(false);
@@ -28,7 +28,7 @@ export const SyncCard = () => {
       if (success) {
         Alert.alert("Restore Successful", "Your data has been merged.");
       }
-    } catch (error) {
+    } catch {
       Alert.alert("Restore Failed", "Could not restore backup.");
     } finally {
       setIsSyncing(false);
@@ -67,19 +67,19 @@ export const SyncCard = () => {
           />
         </View>
       </View>
-      
+
       <View className="w-full mt-4 space-y-2 gap-y-2">
         <View className="flex-row gap-x-2">
-          <Button 
-            className="flex-1" 
-            variant="outline" 
+          <Button
+            className="flex-1"
+            variant="outline"
             onPress={handleExportJSON}
             disabled={isSyncing}
           >
             Export JSON
           </Button>
-          <Button 
-            className="flex-1" 
+          <Button
+            className="flex-1"
             variant="outline"
             onPress={handleImportJSON}
             disabled={isSyncing}
@@ -87,8 +87,8 @@ export const SyncCard = () => {
             Import JSON
           </Button>
         </View>
-        <Button 
-          className="w-full" 
+        <Button
+          className="w-full"
           variant="secondary"
           onPress={handleExportCSV}
           disabled={isSyncing}
