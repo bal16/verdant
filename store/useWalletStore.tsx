@@ -1,8 +1,8 @@
 import {
   createWallet as createWalletService,
+  deleteWallet as deleteWalletService,
   getWallets,
   updateWallet as updateWalletService,
-  deleteWallet as deleteWalletService,
   type CreateWalletInput,
   type IWallet,
 } from "@/services/wallet.service";
@@ -24,7 +24,7 @@ interface WalletState {
 export const useWalletStore = create<WalletState>((set) => ({
   wallets: [],
   totalBalance: 0,
-  isBalanceHidden: false,
+  isBalanceHidden: true,
   editingWallet: null,
   toggleBalanceHidden: () => set((state) => ({ isBalanceHidden: !state.isBalanceHidden })),
   setEditingWallet: (wallet) => set({ editingWallet: wallet }),
