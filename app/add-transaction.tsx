@@ -18,7 +18,13 @@ import Ionicons, {
 } from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -54,11 +60,19 @@ export default function AddTransactionScreen() {
   const router = useRouter();
 
   // --- Store selectors ---
-  const initialTransaction = useTransactionStore((state) => state.editingTransaction);
-  const setEditingTransaction = useTransactionStore((state) => state.setEditingTransaction);
+  const initialTransaction = useTransactionStore(
+    (state) => state.editingTransaction,
+  );
+  const setEditingTransaction = useTransactionStore(
+    (state) => state.setEditingTransaction,
+  );
   const addTransaction = useTransactionStore((state) => state.addTransaction);
-  const updateTransaction = useTransactionStore((state) => state.updateTransaction);
-  const deleteTransaction = useTransactionStore((state) => state.deleteTransaction);
+  const updateTransaction = useTransactionStore(
+    (state) => state.updateTransaction,
+  );
+  const deleteTransaction = useTransactionStore(
+    (state) => state.deleteTransaction,
+  );
 
   const categories = useCategoryStore((state) => state.categories);
   const fetchCategories = useCategoryStore((state) => state.fetchCategories);
@@ -68,7 +82,8 @@ export default function AddTransactionScreen() {
 
   // --- Form state ---
   const [amount, setAmount] = useState("0");
-  const [transactionType, setTransactionType] = useState<TransactionType>("expense");
+  const [transactionType, setTransactionType] =
+    useState<TransactionType>("expense");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedWalletId, setSelectedWalletId] = useState("");
   const [targetWalletId, setTargetWalletId] = useState("");
@@ -76,16 +91,21 @@ export default function AddTransactionScreen() {
   const [transactionDate, setTransactionDate] = useState(new Date());
 
   // --- Category filtering by transaction type ---
-  const filteredCategories = categories.filter((c) => c.type === transactionType);
+  const filteredCategories = categories.filter(
+    (c) => c.type === transactionType,
+  );
   const initialCategories = filteredCategories.slice(0, 4);
   const collapsibleCategories = filteredCategories.slice(4);
 
   // --- Validation ---
   const [validationError, setValidationError] = useState<string | null>(null);
   const [deleteAlertOpen, setDeleteAlertOpen] = useState(false);
-  const isValid = amount !== "0" &&
+  const isValid =
+    amount !== "0" &&
     (transactionType === "transfer"
-      ? !!selectedWalletId && !!targetWalletId && selectedWalletId !== targetWalletId
+      ? !!selectedWalletId &&
+        !!targetWalletId &&
+        selectedWalletId !== targetWalletId
       : !!selectedCategory && !!selectedWalletId);
 
   // --- Numpad handlers ---
@@ -189,7 +209,9 @@ export default function AddTransactionScreen() {
             <View className="self-start">
               <Select
                 value={transactionType}
-                onValueChange={(val) => handleTypeChange(val as TransactionType)}
+                onValueChange={(val) =>
+                  handleTypeChange(val as TransactionType)
+                }
                 options={[
                   { label: "Expense", value: "expense" },
                   { label: "Income", value: "income" },
@@ -206,7 +228,11 @@ export default function AddTransactionScreen() {
                 className="p-2 rounded-full active:bg-muted"
               >
                 <Text className="text-destructive">
-                  <Ionicons name="trash-outline" size={24} color="currentColor" />
+                  <Ionicons
+                    name="trash-outline"
+                    size={24}
+                    color="currentColor"
+                  />
                 </Text>
               </Pressable>
             )}
@@ -241,7 +267,7 @@ export default function AddTransactionScreen() {
               </View>
 
               {/* Notes and Date — Side-by-side */}
-              <View className="flex-row items-center mt-6 w-72 space-x-2">
+              <View className="flex-row items-center mt-6 space-x-2 w-72">
                 <DatePicker
                   value={transactionDate}
                   onChange={setTransactionDate}
@@ -251,7 +277,7 @@ export default function AddTransactionScreen() {
                 <Input
                   value={notes}
                   onChangeText={setNotes}
-                  placeholder="Add a note..."
+                  placeholder="Note..."
                   placeholderTextColor="#9ca3af"
                   returnKeyType="done"
                   className="flex-1 px-4 min-h-[44px] text-sm border rounded-lg border-border"
@@ -283,20 +309,31 @@ export default function AddTransactionScreen() {
                   <Pressable
                     key={wallet.id}
                     onPress={() => setSelectedWalletId(wallet.id)}
-                    className={`flex-row items-center px-4 py-2 rounded-xl border ${selectedWalletId === wallet.id
-                      ? "bg-primary/10 border-primary"
-                      : "bg-card border-border"
-                      }`}
+                    className={`flex-row items-center px-4 py-2 rounded-xl border ${
+                      selectedWalletId === wallet.id
+                        ? "bg-primary/10 border-primary"
+                        : "bg-card border-border"
+                    }`}
                   >
                     <Text
-                      className={`mr-2 ${selectedWalletId === wallet.id ? "text-primary" : "text-muted-foreground"
-                        }`}
+                      className={`mr-2 ${
+                        selectedWalletId === wallet.id
+                          ? "text-primary"
+                          : "text-muted-foreground"
+                      }`}
                     >
-                      <Ionicons name={wallet.icon as IoniconsIconName} size={18} color="currentColor" />
+                      <Ionicons
+                        name={wallet.icon as IoniconsIconName}
+                        size={18}
+                        color="currentColor"
+                      />
                     </Text>
                     <Text
-                      className={`font-medium ${selectedWalletId === wallet.id ? "text-primary" : "text-foreground"
-                        }`}
+                      className={`font-medium ${
+                        selectedWalletId === wallet.id
+                          ? "text-primary"
+                          : "text-foreground"
+                      }`}
                     >
                       {wallet.name}
                     </Text>
@@ -315,20 +352,31 @@ export default function AddTransactionScreen() {
                     <Pressable
                       key={`target-${wallet.id}`}
                       onPress={() => setTargetWalletId(wallet.id)}
-                      className={`flex-row items-center px-4 py-2 rounded-xl border ${targetWalletId === wallet.id
-                        ? "bg-primary/10 border-primary"
-                        : "bg-card border-border"
-                        }`}
+                      className={`flex-row items-center px-4 py-2 rounded-xl border ${
+                        targetWalletId === wallet.id
+                          ? "bg-primary/10 border-primary"
+                          : "bg-card border-border"
+                      }`}
                     >
                       <Text
-                        className={`mr-2 ${targetWalletId === wallet.id ? "text-primary" : "text-muted-foreground"
-                          }`}
+                        className={`mr-2 ${
+                          targetWalletId === wallet.id
+                            ? "text-primary"
+                            : "text-muted-foreground"
+                        }`}
                       >
-                        <Ionicons name={wallet.icon as IoniconsIconName} size={18} color="currentColor" />
+                        <Ionicons
+                          name={wallet.icon as IoniconsIconName}
+                          size={18}
+                          color="currentColor"
+                        />
                       </Text>
                       <Text
-                        className={`font-medium ${targetWalletId === wallet.id ? "text-primary" : "text-foreground"
-                          }`}
+                        className={`font-medium ${
+                          targetWalletId === wallet.id
+                            ? "text-primary"
+                            : "text-foreground"
+                        }`}
                       >
                         {wallet.name}
                       </Text>
@@ -367,10 +415,11 @@ export default function AddTransactionScreen() {
                         className="items-center w-20 space-y-2"
                       >
                         <View
-                          className={`size-14 items-center justify-center rounded-2xl border-2 ${selectedCategory === category.id
-                            ? "bg-primary border-primary"
-                            : "bg-card border-transparent"
-                            }`}
+                          className={`size-14 items-center justify-center rounded-2xl border-2 ${
+                            selectedCategory === category.id
+                              ? "bg-primary border-primary"
+                              : "bg-card border-transparent"
+                          }`}
                         >
                           <Text
                             className={
@@ -389,9 +438,10 @@ export default function AddTransactionScreen() {
                         <Text
                           className={cn(
                             "text-center",
-                            `text-xs font-semibold ${selectedCategory === category.id
-                              ? "text-primary"
-                              : "text-muted-foreground"
+                            `text-xs font-semibold ${
+                              selectedCategory === category.id
+                                ? "text-primary"
+                                : "text-muted-foreground"
                             }`,
                           )}
                         >
@@ -410,10 +460,11 @@ export default function AddTransactionScreen() {
                           className="items-center w-20 space-y-2"
                         >
                           <View
-                            className={`size-14 items-center justify-center rounded-2xl border-2 ${selectedCategory === category.id
-                              ? "bg-primary border-primary"
-                              : "bg-card border-transparent"
-                              }`}
+                            className={`size-14 items-center justify-center rounded-2xl border-2 ${
+                              selectedCategory === category.id
+                                ? "bg-primary border-primary"
+                                : "bg-card border-transparent"
+                            }`}
                           >
                             <Text
                               className={
@@ -430,10 +481,11 @@ export default function AddTransactionScreen() {
                             </Text>
                           </View>
                           <Text
-                            className={`text-xs font-semibold ${selectedCategory === category.id
-                              ? "text-primary"
-                              : "text-muted-foreground"
-                              }`}
+                            className={`text-xs font-semibold ${
+                              selectedCategory === category.id
+                                ? "text-primary"
+                                : "text-muted-foreground"
+                            }`}
                           >
                             {category.name}
                           </Text>
@@ -460,7 +512,7 @@ export default function AddTransactionScreen() {
             ))}
           </View>
 
-          <View className="p-4 bg-card pb-8">
+          <View className="p-4 pb-8 bg-card">
             <Button
               size="lg"
               className="w-full h-14"
@@ -468,7 +520,11 @@ export default function AddTransactionScreen() {
               disabled={!isValid}
               onPress={handleSave}
             >
-              {transactionType === "expense" ? "Save Expense" : transactionType === "income" ? "Save Income" : "Save Transfer"}
+              {transactionType === "expense"
+                ? "Save Expense"
+                : transactionType === "income"
+                  ? "Save Income"
+                  : "Save Transfer"}
             </Button>
           </View>
         </View>
@@ -486,8 +542,13 @@ export default function AddTransactionScreen() {
             <AlertDialogCancel onPress={() => setDeleteAlertOpen(false)}>
               Cancel
             </AlertDialogCancel>
-            <AlertDialogAction onPress={handleDelete} className="bg-destructive">
-              <Text className="text-destructive-foreground font-medium">Delete</Text>
+            <AlertDialogAction
+              onPress={handleDelete}
+              className="bg-destructive"
+            >
+              <Text className="font-medium text-destructive-foreground">
+                Delete
+              </Text>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
