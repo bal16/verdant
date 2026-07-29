@@ -259,14 +259,14 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
                   control={control}
                   name="amount"
                   render={({ field: { onChange, value } }) => (
-                    <Input
+                  <Input
                       placeholder="0"
                       keyboardType="numeric"
                       onChangeText={(val) => {
                         const num = parseInt(val.replace(/\D/g, ""), 10);
                         onChange(isNaN(num) ? 0 : num);
                       }}
-                      value={value === 0 ? "" : value.toString()}
+                      value={value === 0 ? "" : value.toLocaleString('id-ID')}
                       className="w-full h-12 px-4 bg-card border-border"
                       leadingIcon={
                         <Text className="mr-2 text-muted-foreground">Rp</Text>

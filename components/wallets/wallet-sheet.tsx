@@ -182,7 +182,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                       const num = parseInt(val.replace(/\D/g, ""), 10);
                       onChange(isNaN(num) ? 0 : num);
                     }}
-                    value={value === 0 ? "" : value.toString()}
+                    value={value === 0 ? "" : value.toLocaleString('id-ID')}
                     editable={!editingWallet}
                     className={`w-full h-12 px-4 border-border ${editingWallet ? "bg-muted text-muted-foreground" : "bg-card"}`}
                     leadingIcon={
