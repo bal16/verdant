@@ -3,6 +3,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Text } from "@/components/ui/text";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { createBudgetSchema, type CreateBudgetInput } from "@/db/validation";
 import { useThemeColor } from "@/lib/colors";
 import { useBudgetStore } from "@/store/useBudgetStore";
@@ -12,7 +22,7 @@ import { BottomSheetModal, useBottomSheetModal, BottomSheetScrollView } from "@g
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { forwardRef, useEffect, useState, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Alert, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 const PERIODS = [
   { label: "Daily", value: "daily" },
@@ -64,6 +74,7 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
   const foregroundColor = useThemeColor("--foreground");
   
   const [deleteError, setDeleteError] = useState("");
+  const [deleteAlertOpen, setDeleteAlertOpen] = useState(false);
 
   const availableCategories = useMemo(() => {
     // Only expense categories
@@ -135,24 +146,16 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
     if (!editingBudget) return;
     try {
       deleteBudget(editingBudget.id);
+      setDeleteAlertOpen(false);
       dismiss();
     } catch (e: any) {
       setDeleteError(e.message || "Failed to delete budget.");
+      setDeleteAlertOpen(false);
     }
   };
 
-  const confirmDelete = () => {
-    Alert.alert(
-      "Delete Budget",
-      "Are you sure you want to delete this budget?",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: handleDelete },
-      ]
-    );
-  };
-
   return (
+    <>
     <BottomSheet
       ref={ref}
       snapPoints={["80%"]}
@@ -167,7 +170,7 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
         </Text>
         <View className="flex-row items-center space-x-2">
           {editingBudget && (
-            <Pressable onPress={confirmDelete} className="p-2 rounded-full active:bg-muted">
+            <Pressable onPress={() => setDeleteAlertOpen(true)} className="p-2 rounded-full active:bg-muted">
               <Text className="text-destructive">
                 <Ionicons name="trash-outline" size={24} color="currentColor" />
               </Text>
@@ -276,6 +279,26 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
         </View>
       ) : null}
     </BottomSheet>
+
+    <AlertDialog open={deleteAlertOpen} onOpenChange={setDeleteAlertOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete Budget</AlertDialogTitle>
+          <AlertDialogDescription>
+            Are you sure you want to delete this budget?
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel onPress={() => setDeleteAlertOpen(false)}>
+            Cancel
+          </AlertDialogCancel>
+          <AlertDialogAction onPress={handleDelete} className="bg-destructive">
+            <Text className="text-destructive-foreground font-medium">Delete</Text>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 });
 

@@ -105,6 +105,21 @@
       "version": "0.4.0",
       "hash": "2805d91a",
       "addedAt": "2026-07-13T13:24:33.034Z"
+    },
+    "alert-dialog": {
+      "version": "0.5.0",
+      "hash": "8320d342",
+      "addedAt": "2026-07-29T04:26:02.336Z"
+    },
+    "date-picker": {
+      "version": "0.5.0",
+      "hash": "f5d782d9",
+      "addedAt": "2026-07-29T04:33:55.697Z"
+    },
+    "calendar": {
+      "version": "0.5.0",
+      "hash": "fcae8ef0",
+      "addedAt": "2026-07-29T04:33:55.697Z"
     }
   }
 }

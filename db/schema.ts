@@ -13,6 +13,7 @@ export const Wallets = sqliteTable("wallets", {
     .default("cash"),
   icon: text("icon").notNull().default("wallet-outline"),
   balance: integer("balance").notNull().default(0),
+  initialBalance: integer("initial_balance").notNull().default(0),
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .$defaultFn(() => new Date()),

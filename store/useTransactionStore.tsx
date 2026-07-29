@@ -1,6 +1,7 @@
 import {
   createTransaction,
   deleteTransaction as deleteTransactionService,
+  deleteAllTransactions as deleteAllTransactionsService,
   getTransactions,
   updateTransaction as updateTransactionService,
   type CreateTransactionInput,
@@ -17,6 +18,7 @@ interface TransactionState {
     data: Partial<CreateTransactionInput>,
   ) => void;
   deleteTransaction: (id: ITransaction["id"]) => void;
+  deleteAllTransactions: () => void;
   editingTransaction: ITransaction | null;
   setEditingTransaction: (transaction: ITransaction | null) => void;
   hasMore: boolean;
@@ -55,6 +57,10 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   },
   deleteTransaction: (id) => {
     deleteTransactionService(id);
+    get().fetchTransactions();
+  },
+  deleteAllTransactions: () => {
+    deleteAllTransactionsService();
     get().fetchTransactions();
   },
 }));

@@ -42,6 +42,7 @@ Default Categories (Seeded):
 
 - **Service:** `transaction.service.ts`, `category.service.ts`
   - *Note: `transaction.service.ts` is responsible for keeping `wallets.balance` synchronized during transaction mutations (create/update/delete).*
+  - Includes a `deleteAllTransactions` function that resets wallets to their `initial_balance`.
 - **Store:** `useTransactionStore`, `useCategoryStore`
 
 ## UI & Components

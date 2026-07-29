@@ -2,11 +2,13 @@
 
 import m0000 from './20260629112314_mean_kitty_pryde/migration.sql';
 import m0001 from './20260708152348_deep_warstar/migration.sql';
+import m0002 from './20260729043010_goofy_caretaker/migration.sql';
 
   export default {
     migrations: {
       "20260629112314_mean_kitty_pryde": m0000,
-"20260708152348_deep_warstar": m0001
+"20260708152348_deep_warstar": m0001,
+"20260729043010_goofy_caretaker": m0002
 }
   }
   

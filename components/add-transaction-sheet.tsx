@@ -27,6 +27,16 @@ import {
 import { Input } from "./ui/input";
 import { Select } from "./ui/select";
 import { Text } from "./ui/text";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 type TransactionType = "expense" | "income";
 
@@ -64,6 +74,7 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
 
   // --- Validation ---
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [deleteAlertOpen, setDeleteAlertOpen] = useState(false);
   const isValid = amount !== "0" && !!selectedCategory && !!selectedWalletId;
 
   // --- Numpad handlers ---
@@ -122,6 +133,7 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
   const handleDelete = () => {
     if (initialTransaction) {
       deleteTransaction(initialTransaction.id);
+      setDeleteAlertOpen(false);
       dismiss();
     }
   };
@@ -150,6 +162,7 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
   }, [fetchCategories, fetchWallets]);
 
   return (
+    <>
     <BottomSheet 
       ref={ref} 
       snapPoints={["90%"]}
@@ -179,7 +192,7 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
         <View className="flex-row items-center space-x-2">
           {initialTransaction && (
             <Pressable
-              onPress={handleDelete}
+              onPress={() => setDeleteAlertOpen(true)}
               className="p-2 rounded-full active:bg-muted"
             >
               <Text className="text-destructive">
@@ -416,6 +429,26 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
         </View>
       </View>
     </BottomSheet>
+
+    <AlertDialog open={deleteAlertOpen} onOpenChange={setDeleteAlertOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete Transaction</AlertDialogTitle>
+          <AlertDialogDescription>
+            Are you sure you want to delete this transaction?
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel onPress={() => setDeleteAlertOpen(false)}>
+            Cancel
+          </AlertDialogCancel>
+          <AlertDialogAction onPress={handleDelete} className="bg-destructive">
+            <Text className="text-destructive-foreground font-medium">Delete</Text>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 });
 

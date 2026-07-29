@@ -16,7 +16,7 @@ Customize preferences, manage data, app security, localization, and true local s
   - **Security**: App Lock toggle, Set/Change Custom PIN.
   - **Local Sync (True Sync)**: Export/Import JSON. Merges data using CUIDs and `updated_at`. Utilizes a `tombstones` table to track deleted records and prevent ghost records.
   - **Export CSV**: Export transactions to CSV for spreadsheet viewing.
-  - **Delete Records**: Clears all transactions and resets wallet balances to 0, but retains configured Wallets and Categories.
+  - **Delete Records**: Clears all transactions and resets wallet balances to their initial balance (or 0), but retains configured Wallets and Categories. All deletions require confirmation via an `AlertDialog`.
 - **Lock Screen**: Overlays the app on startup/resume if App Lock is enabled. Uses Biometrics with Custom PIN fallback.
 
 ## Status & TODOs

@@ -13,6 +13,7 @@ Track money across multiple wallets (e.g. Cash, Bank, E-Wallet).
 - `type` ('cash' | 'bank' | 'e-wallet')
 - `icon` (TEXT)
 - `balance` (INTEGER in IDR cents)
+- `initial_balance` (INTEGER in IDR cents, tracks the starting balance)
 - `created_at` (INTEGER)
 - `updated_at` (INTEGER)
 

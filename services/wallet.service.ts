@@ -1,8 +1,8 @@
 import { db } from "@/db/client";
 import { Transactions, Wallets } from "@/db/schema";
 import type { CreateWalletInput } from "@/db/validation";
-import { eq } from "drizzle-orm";
 import { createId } from "@paralleldrive/cuid2";
+import { eq } from "drizzle-orm";
 import type { ITransaction } from "./transaction.service";
 
 export type IWallet = {
@@ -11,6 +11,7 @@ export type IWallet = {
   type: "cash" | "bank" | "e-wallet";
   icon: string;
   balance: number;
+  initialBalance: number;
   createdAt: Date;
   updatedAt: Date;
 
@@ -28,6 +29,7 @@ export const getWallets = (): IWallet[] => {
       type: row.type,
       icon: row.icon,
       balance: row.balance,
+      initialBalance: row.initialBalance,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       transactions: [],
@@ -64,9 +66,10 @@ export const createWallet = (data: CreateWalletInput): IWallet => {
     const now = new Date();
     const createdAt = data.createdAt ?? now;
     const updatedAt = data.updatedAt ?? now;
+    const initialBalance = data.balance; // initialBalance is set to the creation balance
 
     db.insert(Wallets)
-      .values({ id, ...data, createdAt, updatedAt })
+      .values({ id, ...data, initialBalance, createdAt, updatedAt })
       .run();
 
     return {
@@ -75,6 +78,7 @@ export const createWallet = (data: CreateWalletInput): IWallet => {
       type: data.type ?? "cash",
       icon: data.icon ?? "wallet-outline",
       balance: data.balance,
+      initialBalance,
       createdAt,
       updatedAt,
     };

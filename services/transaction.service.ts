@@ -56,6 +56,7 @@ export const getTransactions = (
         walletType: Wallets.type,
         walletIcon: Wallets.icon,
         walletBalance: Wallets.balance,
+        walletInitialBalance: Wallets.initialBalance,
         walletCreatedAt: Wallets.createdAt,
         walletUpdatedAt: Wallets.updatedAt,
 
@@ -94,6 +95,7 @@ export const getTransactions = (
             name: row.walletName!,
             type: row.walletType!,
             balance: row.walletBalance!,
+            initialBalance: row.walletInitialBalance!,
             icon: row.walletIcon!,
             createdAt: row.walletCreatedAt!,
             updatedAt: row.walletUpdatedAt!,
@@ -226,6 +228,21 @@ export const deleteTransaction = (id: ITransaction["id"]) => {
   }
 };
 
+export const deleteAllTransactions = () => {
+  try {
+    db.transaction((tx) => {
+      // Delete all records in transactions table
+      tx.delete(Transactions).run();
+      
+      // Reset all wallets' balance to initialBalance
+      tx.update(Wallets).set({ balance: sql`${Wallets.initialBalance}` }).run();
+    });
+  } catch (error) {
+    console.error("Error deleting all transactions:", error);
+    throw new Error("Failed to delete all transactions");
+  }
+};
+
 const getTransactionById = (id: ITransaction["id"]): ITransaction => {
   try {
     const row = db
@@ -245,6 +262,7 @@ const getTransactionById = (id: ITransaction["id"]): ITransaction => {
         walletType: Wallets.type,
         walletIcon: Wallets.icon,
         walletBalance: Wallets.balance,
+        walletInitialBalance: Wallets.initialBalance,
         walletCreatedAt: Wallets.createdAt,
         walletUpdatedAt: Wallets.updatedAt,
 
@@ -281,6 +299,7 @@ const getTransactionById = (id: ITransaction["id"]): ITransaction => {
             name: row.walletName!,
             type: row.walletType!,
             balance: row.walletBalance!,
+            initialBalance: row.walletInitialBalance!,
             icon: row.walletIcon!,
             createdAt: row.walletCreatedAt!,
             updatedAt: row.walletUpdatedAt!,

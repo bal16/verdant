@@ -24,3 +24,4 @@
 - [x] [Budgets] Budget display: UI exists but data is hardcoded array. Not connected to store.
 - [x] [Wallets] Wallet CRUD UI: Bottom sheet implemented for create, edit, and safe deletion.
 - [x] [Budgets] Budget CRUD UI: Bottom sheet implemented for create, edit, and safe deletion, including period-based date calculations.
+- [x] **[Issue 8]** `[FEATURE] UI: Lengkapi Halaman Settings (Theme, Profile, Delete Records)`

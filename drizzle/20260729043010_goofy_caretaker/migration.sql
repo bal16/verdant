@@ -1,0 +1,1 @@
+ALTER TABLE `wallets` ADD `initial_balance` integer DEFAULT 0 NOT NULL;

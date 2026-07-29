@@ -3,6 +3,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Text } from "@/components/ui/text";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { createWalletSchema, type CreateWalletInput } from "@/db/validation";
 import { useThemeColor } from "@/lib/colors";
 import { useWalletStore } from "@/store/useWalletStore";
@@ -11,7 +21,7 @@ import { BottomSheetModal, useBottomSheetModal, BottomSheetScrollView } from "@g
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { forwardRef, useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Alert, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { formatCurrency } from "@/lib/currency-utils";
 
 const ICONS: IoniconsIconName[] = [
@@ -46,6 +56,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
   const mutedColor = useThemeColor("--muted-foreground");
 
   const [deleteError, setDeleteError] = useState("");
+  const [deleteAlertOpen, setDeleteAlertOpen] = useState(false);
 
   const {
     control,
@@ -94,24 +105,16 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
     if (!editingWallet) return;
     try {
       deleteWallet(editingWallet.id);
+      setDeleteAlertOpen(false);
       dismiss();
     } catch (e: any) {
       setDeleteError(e.message || "Failed to delete wallet.");
+      setDeleteAlertOpen(false);
     }
   };
 
-  const confirmDelete = () => {
-    Alert.alert(
-      "Delete Wallet",
-      "Are you sure you want to delete this wallet?",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: handleDelete },
-      ]
-    );
-  };
-
   return (
+    <>
     <BottomSheet
       ref={ref}
       snapPoints={["85%"]}
@@ -126,7 +129,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
         </Text>
         <View className="flex-row items-center space-x-2">
           {editingWallet && (
-            <Pressable onPress={confirmDelete} className="p-2 rounded-full active:bg-muted">
+            <Pressable onPress={() => setDeleteAlertOpen(true)} className="p-2 rounded-full active:bg-muted">
               <Text className="text-destructive">
                 <Ionicons name="trash-outline" size={24} color="currentColor" />
               </Text>
@@ -258,6 +261,26 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
         </Button>
       </View>
     </BottomSheet>
+
+    <AlertDialog open={deleteAlertOpen} onOpenChange={setDeleteAlertOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete Wallet</AlertDialogTitle>
+          <AlertDialogDescription>
+            Are you sure you want to delete this wallet?
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel onPress={() => setDeleteAlertOpen(false)}>
+            Cancel
+          </AlertDialogCancel>
+          <AlertDialogAction onPress={handleDelete} className="bg-destructive">
+            <Text className="text-destructive-foreground font-medium">Delete</Text>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 });
 
