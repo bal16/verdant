@@ -17,11 +17,13 @@ export function BudgetsView() {
   useEffect(() => {
     fetchBudgets();
   }, [fetchBudgets]);
+  const currentMonth = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date());
+
   return (
     <View className="flex-1 bg-background text-foreground">
       <View className="p-4 mb-4">
         <Text variant="h3" className="mb-3 font-bold">
-          Monthly Budget
+          Budgets for {currentMonth}
         </Text>
         <Text variant="p" className="text-muted-foreground text-wrap">
           Monitor your spending across categories.

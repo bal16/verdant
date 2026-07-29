@@ -4,6 +4,7 @@ import Ionicons, {
 import { View } from "react-native";
 import { Progress } from "../ui/progress";
 import { Text } from "../ui/text";
+import { formatCurrency } from "@/lib/currency-utils";
 
 export interface BudgetCardProps {
   budget: {
@@ -18,30 +19,32 @@ export interface BudgetCardProps {
 export const BudgetCard = ({ budget }: BudgetCardProps) => {
   const spentPercentage = calculatePercentage(budget.spent, budget.total);
   const spentPercentageCategory = categorizeSpentPercentage(spentPercentage);
+  const remaining = budget.total - budget.spent;
+  const isOverbudget = remaining < 0;
+
   return (
-    <View className="p-4 mb-6 border rounded-lg bg-card border-border">
+    <View className="p-4 mb-4 border rounded-xl bg-card border-border">
       <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center justify-between gap-10 ">
-          <View className="p-3 rounded-lg bg-muted-foreground/10">
-            <Text className="text-muted-foreground">
-              <Ionicons name={budget.icon} size={24} color="currentColor" />
-            </Text>
+        <View className="flex-row items-center flex-1 gap-3">
+          <View className="p-3 rounded-xl bg-primary/10">
+            <Ionicons name={budget.icon} size={24} className="text-primary" />
           </View>
 
-          <View>
+          <View className="flex-1 pr-2">
             <Text
               variant="p"
-              className="tracking-widest uppercase text-muted-foreground"
+              className="font-medium text-foreground"
+              numberOfLines={1}
             >
               {budget.name}
             </Text>
-            <Text variant="h4" className="font-semibold">
-              Rp{budget.spent.toLocaleString()}/{budget.total.toLocaleString()}
+            <Text variant="small" className="font-semibold text-muted-foreground mt-0.5">
+              {formatCurrency(budget.spent)} / {formatCurrency(budget.total)}
             </Text>
           </View>
         </View>
-        <View className="">
-          <Text variant="p" className="text-xl font-semibold">
+        <View className="items-end justify-center">
+          <Text variant="p" className="text-lg font-bold">
             {spentPercentage.toFixed(0)}%
           </Text>
           <Text variant="small" className="text-muted-foreground">
@@ -49,9 +52,10 @@ export const BudgetCard = ({ budget }: BudgetCardProps) => {
           </Text>
         </View>
       </View>
+      
       <View className="mt-4">
         <Progress
-          value={spentPercentage}
+          value={Math.min(spentPercentage, 100)}
           indicatorClassName={
             spentPercentageCategory === "Low"
               ? "bg-green-500"
@@ -60,6 +64,17 @@ export const BudgetCard = ({ budget }: BudgetCardProps) => {
                 : "bg-red-500"
           }
         />
+        <View className="flex-row justify-end mt-2">
+          {isOverbudget ? (
+            <Text className="text-xs font-medium text-red-500">
+              Overbudget: {formatCurrency(Math.abs(remaining))}
+            </Text>
+          ) : (
+            <Text className="text-xs font-medium text-muted-foreground">
+              Remaining: {formatCurrency(remaining)}
+            </Text>
+          )}
+        </View>
       </View>
     </View>
   );
