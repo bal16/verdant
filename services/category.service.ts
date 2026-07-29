@@ -10,6 +10,7 @@ export type ICategory = {
   icon: string;
   color: string;
   createdAt: Date;
+  updatedAt: Date;
   transactions?: ITransaction[];
   totalAmount?: number;
   totalTransactions?: number;
@@ -45,6 +46,7 @@ export const getCategories = (startDate?: Date, endDate?: Date): ICategory[] => 
       icon: row.category.icon,
       color: row.category.color,
       createdAt: row.category.createdAt,
+      updatedAt: row.category.updatedAt,
       totalAmount: Number(row.totalAmount),
       totalTransactions: Number(row.totalTransactions),
     }));

@@ -19,6 +19,7 @@ export const defaultBudgets: BudgetSeed[] = [
     startDate: startOfThisMonth,
     endDate: endOfThisMonth,
     createdAt: now,
+    updatedAt: now,
     period: "monthly",
   },
   {
@@ -28,6 +29,7 @@ export const defaultBudgets: BudgetSeed[] = [
     startDate: startOfThisMonth,
     endDate: endOfThisMonth,
     createdAt: now,
+    updatedAt: now,
     period: "monthly",
   },
   {
@@ -37,6 +39,7 @@ export const defaultBudgets: BudgetSeed[] = [
     startDate: startOfThisMonth,
     endDate: endOfThisMonth,
     createdAt: now,
+    updatedAt: now,
     period: "monthly",
   },
 ];

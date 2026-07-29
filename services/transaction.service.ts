@@ -1,5 +1,5 @@
 import { db } from "@/db/client";
-import { Categories, Transactions, Wallets } from "@/db/schema";
+import { Categories, Transactions, Wallets, Tombstones } from "@/db/schema";
 import type { CreateTransactionInput } from "@/db/validation";
 import { eq, sql, desc, lt, or, and, gte, lte } from "drizzle-orm";
 import { createId } from "@paralleldrive/cuid2";
@@ -17,6 +17,7 @@ export type ITransaction = {
   transactionDate: Date;
   syncedAt: Date | null;
   createdAt?: Date;
+  updatedAt?: Date;
   wallet?: IWallet | null;
   category?: ICategory | null;
 };
@@ -86,6 +87,7 @@ export const getTransactions = (
         transactionDate: Transactions.transactionDate,
         syncedAt: Transactions.syncedAt,
         createdAt: Transactions.createdAt,
+        updatedAt: Transactions.updatedAt,
 
         walletIdRel: Wallets.id,
         walletName: Wallets.name,
@@ -102,6 +104,7 @@ export const getTransactions = (
         categoryIcon: Categories.icon,
         categoryColor: Categories.color,
         categoryCreatedAt: Categories.createdAt,
+        categoryUpdatedAt: Categories.updatedAt,
       })
       .from(Transactions)
       .leftJoin(Wallets, eq(Transactions.walletId, Wallets.id))
@@ -125,6 +128,7 @@ export const getTransactions = (
       transactionDate: row.transactionDate,
       syncedAt: row.syncedAt,
       createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
 
       wallet: row.walletIdRel
         ? {
@@ -147,6 +151,7 @@ export const getTransactions = (
             icon: row.categoryIcon!,
             color: row.categoryColor!,
             createdAt: row.categoryCreatedAt!,
+            updatedAt: row.categoryUpdatedAt!,
           }
         : null,
     }));
@@ -201,6 +206,7 @@ export const getTransactionsByMonth = (month: Date, walletId?: string): ITransac
         transactionDate: Transactions.transactionDate,
         syncedAt: Transactions.syncedAt,
         createdAt: Transactions.createdAt,
+        updatedAt: Transactions.updatedAt,
 
         walletIdRel: Wallets.id,
         walletName: Wallets.name,
@@ -217,6 +223,7 @@ export const getTransactionsByMonth = (month: Date, walletId?: string): ITransac
         categoryIcon: Categories.icon,
         categoryColor: Categories.color,
         categoryCreatedAt: Categories.createdAt,
+        categoryUpdatedAt: Categories.updatedAt,
       })
       .from(Transactions)
       .leftJoin(Wallets, eq(Transactions.walletId, Wallets.id))
@@ -236,6 +243,7 @@ export const getTransactionsByMonth = (month: Date, walletId?: string): ITransac
       transactionDate: row.transactionDate,
       syncedAt: row.syncedAt,
       createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
 
       wallet: row.walletIdRel
         ? {
@@ -258,6 +266,7 @@ export const getTransactionsByMonth = (month: Date, walletId?: string): ITransac
             icon: row.categoryIcon!,
             color: row.categoryColor!,
             createdAt: row.categoryCreatedAt!,
+            updatedAt: row.categoryUpdatedAt!,
           }
         : null,
     }));
@@ -273,10 +282,11 @@ export const createTransaction = (data: CreateTransactionInput): ITransaction =>
     const now = new Date();
     const transactionDate = data.transactionDate ?? now;
     const createdAt = data.createdAt ?? now;
+    const updatedAt = now;
 
     db.transaction((tx) => {
       tx.insert(Transactions)
-        .values({ id, ...data, transactionDate, createdAt })
+        .values({ id, ...data, transactionDate, createdAt, updatedAt })
         .run();
 
       if (data.type === "transfer" && data.targetWalletId) {
@@ -316,7 +326,7 @@ export const updateTransaction = (
     const oldTx = getTransactionById(id);
 
     db.transaction((tx) => {
-      tx.update(Transactions).set(data).where(eq(Transactions.id, id)).run();
+      tx.update(Transactions).set({ ...data, updatedAt: new Date() }).where(eq(Transactions.id, id)).run();
 
       const amountChanged = data.amount !== undefined && data.amount !== oldTx.amount;
       const typeChanged = data.type !== undefined && data.type !== oldTx.type;
@@ -364,6 +374,7 @@ export const deleteTransaction = (id: ITransaction["id"]) => {
 
     db.transaction((tx) => {
       tx.delete(Transactions).where(eq(Transactions.id, id)).run();
+      tx.insert(Tombstones).values({ id, tableName: "transactions" }).run();
 
       if (oldTx.type === "transfer" && oldTx.targetWalletId) {
         tx.update(Wallets)
@@ -391,8 +402,13 @@ export const deleteTransaction = (id: ITransaction["id"]) => {
 export const deleteAllTransactions = () => {
   try {
     db.transaction((tx) => {
+      const allTxIds = tx.select({ id: Transactions.id }).from(Transactions).all();
       // Delete all records in transactions table
       tx.delete(Transactions).run();
+      
+      if (allTxIds.length > 0) {
+        tx.insert(Tombstones).values(allTxIds.map(t => ({ id: t.id, tableName: "transactions" }))).run();
+      }
       
       // Reset all wallets' balance to initialBalance
       tx.update(Wallets).set({ balance: sql`${Wallets.initialBalance}` }).run();
@@ -417,6 +433,7 @@ const getTransactionById = (id: ITransaction["id"]): ITransaction => {
         transactionDate: Transactions.transactionDate,
         syncedAt: Transactions.syncedAt,
         createdAt: Transactions.createdAt,
+        updatedAt: Transactions.updatedAt,
 
         walletIdRel: Wallets.id,
         walletName: Wallets.name,
@@ -433,6 +450,7 @@ const getTransactionById = (id: ITransaction["id"]): ITransaction => {
         categoryIcon: Categories.icon,
         categoryColor: Categories.color,
         categoryCreatedAt: Categories.createdAt,
+        categoryUpdatedAt: Categories.updatedAt,
       })
       .from(Transactions)
       .leftJoin(Wallets, eq(Transactions.walletId, Wallets.id))
@@ -455,6 +473,7 @@ const getTransactionById = (id: ITransaction["id"]): ITransaction => {
       transactionDate: row.transactionDate,
       syncedAt: row.syncedAt,
       createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
       wallet: row.walletIdRel
         ? {
             id: row.walletIdRel,
@@ -475,6 +494,7 @@ const getTransactionById = (id: ITransaction["id"]): ITransaction => {
             icon: row.categoryIcon!,
             color: row.categoryColor!,
             createdAt: row.categoryCreatedAt!,
+            updatedAt: row.categoryUpdatedAt!,
           }
         : null,
     };

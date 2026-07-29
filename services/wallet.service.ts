@@ -1,5 +1,5 @@
 import { db } from "@/db/client";
-import { Transactions, Wallets } from "@/db/schema";
+import { Transactions, Wallets, Tombstones } from "@/db/schema";
 import type { CreateWalletInput } from "@/db/validation";
 import { createId } from "@paralleldrive/cuid2";
 import { eq } from "drizzle-orm";
@@ -53,7 +53,10 @@ export const deleteWallet = (id: string): void => {
       throw new Error("Cannot delete wallet because it has associated transactions.");
     }
 
-    db.delete(Wallets).where(eq(Wallets.id, id)).run();
+    db.transaction((tx) => {
+      tx.delete(Wallets).where(eq(Wallets.id, id)).run();
+      tx.insert(Tombstones).values({ id, tableName: "wallets" }).run();
+    });
   } catch (error) {
     console.error("Error deleting wallet:", error);
     throw error;
@@ -93,7 +96,7 @@ export const updateWallet = (
   data: Partial<CreateWalletInput>,
 ): IWallet => {
   try {
-    db.update(Wallets).set(data).where(eq(Wallets.id, id)).run();
+    db.update(Wallets).set({ ...data, updatedAt: new Date() }).where(eq(Wallets.id, id)).run();
 
     const updated = db.select().from(Wallets).where(eq(Wallets.id, id)).get();
 

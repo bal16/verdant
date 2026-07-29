@@ -36,6 +36,9 @@ export const Categories = sqliteTable("categories", {
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp" })
+    .notNull()
+    .$defaultFn(() => new Date()),
 });
 
 // ==========================================
@@ -62,6 +65,9 @@ export const Transactions = sqliteTable("transactions", {
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp" })
+    .notNull()
+    .$defaultFn(() => new Date()),
 });
 
 // ==========================================
@@ -80,6 +86,20 @@ export const Budgets = sqliteTable("budgets", {
   startDate: integer("start_date", { mode: "timestamp" }).notNull(),
   endDate: integer("end_date", { mode: "timestamp" }).notNull(),
   createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+// ==========================================
+// 5. TABLE: TOMBSTONES
+// ==========================================
+export const Tombstones = sqliteTable("tombstones", {
+  id: text("id").primaryKey(),
+  tableName: text("table_name").notNull(),
+  deletedAt: integer("deleted_at", { mode: "timestamp" })
     .notNull()
     .$defaultFn(() => new Date()),
 });

@@ -1,5 +1,5 @@
 import { db } from "@/db/client";
-import { Budgets, Categories, Transactions } from "@/db/schema";
+import { Budgets, Categories, Transactions, Tombstones } from "@/db/schema";
 import type { CreateBudgetInput } from "@/db/validation";
 import { and, eq, gte, lte, sum } from "drizzle-orm";
 import { createId } from "@paralleldrive/cuid2";
@@ -15,6 +15,7 @@ export type IBudget = {
   startDate: Date;
   endDate: Date;
   createdAt: Date;
+  updatedAt: Date;
   categoryName?: string;
   categoryIcon?: string;
   categoryColor?: string;
@@ -33,6 +34,7 @@ export const getBudgets = (): IBudget[] => {
         startDate: Budgets.startDate,
         endDate: Budgets.endDate,
         createdAt: Budgets.createdAt,
+        updatedAt: Budgets.updatedAt,
 
         // Data Kategori (untuk UI)
         categoryId: Categories.id,
@@ -82,6 +84,7 @@ export const getBudgets = (): IBudget[] => {
         percentage: Math.min(percentage, 100), // Batasi maks 100% untuk UI progress bar
         isOverBudget: totalSpent > budgetAmount,
         createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
       };
     });
   } catch (error) {
@@ -95,6 +98,7 @@ export const createBudget = (data: CreateBudgetInput): IBudget => {
     const id = createId();
     const now = new Date();
     const createdAt = data.createdAt ?? now;
+    const updatedAt = now;
     const startDate = data.startDate || now;
     const endDate = data.endDate || now;
 
@@ -105,6 +109,7 @@ export const createBudget = (data: CreateBudgetInput): IBudget => {
         startDate,
         endDate,
         createdAt,
+        updatedAt,
       })
       .run();
 
@@ -120,7 +125,7 @@ export const updateBudget = (
   data: Partial<CreateBudgetInput>,
 ): IBudget => {
   try {
-    db.update(Budgets).set(data).where(eq(Budgets.id, id)).run();
+    db.update(Budgets).set({ ...data, updatedAt: new Date() }).where(eq(Budgets.id, id)).run();
 
     const updated = db.select().from(Budgets).where(eq(Budgets.id, id)).get();
 
@@ -136,7 +141,10 @@ export const updateBudget = (
 
 export const deleteBudget = (id: string) => {
   try {
-    return db.delete(Budgets).where(eq(Budgets.id, id)).execute();
+    db.transaction((tx) => {
+      tx.delete(Budgets).where(eq(Budgets.id, id)).run();
+      tx.insert(Tombstones).values({ id, tableName: "budgets" }).run();
+    });
   } catch (error) {
     console.error("Error deleting budget:", error);
     throw new Error("Failed to delete budget");
@@ -154,6 +162,7 @@ const getBudgetById = (id: string): IBudget => {
         startDate: Budgets.startDate,
         endDate: Budgets.endDate,
         createdAt: Budgets.createdAt,
+        updatedAt: Budgets.updatedAt,
 
         // Data Kategori (untuk UI)
         categoryId: Categories.id,
@@ -201,6 +210,7 @@ const getBudgetById = (id: string): IBudget => {
       percentage: Math.min(percentage, 100), // Batasi maks 100% untuk UI progress bar
       isOverBudget: totalSpent > budgetAmount,
       createdAt: result.createdAt,
+      updatedAt: result.updatedAt,
     };
   } catch (error) {
     console.error("Error fetching budget by ID:", error);
