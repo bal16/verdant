@@ -16,13 +16,14 @@ export const fetchExchangeRate = async (targetCurrency: string): Promise<number>
 export const formatCurrency = (amount: number): string => {
   const { displayCurrency, exchangeRate } = useSettingsStore.getState();
   const convertedAmount = amount * exchangeRate;
-  
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: displayCurrency,
+
+  const formattedNumber = new Intl.NumberFormat('id-ID', {
     minimumFractionDigits: displayCurrency === 'IDR' ? 0 : 2,
     maximumFractionDigits: displayCurrency === 'IDR' ? 0 : 2,
   }).format(convertedAmount);
+
+  const symbol = displayCurrency === "USD" ? "$" : displayCurrency === "EUR" ? "€" : "Rp";
+  return `${symbol}${formattedNumber}`;
 };
 
 export const useCurrencyFormatter = () => {
@@ -31,11 +32,12 @@ export const useCurrencyFormatter = () => {
 
   return useCallback((amount: number): string => {
     const convertedAmount = amount * exchangeRate;
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: displayCurrency,
+    const formattedNumber = new Intl.NumberFormat('id-ID', {
       minimumFractionDigits: displayCurrency === 'IDR' ? 0 : 2,
       maximumFractionDigits: displayCurrency === 'IDR' ? 0 : 2,
     }).format(convertedAmount);
+
+    const symbol = displayCurrency === "USD" ? "$" : displayCurrency === "EUR" ? "€" : "Rp";
+    return `${symbol}${formattedNumber}`;
   }, [displayCurrency, exchangeRate]);
 };

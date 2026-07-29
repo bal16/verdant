@@ -9,10 +9,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { createTransactionSchema } from "@/db/validation";
-import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { cn } from "@/lib/utils";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
+import { useSettingsStore } from "@/store/useSettingsStore";
 import { useWalletStore } from "@/store/useWalletStore";
 import Ionicons, {
   type IoniconsIconName,
@@ -168,8 +168,16 @@ export default function AddTransactionScreen() {
     }
   };
 
-  const formatCurrency = useCurrencyFormatter();
-  const formattedAmount = formatCurrency(Number(amount));
+  const displayCurrency = useSettingsStore((state) => state.displayCurrency);
+  const exchangeRate = useSettingsStore((state) => state.exchangeRate);
+  
+  const convertedAmount = Number(amount) * exchangeRate;
+  const formattedNumber = new Intl.NumberFormat("id-ID", {
+    minimumFractionDigits: displayCurrency === "IDR" ? 0 : 2,
+    maximumFractionDigits: displayCurrency === "IDR" ? 0 : 2,
+  }).format(convertedAmount);
+
+  const currencySymbol = displayCurrency === "USD" ? "$" : displayCurrency === "EUR" ? "€" : "Rp";
 
   useEffect(() => {
     if (initialTransaction) {
@@ -253,10 +261,13 @@ export default function AddTransactionScreen() {
           <ScrollView keyboardShouldPersistTaps="handled">
             {/* Amount Display */}
             <View className="items-center py-6 border-b border-border">
-              <View className="flex-row items-baseline justify-center space-x-2">
+              <View className="flex-row items-baseline space-x-2">
+                <Text className="text-2xl font-semibold text-muted-foreground">
+                  {currencySymbol}
+                </Text>
                 <View className="flex-row items-center space-x-1">
                   <Text className="text-5xl font-bold tracking-tight text-foreground">
-                    {formattedAmount}
+                    {formattedNumber}
                   </Text>
                   {/* Blinking cursor */}
                   <ReanimatedBlink>
