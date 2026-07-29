@@ -6,17 +6,18 @@ import { PieChart } from "@/components/ui/pie-chart";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
-import { formatCurrency } from "@/lib/currency-utils";
+import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import Ionicons, {
   type IoniconsIconName,
 } from "@react-native-vector-icons/ionicons";
 import { useFocusEffect } from "expo-router";
 import { useCallback } from "react";
-import { View } from "react-native";
+import { View, useColorScheme } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
 
 export default function Analytics() {
+  const formatCurrency = useCurrencyFormatter();
   const categories = useCategoryStore((state) => state.categories);
   const fetchCategories = useCategoryStore((state) => state.fetchCategories);
   const selectedMonth = useCategoryStore((state) => state.selectedMonth);

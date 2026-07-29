@@ -4,7 +4,7 @@ import Ionicons, {
 import { View } from "react-native";
 import { Progress } from "../ui/progress";
 import { Text } from "../ui/text";
-import { formatCurrency } from "@/lib/currency-utils";
+import { useCurrencyFormatter } from "@/lib/currency-utils";
 
 export interface BudgetCardProps {
   budget: {
@@ -14,9 +14,11 @@ export interface BudgetCardProps {
     total: number;
     icon: IoniconsIconName;
   };
+  onPress?: () => void;
 }
 
-export const BudgetCard = ({ budget }: BudgetCardProps) => {
+export const BudgetCard = ({ budget, onPress }: BudgetCardProps) => {
+  const formatCurrency = useCurrencyFormatter();
   const spentPercentage = calculatePercentage(budget.spent, budget.total);
   const spentPercentageCategory = categorizeSpentPercentage(spentPercentage);
   const remaining = budget.total - budget.spent;

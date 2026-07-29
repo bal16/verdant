@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { AreaChart } from "../ui/area-chart";
 import { Card, CardContent } from "../ui/card";
 import { Text } from "../ui/text";
-import { formatCurrency } from "@/lib/currency-utils";
+import { useCurrencyFormatter } from "@/lib/currency-utils";
 
 export const BalanceCard = ({
   balance,
@@ -38,6 +38,7 @@ export const BalanceCard = ({
   //     { label: "Sun", value: 0 },
   //   ];
   // }
+  const formatCurrency = useCurrencyFormatter();
   return (
     <Card className="mb-3">
       <CardContent>

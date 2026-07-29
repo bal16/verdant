@@ -9,6 +9,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { createTransactionSchema } from "@/db/validation";
+import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { cn } from "@/lib/utils";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
@@ -104,8 +105,8 @@ export default function AddTransactionScreen() {
     amount !== "0" &&
     (transactionType === "transfer"
       ? !!selectedWalletId &&
-        !!targetWalletId &&
-        selectedWalletId !== targetWalletId
+      !!targetWalletId &&
+      selectedWalletId !== targetWalletId
       : !!selectedCategory && !!selectedWalletId);
 
   // --- Numpad handlers ---
@@ -167,7 +168,8 @@ export default function AddTransactionScreen() {
     }
   };
 
-  const formattedAmount = new Intl.NumberFormat("id-ID").format(Number(amount));
+  const formatCurrency = useCurrencyFormatter();
+  const formattedAmount = formatCurrency(Number(amount));
 
   useEffect(() => {
     if (initialTransaction) {
@@ -251,10 +253,7 @@ export default function AddTransactionScreen() {
           <ScrollView keyboardShouldPersistTaps="handled">
             {/* Amount Display */}
             <View className="items-center py-6 border-b border-border">
-              <View className="flex-row items-baseline space-x-2">
-                <Text className="text-2xl font-semibold text-muted-foreground">
-                  Rp
-                </Text>
+              <View className="flex-row items-baseline justify-center space-x-2">
                 <View className="flex-row items-center space-x-1">
                   <Text className="text-5xl font-bold tracking-tight text-foreground">
                     {formattedAmount}
@@ -309,18 +308,16 @@ export default function AddTransactionScreen() {
                   <Pressable
                     key={wallet.id}
                     onPress={() => setSelectedWalletId(wallet.id)}
-                    className={`flex-row items-center px-4 py-2 rounded-xl border ${
-                      selectedWalletId === wallet.id
+                    className={`flex-row items-center px-4 py-2 rounded-xl border ${selectedWalletId === wallet.id
                         ? "bg-primary/10 border-primary"
                         : "bg-card border-border"
-                    }`}
+                      }`}
                   >
                     <Text
-                      className={`mr-2 ${
-                        selectedWalletId === wallet.id
+                      className={`mr-2 ${selectedWalletId === wallet.id
                           ? "text-primary"
                           : "text-muted-foreground"
-                      }`}
+                        }`}
                     >
                       <Ionicons
                         name={wallet.icon as IoniconsIconName}
@@ -329,11 +326,10 @@ export default function AddTransactionScreen() {
                       />
                     </Text>
                     <Text
-                      className={`font-medium ${
-                        selectedWalletId === wallet.id
+                      className={`font-medium ${selectedWalletId === wallet.id
                           ? "text-primary"
                           : "text-foreground"
-                      }`}
+                        }`}
                     >
                       {wallet.name}
                     </Text>
@@ -352,18 +348,16 @@ export default function AddTransactionScreen() {
                     <Pressable
                       key={`target-${wallet.id}`}
                       onPress={() => setTargetWalletId(wallet.id)}
-                      className={`flex-row items-center px-4 py-2 rounded-xl border ${
-                        targetWalletId === wallet.id
+                      className={`flex-row items-center px-4 py-2 rounded-xl border ${targetWalletId === wallet.id
                           ? "bg-primary/10 border-primary"
                           : "bg-card border-border"
-                      }`}
+                        }`}
                     >
                       <Text
-                        className={`mr-2 ${
-                          targetWalletId === wallet.id
+                        className={`mr-2 ${targetWalletId === wallet.id
                             ? "text-primary"
                             : "text-muted-foreground"
-                        }`}
+                          }`}
                       >
                         <Ionicons
                           name={wallet.icon as IoniconsIconName}
@@ -372,11 +366,10 @@ export default function AddTransactionScreen() {
                         />
                       </Text>
                       <Text
-                        className={`font-medium ${
-                          targetWalletId === wallet.id
+                        className={`font-medium ${targetWalletId === wallet.id
                             ? "text-primary"
                             : "text-foreground"
-                        }`}
+                          }`}
                       >
                         {wallet.name}
                       </Text>
@@ -415,11 +408,10 @@ export default function AddTransactionScreen() {
                         className="items-center w-20 space-y-2"
                       >
                         <View
-                          className={`size-14 items-center justify-center rounded-2xl border-2 ${
-                            selectedCategory === category.id
+                          className={`size-14 items-center justify-center rounded-2xl border-2 ${selectedCategory === category.id
                               ? "bg-primary border-primary"
                               : "bg-card border-transparent"
-                          }`}
+                            }`}
                         >
                           <Text
                             className={
@@ -438,10 +430,9 @@ export default function AddTransactionScreen() {
                         <Text
                           className={cn(
                             "text-center",
-                            `text-xs font-semibold ${
-                              selectedCategory === category.id
-                                ? "text-primary"
-                                : "text-muted-foreground"
+                            `text-xs font-semibold ${selectedCategory === category.id
+                              ? "text-primary"
+                              : "text-muted-foreground"
                             }`,
                           )}
                         >
@@ -460,11 +451,10 @@ export default function AddTransactionScreen() {
                           className="items-center w-20 space-y-2"
                         >
                           <View
-                            className={`size-14 items-center justify-center rounded-2xl border-2 ${
-                              selectedCategory === category.id
+                            className={`size-14 items-center justify-center rounded-2xl border-2 ${selectedCategory === category.id
                                 ? "bg-primary border-primary"
                                 : "bg-card border-transparent"
-                            }`}
+                              }`}
                           >
                             <Text
                               className={
@@ -481,11 +471,10 @@ export default function AddTransactionScreen() {
                             </Text>
                           </View>
                           <Text
-                            className={`text-xs font-semibold ${
-                              selectedCategory === category.id
+                            className={`text-xs font-semibold ${selectedCategory === category.id
                                 ? "text-primary"
                                 : "text-muted-foreground"
-                            }`}
+                              }`}
                           >
                             {category.name}
                           </Text>

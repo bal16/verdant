@@ -2,13 +2,15 @@ import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ioni
 import { View } from "react-native";
 import { Text } from "../ui/text";
 import type { IWallet } from "@/services/wallet.service";
-import { formatCurrency } from "@/lib/currency-utils";
+import { useCurrencyFormatter } from "@/lib/currency-utils";
 
 export interface WalletCardProps {
   wallet: IWallet;
 }
 
 export const WalletCard = ({ wallet }: WalletCardProps) => {
+  const formatCurrency = useCurrencyFormatter();
+
   return (
     <View className="flex items-center justify-center min-w-[120px] py-3 px-4 mr-4 border rounded-xl border-border bg-card">
       <View className="p-3 mb-2 rounded-lg bg-muted-foreground/10">

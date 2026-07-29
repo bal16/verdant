@@ -6,11 +6,12 @@ import { useEffect, useRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { WalletSheet } from "@/components/wallets/wallet-sheet";
-import { formatCurrency } from "@/lib/currency-utils";
+import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { Button } from "@/components/ui/button";
 import { useThemeColor } from "@/lib/colors";
 
 export default function WalletsScreen() {
+  const formatCurrency = useCurrencyFormatter();
   const wallets = useWalletStore((state) => state.wallets);
   const fetchWallets = useWalletStore((state) => state.fetchWallets);
   const setEditingWallet = useWalletStore((state) => state.setEditingWallet);

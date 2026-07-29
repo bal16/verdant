@@ -4,7 +4,7 @@ import { ScrollView, View, Pressable } from "react-native";
 import { AreaChart } from "../ui/area-chart";
 import { Card, CardContent } from "../ui/card";
 import { Text } from "../ui/text";
-import { formatCurrency } from "@/lib/currency-utils";
+import { useCurrencyFormatter } from "@/lib/currency-utils";
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { cn } from "@/lib/utils";
 import { useThemeColor } from "@/lib/colors";
@@ -28,6 +28,7 @@ export const UnifiedBalanceCard = ({
   isBalanceHidden,
   toggleBalanceHidden,
 }: UnifiedBalanceCardProps) => {
+  const formatCurrency = useCurrencyFormatter();
   const primaryForegroundColor = useThemeColor("--primary-foreground");
   const mutedColor = useThemeColor("--muted-foreground");
   const placehoderData = [
