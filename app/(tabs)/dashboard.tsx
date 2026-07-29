@@ -1,19 +1,17 @@
-import { UnifiedBalanceCard } from "@/components/dashboard/unified-balance-card";
 import { TransactionCard } from "@/components/dashboard/transaction-card";
+import { UnifiedBalanceCard } from "@/components/dashboard/unified-balance-card";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
+import { groupTransactionsByDate } from "@/lib/date-utils";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
 import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
-import { useThemeColor } from "@/lib/colors";
-import { useRouter, useFocusEffect } from "expo-router";
-import { useMemo, useCallback, useState } from "react";
-import { View, SectionList } from "react-native";
-import { groupTransactionsByDate } from "@/lib/date-utils";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
+import { SectionList, View } from "react-native";
 
 export default function Dashboard() {
   const route = useRouter();
-  const primaryColor = useThemeColor("--primary");
   const wallets = useWalletStore((state) => state.wallets);
   const fetchWallets = useWalletStore((state) => state.fetchWallets);
   const totalBalance = useWalletStore((state) => state.totalBalance);
@@ -43,7 +41,7 @@ export default function Dashboard() {
     }
     return filtered.slice(0, 5);
   }, [transactions, selectedWalletId]);
-  
+
   const groupedRecent = useMemo(() => groupTransactionsByDate(recentTransactions), [recentTransactions]);
 
   const displayBalance = selectedWalletId

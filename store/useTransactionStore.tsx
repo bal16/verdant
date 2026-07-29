@@ -9,6 +9,12 @@ import {
 } from "@/services/transaction.service";
 import { create } from "zustand";
 
+export interface TransactionFilters {
+  walletId?: string;
+  categoryId?: string;
+  type?: "income" | "expense" | "transfer";
+}
+
 interface TransactionState {
   transactions: ITransaction[];
   fetchTransactions: () => void;
@@ -24,6 +30,10 @@ interface TransactionState {
   hasMore: boolean;
   cursor: { transactionDate: Date; id: string } | null;
   loadMoreTransactions: () => void;
+  currentMonth: Date;
+  setMonth: (date: Date) => void;
+  filters: TransactionFilters;
+  setFilters: (filters: TransactionFilters) => void;
 }
 
 export const useTransactionStore = create<TransactionState>((set, get) => ({
@@ -32,15 +42,26 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   cursor: null,
   editingTransaction: null,
   setEditingTransaction: (transaction) => set({ editingTransaction: transaction }),
+  currentMonth: new Date(),
+  setMonth: (date) => {
+    set({ currentMonth: date, cursor: null });
+    get().fetchTransactions();
+  },
+  filters: {},
+  setFilters: (filters) => {
+    set({ filters, cursor: null });
+    get().fetchTransactions();
+  },
   fetchTransactions: () => {
-    const { data, nextCursor } = getTransactions(20);
+    const { currentMonth, filters } = get();
+    const { data, nextCursor } = getTransactions(20, undefined, currentMonth, filters);
     set({ transactions: data, cursor: nextCursor, hasMore: !!nextCursor });
   },
   loadMoreTransactions: () => {
     const state = get();
     if (!state.hasMore || !state.cursor) return;
     
-    const { data, nextCursor } = getTransactions(20, state.cursor);
+    const { data, nextCursor } = getTransactions(20, state.cursor, state.currentMonth, state.filters);
     set({ 
       transactions: [...state.transactions, ...data], 
       cursor: nextCursor, 

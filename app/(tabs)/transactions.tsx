@@ -1,30 +1,109 @@
-import React, { useMemo, useCallback } from "react";
-import { useFocusEffect } from "expo-router";
-import { View, SectionList, ActivityIndicator } from "react-native";
-import { Text } from "@/components/ui/text";
-import { useTransactionStore } from "@/store/useTransactionStore";
-import { groupTransactionsByDate } from "@/lib/date-utils";
 import { TransactionCard } from "@/components/dashboard/transaction-card";
-import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { TransactionFilterSheet } from "@/components/transactions/transaction-filter-sheet";
+import { Text } from "@/components/ui/text";
+import { useThemeColor } from "@/lib/colors";
+import { groupTransactionsByDate } from "@/lib/date-utils";
+import { useTransactionStore } from "@/store/useTransactionStore";
+import { BottomSheetModal } from "@gorhom/bottom-sheet";
+import Ionicons, {
+  type IoniconsIconName,
+} from "@react-native-vector-icons/ionicons";
+import { useFocusEffect } from "expo-router";
+import React, { useCallback, useMemo, useRef } from "react";
+import { ActivityIndicator, Pressable, SectionList, View } from "react-native";
 
 const Transactions = () => {
   const transactions = useTransactionStore((state) => state.transactions);
-  const loadMoreTransactions = useTransactionStore((state) => state.loadMoreTransactions);
-  const fetchTransactions = useTransactionStore((state) => state.fetchTransactions);
+  const loadMoreTransactions = useTransactionStore(
+    (state) => state.loadMoreTransactions,
+  );
+  const fetchTransactions = useTransactionStore(
+    (state) => state.fetchTransactions,
+  );
   const hasMore = useTransactionStore((state) => state.hasMore);
-  const setEditingTransaction = useTransactionStore((state) => state.setEditingTransaction);
+  const setEditingTransaction = useTransactionStore(
+    (state) => state.setEditingTransaction,
+  );
+
+  const currentMonth = useTransactionStore((state) => state.currentMonth);
+  const setMonth = useTransactionStore((state) => state.setMonth);
+  const filters = useTransactionStore((state) => state.filters);
+
+  const foregroundColor = useThemeColor("--foreground");
+  const primaryColor = useThemeColor("--primary");
+
+  const filterSheetRef = useRef<BottomSheetModal>(null);
 
   useFocusEffect(
     useCallback(() => {
       fetchTransactions();
-    }, [fetchTransactions])
+    }, [fetchTransactions]),
   );
 
-  const groupedTransactions = useMemo(() => groupTransactionsByDate(transactions), [transactions]);
+  const groupedTransactions = useMemo(
+    () => groupTransactionsByDate(transactions),
+    [transactions],
+  );
+
+  const hasActiveFilters = Object.values(filters).some((val) => !!val);
+
+  const handlePrevMonth = () => {
+    const newDate = new Date(currentMonth);
+    newDate.setMonth(newDate.getMonth() - 1);
+    setMonth(newDate);
+  };
+
+  const handleNextMonth = () => {
+    const newDate = new Date(currentMonth);
+    newDate.setMonth(newDate.getMonth() + 1);
+    setMonth(newDate);
+  };
+
+  const monthYearStr = currentMonth.toLocaleDateString("id-ID", {
+    month: "long",
+    year: "numeric",
+  });
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <View className="flex-1 pt-1 bg-background">
+      <View className="flex-row items-center justify-between px-4 pb-2 border-b border-border bg-card">
+        <View className="flex-row items-center space-x-4">
+          <Pressable
+            onPress={handlePrevMonth}
+            className="p-2 active:opacity-50"
+          >
+            <Ionicons name="chevron-back" size={24} color={foregroundColor} />
+          </Pressable>
+          <Text className="text-lg font-semibold min-w-[120px] text-center">
+            {monthYearStr}
+          </Text>
+          <Pressable
+            onPress={handleNextMonth}
+            className="p-2 active:opacity-50"
+          >
+            <Ionicons
+              name="chevron-forward"
+              size={24}
+              color={foregroundColor}
+            />
+          </Pressable>
+        </View>
+
+        <Pressable
+          onPress={() => filterSheetRef.current?.present()}
+          className="relative p-2 active:opacity-50"
+        >
+          <Ionicons
+            name={hasActiveFilters ? "filter" : "filter-outline"}
+            size={24}
+            color={hasActiveFilters ? primaryColor : foregroundColor}
+          />
+          {hasActiveFilters && (
+            <View className="absolute top-1 right-1 size-2.5 rounded-full bg-destructive border border-background" />
+          )}
+        </Pressable>
+      </View>
+
       <SectionList
         className="px-4 py-2"
         sections={groupedTransactions}
@@ -47,14 +126,18 @@ const Transactions = () => {
         )}
         onEndReached={loadMoreTransactions}
         onEndReachedThreshold={0.5}
-        ListFooterComponent={hasMore ? <ActivityIndicator className="my-4" color="#888" /> : null}
+        ListFooterComponent={
+          hasMore ? <ActivityIndicator className="my-4" color="#888" /> : null
+        }
         ListEmptyComponent={
-          <Text className="text-center mt-10 text-muted-foreground">
+          <Text className="mt-10 text-center text-muted-foreground">
             No transactions found
           </Text>
         }
       />
-    </SafeAreaView>
+
+      <TransactionFilterSheet ref={filterSheetRef} />
+    </View>
   );
 };
 

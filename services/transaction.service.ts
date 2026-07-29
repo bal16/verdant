@@ -1,7 +1,7 @@
 import { db } from "@/db/client";
 import { Categories, Transactions, Wallets } from "@/db/schema";
 import type { CreateTransactionInput } from "@/db/validation";
-import { eq, sql, desc, lt, or, and } from "drizzle-orm";
+import { eq, sql, desc, lt, or, and, gte, lte } from "drizzle-orm";
 import { createId } from "@paralleldrive/cuid2";
 import type { ICategory } from "./category.service";
 import type { IWallet } from "./wallet.service";
@@ -25,20 +25,54 @@ export type { CreateTransactionInput };
 
 export const getTransactions = (
   limit = 20,
-  cursor?: { transactionDate: Date; id: string }
+  cursor?: { transactionDate: Date; id: string },
+  month?: Date,
+  filters?: { walletId?: string; categoryId?: string; type?: "income" | "expense" | "transfer" }
 ): { data: ITransaction[]; nextCursor: { transactionDate: Date; id: string } | null } => {
   try {
-    let whereClause = undefined;
-    
-    if (cursor) {
-      whereClause = or(
-        lt(Transactions.transactionDate, cursor.transactionDate),
+    const conditions = [];
+
+    if (month) {
+      const startOfMonth = new Date(month.getFullYear(), month.getMonth(), 1);
+      const endOfMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0, 23, 59, 59, 999);
+      conditions.push(
         and(
-          eq(Transactions.transactionDate, cursor.transactionDate),
-          lt(Transactions.id, cursor.id)
+          gte(Transactions.transactionDate, startOfMonth),
+          lte(Transactions.transactionDate, endOfMonth)
         )
       );
     }
+
+    if (filters?.walletId) {
+      conditions.push(
+        or(
+          eq(Transactions.walletId, filters.walletId),
+          eq(Transactions.targetWalletId, filters.walletId)
+        )
+      );
+    }
+    
+    if (filters?.categoryId) {
+      conditions.push(eq(Transactions.categoryId, filters.categoryId));
+    }
+    
+    if (filters?.type) {
+      conditions.push(eq(Transactions.type, filters.type));
+    }
+
+    if (cursor) {
+      conditions.push(
+        or(
+          lt(Transactions.transactionDate, cursor.transactionDate),
+          and(
+            eq(Transactions.transactionDate, cursor.transactionDate),
+            lt(Transactions.id, cursor.id)
+          )
+        )
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
     const rawResults = db
       .select({
