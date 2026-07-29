@@ -10,8 +10,8 @@ import Ionicons, {
 } from "@react-native-vector-icons/ionicons";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useMemo, useRef } from "react";
-import { ActivityIndicator, Pressable, SectionList, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { ActivityIndicator, Pressable, SectionList, View } from "react-native";
 
 const Transactions = () => {
   const { t } = useTranslation();
@@ -133,7 +133,7 @@ const Transactions = () => {
         }
         ListEmptyComponent={
           <Text className="mt-10 text-center text-muted-foreground">
-            {t('no_transactions_yet')}
+            {t("no_transactions_yet")}
           </Text>
         }
       />

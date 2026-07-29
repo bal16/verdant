@@ -3,16 +3,11 @@ import { UnifiedBalanceCard } from "@/components/dashboard/unified-balance-card"
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { groupTransactionsByDate } from "@/lib/date-utils";
-import {
-  getTransactions,
-  getTransactionsByMonth,
-  type ITransaction,
-} from "@/services/transaction.service";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
 import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
-import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useRouter } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SectionList, View } from "react-native";
 
@@ -27,64 +22,33 @@ export default function Dashboard() {
     (state) => state.toggleBalanceHidden,
   );
 
+  const dashboardTransactions = useTransactionStore(
+    (state) => state.dashboardTransactions,
+  );
+  const fetchDashboardTransactions = useTransactionStore(
+    (state) => state.fetchDashboardTransactions,
+  );
   const setEditingTransaction = useTransactionStore(
     (state) => state.setEditingTransaction,
   );
-  const lastUpdated = useTransactionStore((state) => state.lastUpdated);
 
   const [selectedWalletId, setSelectedWalletId] = useState<string | null>(null);
-  const [recentTransactions, setRecentTransactions] = useState<ITransaction[]>(
-    [],
-  );
-  const [monthlyTransactions, setMonthlyTransactions] = useState<
-    ITransaction[]
-  >([]);
 
-  // Fetch data independent of filters
-  const loadDashboardData = useCallback(() => {
-    // 1. Fetch 5 recent transactions overall
-    const { data: recent } = getTransactions(5);
-    setRecentTransactions(recent);
-
-    // 2. Fetch all transactions for current month for the chart
-    const monthly = getTransactionsByMonth(new Date());
-    setMonthlyTransactions(monthly);
-
-    // 3. Refresh wallets to ensure balances are up to date
+  useEffect(() => {
+    fetchDashboardTransactions();
     fetchWallets();
-  }, [fetchWallets]);
+  }, [fetchDashboardTransactions, fetchWallets]);
 
-  // Trigger load on focus AND when transactions change globally
-  useFocusEffect(
-    useCallback(() => {
-      loadDashboardData();
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [loadDashboardData, lastUpdated]),
-  );
-
-  const displayRecent = useMemo(() => {
-    let filtered = recentTransactions;
-    if (selectedWalletId) {
-      filtered = recentTransactions.filter(
-        (t) => t.walletId === selectedWalletId,
-      );
-    }
-    return filtered.slice(0, 5); // In case it was more, though we requested 5
-  }, [recentTransactions, selectedWalletId]);
-
-  const displayMonthly = useMemo(() => {
-    let filtered = monthlyTransactions;
-    if (selectedWalletId) {
-      filtered = monthlyTransactions.filter(
-        (t) => t.walletId === selectedWalletId,
-      );
-    }
-    return filtered;
-  }, [monthlyTransactions, selectedWalletId]);
+  const displayTransactions = useMemo(() => {
+    if (!selectedWalletId) return dashboardTransactions;
+    return dashboardTransactions.filter(
+      (t) => t.walletId === selectedWalletId || t.targetWalletId === selectedWalletId,
+    );
+  }, [dashboardTransactions, selectedWalletId]);
 
   const groupedRecent = useMemo(
-    () => groupTransactionsByDate(displayRecent),
-    [displayRecent],
+    () => groupTransactionsByDate(displayTransactions.slice(0, 5)),
+    [displayTransactions],
   );
 
   const displayBalance = selectedWalletId
@@ -96,7 +60,7 @@ export default function Dashboard() {
       <View className="pt-3 mb-2">
         <UnifiedBalanceCard
           balance={displayBalance}
-          transactions={displayMonthly}
+          transactions={displayTransactions}
           wallets={wallets as any[]}
           selectedWalletId={selectedWalletId}
           onSelectWallet={setSelectedWalletId}

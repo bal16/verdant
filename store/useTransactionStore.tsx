@@ -17,7 +17,9 @@ export interface TransactionFilters {
 
 interface TransactionState {
   transactions: ITransaction[];
+  dashboardTransactions: ITransaction[];
   fetchTransactions: () => void;
+  fetchDashboardTransactions: () => void;
   addTransaction: (transaction: CreateTransactionInput) => void;
   updateTransaction: (
     id: ITransaction["id"],
@@ -39,6 +41,7 @@ interface TransactionState {
 
 export const useTransactionStore = create<TransactionState>((set, get) => ({
   transactions: [],
+  dashboardTransactions: [],
   hasMore: true,
   cursor: null,
   editingTransaction: null,
@@ -58,6 +61,10 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
     const { data, nextCursor } = getTransactions(20, undefined, currentMonth, filters);
     set({ transactions: data, cursor: nextCursor, hasMore: !!nextCursor });
   },
+  fetchDashboardTransactions: () => {
+    const { data } = getTransactions(10, undefined, new Date(), {});
+    set({ dashboardTransactions: data });
+  },
   loadMoreTransactions: () => {
     const state = get();
     if (!state.hasMore || !state.cursor) return;
@@ -74,20 +81,30 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
     createTransaction(transaction);
     set({ lastUpdated: Date.now() });
     get().fetchTransactions();
+    get().fetchDashboardTransactions();
   },
   updateTransaction: (id, data) => {
-    updateTransactionService(id, data);
-    set({ lastUpdated: Date.now() });
-    get().fetchTransactions();
+    const updated = updateTransactionService(id, data);
+    set((state) => ({
+      lastUpdated: Date.now(),
+      transactions: state.transactions.map((t) => (t.id === id ? updated : t)),
+      dashboardTransactions: state.dashboardTransactions.map((t) => (t.id === id ? updated : t)),
+    }));
   },
   deleteTransaction: (id) => {
     deleteTransactionService(id);
-    set({ lastUpdated: Date.now() });
-    get().fetchTransactions();
+    set((state) => ({
+      lastUpdated: Date.now(),
+      transactions: state.transactions.filter((t) => t.id !== id),
+      dashboardTransactions: state.dashboardTransactions.filter((t) => t.id !== id),
+    }));
   },
   deleteAllTransactions: () => {
     deleteAllTransactionsService();
-    set({ lastUpdated: Date.now() });
-    get().fetchTransactions();
+    set({
+      lastUpdated: Date.now(),
+      transactions: [],
+      dashboardTransactions: [],
+    });
   },
 }));
