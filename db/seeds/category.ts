@@ -1,3 +1,4 @@
+import { createId } from "@paralleldrive/cuid2";
 import type { ICategory } from "@/services/category.service";
 import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { count } from "drizzle-orm";
@@ -10,61 +11,60 @@ type CategorySeed = Pick<ICategory, "id" | "name" | "type" | "color"> & {
 
 export const defaultCategories: CategorySeed[] = [
   {
-    id: "1",
+    id: createId(),
     name: "Food & Drinks",
     type: "expense",
-    icon: "fast-food-outline", // Nama icon (e.g., Lucide / FontAwesome)
-    color: "#EF4444", // Tailwind Red 500
+    icon: "fast-food-outline",
+    color: "#EF4444", 
   },
   {
-    id: "2",
+    id: createId(),
     name: "Transportation",
     type: "expense",
     icon: "car-outline",
-    color: "#3B82F6", // Tailwind Blue 500
+    color: "#3B82F6",
   },
   {
-    id: "3",
+    id: createId(),
     name: "Entertainment",
     type: "expense",
     icon: "game-controller-outline",
-    color: "#10B981", // Tailwind Emerald 500
+    color: "#10B981", 
   },
   {
-    id: "4",
+    id: createId(),
     name: "Bills & Utilities",
     type: "expense",
     icon: "card-outline",
-    color: "#F59E0B", // Tailwind Amber 500
+    color: "#F59E0B",
   },
   {
-    id: "5",
+    id: createId(),
     name: "Shopping",
     type: "expense",
     icon: "cart-outline",
-    color: "#8B5CF6", // Tailwind Violet 500
+    color: "#8B5CF6", 
   },
-
   {
-    id: "6",
+    id: createId(),
     name: "Salary & Commissions",
     type: "income",
     icon: "briefcase-outline",
-    color: "#22C55E", // Tailwind Green 500
+    color: "#22C55E", 
   },
   {
-    id: "7",
+    id: createId(),
     name: "Investment",
     type: "income",
     icon: "trending-up-outline",
-    color: "#EC4899", // Tailwind Pink 500
+    color: "#EC4899", 
   },
   {
-    id: "8",
+    id: createId(),
     name: "Others",
     type: "income",
     icon: "add-outline",
-    color: "#6B7280", // Tailwind Gray 500
+    color: "#6B7280", 
   },
 ];
 

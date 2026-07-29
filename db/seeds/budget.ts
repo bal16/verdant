@@ -7,32 +7,36 @@ import { defaultCategories } from "./category";
 
 type BudgetSeed = Omit<IBudget, "category">;
 
+const now = new Date();
+const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+const endOfThisMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+
 export const defaultBudgets: BudgetSeed[] = [
   {
     id: createId(),
     categoryId: defaultCategories[0].id, // Makanan & Minuman
     amount: 500_000,
-    startDate: new Date("2023-08-01T00:00:00Z"),
-    endDate: new Date("2023-08-31T23:59:59Z"),
-    createdAt: new Date("2023-08-01T00:00:00Z"),
+    startDate: startOfThisMonth,
+    endDate: endOfThisMonth,
+    createdAt: now,
     period: "monthly",
   },
   {
     id: createId(),
     categoryId: defaultCategories[1].id, // Transportasi
     amount: 200_000,
-    startDate: new Date("2023-08-01T00:00:00Z"),
-    endDate: new Date("2023-08-31T23:59:59Z"),
-    createdAt: new Date("2023-08-01T00:00:00Z"),
+    startDate: startOfThisMonth,
+    endDate: endOfThisMonth,
+    createdAt: now,
     period: "monthly",
   },
   {
     id: createId(),
     categoryId: defaultCategories[3].id, // Tagihan & Pulsa
     amount: 150_000,
-    startDate: new Date("2023-08-01T00:00:00Z"),
-    endDate: new Date("2023-08-31T23:59:59Z"),
-    createdAt: new Date("2023-08-01T00:00:00Z"),
+    startDate: startOfThisMonth,
+    endDate: endOfThisMonth,
+    createdAt: now,
     period: "monthly",
   },
 ];
