@@ -13,10 +13,12 @@ import Ionicons, {
 } from "@react-native-vector-icons/ionicons";
 import { useFocusEffect } from "expo-router";
 import { useCallback } from "react";
-import { View, useColorScheme } from "react-native";
+import { useTranslation } from "react-i18next";
+import { View } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
 
 export default function Analytics() {
+  const { t } = useTranslation();
   const formatCurrency = useCurrencyFormatter();
   const categories = useCategoryStore((state) => state.categories);
   const fetchCategories = useCategoryStore((state) => state.fetchCategories);
@@ -65,8 +67,12 @@ export default function Analytics() {
       <Tabs defaultValue="trends" className="flex-col flex-1 w-full">
         <View className="px-4">
           <TabsList className="w-full">
-            <TabsTrigger value="trends">Trends</TabsTrigger>
-            <TabsTrigger value="budgets">Budgets</TabsTrigger>
+            <TabsTrigger value="trends" className="flex-1">
+              <Text>{t("trends")}</Text>
+            </TabsTrigger>
+            <TabsTrigger value="budgets" className="flex-1">
+              <Text>{t("budgets")}</Text>
+            </TabsTrigger>
           </TabsList>
         </View>
 

@@ -11,8 +11,10 @@ import Ionicons, {
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useMemo, useRef } from "react";
 import { ActivityIndicator, Pressable, SectionList, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 const Transactions = () => {
+  const { t } = useTranslation();
   const transactions = useTransactionStore((state) => state.transactions);
   const loadMoreTransactions = useTransactionStore(
     (state) => state.loadMoreTransactions,
@@ -131,7 +133,7 @@ const Transactions = () => {
         }
         ListEmptyComponent={
           <Text className="mt-10 text-center text-muted-foreground">
-            No transactions found
+            {t('no_transactions_yet')}
           </Text>
         }
       />

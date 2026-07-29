@@ -9,8 +9,10 @@ import { Tabs, useRouter } from "expo-router";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useEffect } from "react";
 import { View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 const TabsLayout = () => {
+  const { t } = useTranslation();
   const router = useRouter();
   const editingTransaction = useTransactionStore((state) => state.editingTransaction);
 
@@ -33,26 +35,26 @@ const TabsLayout = () => {
   }[] = [
     {
       name: "dashboard",
-      title: "Dashboard",
+      title: t('tab_dashboard'),
       icon: "home-outline",
       icon_focused: "home",
     },
     {
       name: "transactions",
-      title: "Transactions",
+      title: t('tab_transactions'),
       icon: "list-outline",
       icon_focused: "list",
     },
     { name: "quick-add", title: "Quick Add", icon: "add-circle" },
     {
       name: "analytics",
-      title: "Analytics",
+      title: t('tab_analytics'),
       icon: "analytics-outline",
       icon_focused: "analytics",
     },
     {
       name: "settings",
-      title: "Settings",
+      title: t('tab_settings'),
       icon: "settings-outline",
       icon_focused: "settings",
     },

@@ -18,7 +18,20 @@ const resources = {
       export_csv: "Export CSV",
       delete_all_records: "Delete All Records",
       theme: "Theme",
-      appearance: "Appearance"
+      appearance: "Appearance",
+      tab_dashboard: "Dashboard",
+      tab_transactions: "Transactions",
+      tab_analytics: "Analytics",
+      tab_budgets: "Budgets",
+      tab_settings: "Settings",
+      total_balance: "Total Balance",
+      spent_this_month: "Spent this month",
+      recent_transactions: "Recent Transactions",
+      view_all: "View All",
+      no_transactions_yet: "No transactions yet.",
+      add_your_first_transaction: "Add your first transaction using the + button.",
+      income: "Income",
+      expense: "Expense"
     } 
   },
   id: { 
@@ -36,7 +49,20 @@ const resources = {
       export_csv: "Ekspor CSV",
       delete_all_records: "Hapus Semua Catatan",
       theme: "Tema",
-      appearance: "Tampilan"
+      appearance: "Tampilan",
+      tab_dashboard: "Dasbor",
+      tab_transactions: "Transaksi",
+      tab_analytics: "Analitik",
+      tab_budgets: "Anggaran",
+      tab_settings: "Pengaturan",
+      total_balance: "Total Saldo",
+      spent_this_month: "Dikeluarkan bulan ini",
+      recent_transactions: "Transaksi Terkini",
+      view_all: "Lihat Semua",
+      no_transactions_yet: "Belum ada transaksi.",
+      add_your_first_transaction: "Tambahkan transaksi pertama Anda dengan tombol +.",
+      income: "Pemasukan",
+      expense: "Pengeluaran"
     } 
   }
 };

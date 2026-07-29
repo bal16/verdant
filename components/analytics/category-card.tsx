@@ -3,6 +3,7 @@ import Ionicons, {
 } from "@react-native-vector-icons/ionicons";
 import { View } from "react-native";
 import { Text } from "../ui/text";
+import { useCurrencyFormatter } from "@/lib/currency-utils";
 
 export interface CategoryCardProps {
   category: {
@@ -16,8 +17,6 @@ export interface CategoryCardProps {
     color: string;
   };
 }
-
-import { useCurrencyFormatter } from "@/lib/currency-utils";
 
 export const CategoryCard = ({ category }: CategoryCardProps) => {
   const formatCurrency = useCurrencyFormatter();
