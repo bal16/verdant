@@ -11,35 +11,35 @@ type CategorySeed = Pick<ICategory, "id" | "name" | "type" | "color"> & {
 export const defaultCategories: CategorySeed[] = [
   {
     id: "1",
-    name: "Makanan & Minuman",
+    name: "Food & Drinks",
     type: "expense",
     icon: "fast-food-outline", // Nama icon (e.g., Lucide / FontAwesome)
     color: "#EF4444", // Tailwind Red 500
   },
   {
     id: "2",
-    name: "Transportasi",
+    name: "Transportation",
     type: "expense",
     icon: "car-outline",
     color: "#3B82F6", // Tailwind Blue 500
   },
   {
     id: "3",
-    name: "Hiburan & Gaming",
+    name: "Entertainment",
     type: "expense",
     icon: "game-controller-outline",
     color: "#10B981", // Tailwind Emerald 500
   },
   {
     id: "4",
-    name: "Tagihan & Pulsa",
+    name: "Bills & Utilities",
     type: "expense",
     icon: "card-outline",
     color: "#F59E0B", // Tailwind Amber 500
   },
   {
     id: "5",
-    name: "Belanja Harian",
+    name: "Shopping",
     type: "expense",
     icon: "cart-outline",
     color: "#8B5CF6", // Tailwind Violet 500
@@ -47,21 +47,21 @@ export const defaultCategories: CategorySeed[] = [
 
   {
     id: "6",
-    name: "Gaji & Komisi",
+    name: "Salary & Commissions",
     type: "income",
     icon: "briefcase-outline",
     color: "#22C55E", // Tailwind Green 500
   },
   {
     id: "7",
-    name: "Investasi",
+    name: "Investment",
     type: "income",
     icon: "trending-up-outline",
     color: "#EC4899", // Tailwind Pink 500
   },
   {
     id: "8",
-    name: "Lain-lain",
+    name: "Others",
     type: "income",
     icon: "add-outline",
     color: "#6B7280", // Tailwind Gray 500

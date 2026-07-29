@@ -1,10 +1,20 @@
-import type { ITransaction } from "@/services/transaction.service";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { createTransactionSchema } from "@/db/validation";
 import { cn } from "@/lib/utils";
+import type { ITransaction } from "@/services/transaction.service";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
-import { BottomSheetModal, useBottomSheetModal, BottomSheetScrollView } from "@gorhom/bottom-sheet";
+import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
 import Ionicons, {
   type IoniconsIconName,
 } from "@react-native-vector-icons/ionicons";
@@ -24,21 +34,22 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "./ui/collapsible";
+import { DatePicker } from "./ui/date-picker";
 import { Input } from "./ui/input";
 import { Select } from "./ui/select";
 import { Text } from "./ui/text";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
-type TransactionType = "expense" | "income";
+type TransactionType = "expense" | "income" | "transfer";
+
+const formatHumanDate = (date: Date) => {
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  if (date.toDateString() === today.toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+};
 
 export interface AddTransactionSheetProps {
   initialTransaction?: ITransaction | null;
@@ -53,7 +64,9 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
     useState<TransactionType>("expense");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedWalletId, setSelectedWalletId] = useState("");
+  const [targetWalletId, setTargetWalletId] = useState("");
   const [notes, setNotes] = useState("");
+  const [transactionDate, setTransactionDate] = useState(new Date());
 
   // --- Store selectors ---
   const categories = useCategoryStore((state) => state.categories);
@@ -75,7 +88,10 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
   // --- Validation ---
   const [validationError, setValidationError] = useState<string | null>(null);
   const [deleteAlertOpen, setDeleteAlertOpen] = useState(false);
-  const isValid = amount !== "0" && !!selectedCategory && !!selectedWalletId;
+  const isValid = amount !== "0" &&
+    (transactionType === "transfer"
+      ? !!selectedWalletId && !!targetWalletId && selectedWalletId !== targetWalletId
+      : !!selectedCategory && !!selectedWalletId);
 
   // --- Numpad handlers ---
   const handleNumpadPress = (key: string) => {
@@ -100,11 +116,12 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
   const handleSave = () => {
     const data = {
       amount: Number(amount),
-      categoryId: selectedCategory,
+      categoryId: transactionType === "transfer" ? null : selectedCategory,
       type: transactionType,
       walletId: selectedWalletId,
+      targetWalletId: transactionType === "transfer" ? targetWalletId : null,
       notes: notes.trim() !== "" ? notes.trim() : null,
-      transactionDate: new Date(),
+      transactionDate: transactionDate,
     };
 
     const result = createTransactionSchema.safeParse(data);
@@ -125,8 +142,10 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
     setAmount("0");
     setSelectedCategory("");
     setSelectedWalletId(wallets[0]?.id ?? "");
+    setTargetWalletId("");
     setNotes("");
     setTransactionType("expense");
+    setTransactionDate(new Date());
     dismiss();
   };
 
@@ -144,15 +163,19 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
     if (initialTransaction) {
       setAmount(initialTransaction.amount.toString());
       setTransactionType(initialTransaction.type);
-      setSelectedCategory(initialTransaction.categoryId);
+      setSelectedCategory(initialTransaction.categoryId ?? "");
       setSelectedWalletId(initialTransaction.walletId);
+      setTargetWalletId(initialTransaction.targetWalletId ?? "");
       setNotes(initialTransaction.notes || "");
+      setTransactionDate(initialTransaction.transactionDate ?? new Date());
     } else {
       setAmount("0");
       setSelectedCategory("");
       setSelectedWalletId(wallets[0]?.id ?? "");
+      setTargetWalletId("");
       setNotes("");
       setTransactionType("expense");
+      setTransactionDate(new Date());
     }
   }, [initialTransaction, wallets]);
 
@@ -163,291 +186,326 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
 
   return (
     <>
-    <BottomSheet 
-      ref={ref} 
-      snapPoints={["90%"]}
-      onDismiss={() => {
-        setEditingTransaction(null);
-      }}
-    >
-      {/* Header — "New" + inline type selector styled as plain text */}
-      <View className="flex-row items-center justify-between px-4 pt-2 pb-3">
-        <View className="flex-row items-center">
-          <Text variant="h3" className="mr-1 font-semibold">
-            {initialTransaction ? "Edit" : "New"}
-          </Text>
-          {/* Wrap in self-start so the unconstrained Select View doesn't stretch */}
-          <View className="self-start">
-            <Select
-              value={transactionType}
-              onValueChange={(val) => handleTypeChange(val as TransactionType)}
-              options={[
-                { label: "Expense", value: "expense" },
-                { label: "Income", value: "income" },
-              ]}
-              className="px-1 bg-transparent border-0 h-9 w-28"
-            />
+      <BottomSheet
+        ref={ref}
+        snapPoints={["95%"]}
+        onDismiss={() => {
+          setEditingTransaction(null);
+        }}
+      >
+        {/* Header — "New" + inline type selector styled as plain text */}
+        <View className="flex-row items-center justify-between px-4 pt-2 pb-3">
+          <View className="flex-row items-center">
+            <Text variant="h3" className="mr-1 font-semibold">
+              {initialTransaction ? "Edit" : "New"}
+            </Text>
+            {/* Wrap in self-start so the unconstrained Select View doesn't stretch */}
+            <View className="self-start">
+              <Select
+                value={transactionType}
+                onValueChange={(val) => handleTypeChange(val as TransactionType)}
+                options={[
+                  { label: "Expense", value: "expense" },
+                  { label: "Income", value: "income" },
+                  { label: "Transfer", value: "transfer" },
+                ]}
+                className="px-1 bg-transparent border-0 h-9 w-28"
+              />
+            </View>
           </View>
-        </View>
-        <View className="flex-row items-center space-x-2">
-          {initialTransaction && (
+          <View className="flex-row items-center space-x-2">
+            {initialTransaction && (
+              <Pressable
+                onPress={() => setDeleteAlertOpen(true)}
+                className="p-2 rounded-full active:bg-muted"
+              >
+                <Text className="text-destructive">
+                  <Ionicons name="trash-outline" size={24} color="currentColor" />
+                </Text>
+              </Pressable>
+            )}
             <Pressable
-              onPress={() => setDeleteAlertOpen(true)}
+              onPress={() => dismiss()}
               className="p-2 rounded-full active:bg-muted"
             >
-              <Text className="text-destructive">
-                <Ionicons name="trash-outline" size={24} color="currentColor" />
+              <Text className="text-muted-foreground">
+                <Ionicons name="close" size={24} color="currentColor" />
               </Text>
             </Pressable>
-          )}
-          <Pressable
-            onPress={() => dismiss()}
-            className="p-2 rounded-full active:bg-muted"
-          >
-            <Text className="text-muted-foreground">
-              <Ionicons name="close" size={24} color="currentColor" />
-            </Text>
-          </Pressable>
+          </View>
         </View>
-      </View>
 
-      <View className="flex-1">
-        <BottomSheetScrollView keyboardShouldPersistTaps="handled">
-          {/* Amount Display */}
-          <View className="items-center py-4 border-b border-border">
-            <View className="flex-row items-baseline space-x-2">
-              <Text className="text-2xl font-semibold text-muted-foreground">
-                Rp
-              </Text>
-              <View className="flex-row items-center space-x-1">
-                <Text className="text-5xl font-bold tracking-tight text-foreground">
-                  {formattedAmount}
+        <View className="flex-1">
+          <BottomSheetScrollView keyboardShouldPersistTaps="handled">
+            {/* Amount Display */}
+            <View className="items-center py-4 border-b border-border">
+              <View className="flex-row items-baseline space-x-2">
+                <Text className="text-2xl font-semibold text-muted-foreground">
+                  Rp
                 </Text>
-                {/* Blinking cursor */}
-                <ReanimatedBlink>
-                  <View className="w-[2px] h-10 rounded-full bg-primary" />
-                </ReanimatedBlink>
-              </View>
-            </View>
-
-            {/* Notes — inline TextInput */}
-            {/* <View className=""> */}
-            <Input
-              value={notes}
-              onChangeText={setNotes}
-              placeholder="Add a note..."
-              placeholderTextColor="#9ca3af"
-              returnKeyType="done"
-              className="flex-1 px-4 py-2 mt-6 text-sm border rounded-lg border-border w-72"
-              leadingIcon={
-                <Text className="mr-3 text-muted-foreground">
-                  <Ionicons
-                    name="pencil-outline"
-                    size={16}
-                    color="currentColor"
-                  />
-                </Text>
-              }
-            />
-            {/* </View> */}
-            {validationError && (
-              <Text className="mt-2 text-sm font-medium text-red-500">
-                {validationError}
-              </Text>
-            )}
-          </View>
-
-          {/* Wallets */}
-          <View className="px-4 py-4">
-            <Text className="mb-3 text-sm font-semibold tracking-wider uppercase text-muted-foreground">
-              Wallet
-            </Text>
-            <View className="flex-row flex-wrap gap-3">
-              {wallets.map((wallet) => (
-                <Pressable
-                  key={wallet.id}
-                  onPress={() => setSelectedWalletId(wallet.id)}
-                  className={`flex-row items-center px-4 py-2 rounded-xl border ${
-                    selectedWalletId === wallet.id
-                      ? "bg-primary/10 border-primary"
-                      : "bg-card border-border"
-                  }`}
-                >
-                  <Text
-                    className={`mr-2 ${
-                      selectedWalletId === wallet.id ? "text-primary" : "text-muted-foreground"
-                    }`}
-                  >
-                    <Ionicons name={wallet.icon as IoniconsIconName} size={18} color="currentColor" />
+                <View className="flex-row items-center space-x-1">
+                  <Text className="text-5xl font-bold tracking-tight text-foreground">
+                    {formattedAmount}
                   </Text>
-                  <Text
-                    className={`font-medium ${
-                      selectedWalletId === wallet.id ? "text-primary" : "text-foreground"
-                    }`}
-                  >
-                    {wallet.name}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-
-          {/* Categories */}
-          <View className="px-4 pb-6">
-            <Collapsible>
-              <View className="flex-row items-center justify-between mb-3">
-                <Text className="text-sm font-semibold tracking-wider uppercase text-muted-foreground">
-                  Category
-                </Text>
-                {collapsibleCategories.length > 0 && (
-                  <CollapsibleTrigger>
-                    <Text className="font-semibold text-primary">More</Text>
-                  </CollapsibleTrigger>
-                )}
+                  {/* Blinking cursor */}
+                  <ReanimatedBlink>
+                    <View className="w-[2px] h-10 rounded-full bg-primary" />
+                  </ReanimatedBlink>
+                </View>
               </View>
 
-              {filteredCategories.length === 0 && (
-                <Text className="py-4 text-sm text-center text-muted-foreground">
-                  No categories found.
+              {/* Notes and Date — Side-by-side */}
+              <View className="flex-row items-center mt-6 w-72 space-x-2">
+                <DatePicker
+                  value={transactionDate}
+                  onChange={setTransactionDate}
+                  formatDate={formatHumanDate}
+                  className="bg-transparent border-border px-3 min-h-[44px] w-[120px]"
+                />
+                <Input
+                  value={notes}
+                  onChangeText={setNotes}
+                  placeholder="Add a note..."
+                  placeholderTextColor="#9ca3af"
+                  returnKeyType="done"
+                  className="flex-1 px-4 min-h-[44px] text-sm border rounded-lg border-border"
+                  leadingIcon={
+                    <Text className="mr-3 text-muted-foreground">
+                      <Ionicons
+                        name="pencil-outline"
+                        size={16}
+                        color="currentColor"
+                      />
+                    </Text>
+                  }
+                />
+              </View>
+              {validationError && (
+                <Text className="mt-2 text-sm font-medium text-red-500">
+                  {validationError}
                 </Text>
               )}
+            </View>
 
-              <View className="flex-row flex-wrap justify-center gap-4">
-                {initialCategories.map((category) => (
+            {/* Wallets */}
+            <View className="px-4 py-4">
+              <Text className="mb-3 text-sm font-semibold tracking-wider uppercase text-muted-foreground">
+                {transactionType === "transfer" ? "From Wallet" : "Wallet"}
+              </Text>
+              <View className="flex-row flex-wrap gap-3">
+                {wallets.map((wallet) => (
                   <Pressable
-                    key={category.id}
-                    onPress={() => setSelectedCategory(category.id)}
-                    className="items-center w-20 space-y-2"
-                  >
-                    <View
-                      className={`size-14 items-center justify-center rounded-2xl border-2 ${
-                        selectedCategory === category.id
-                          ? "bg-primary border-primary"
-                          : "bg-card border-transparent"
+                    key={wallet.id}
+                    onPress={() => setSelectedWalletId(wallet.id)}
+                    className={`flex-row items-center px-4 py-2 rounded-xl border ${selectedWalletId === wallet.id
+                        ? "bg-primary/10 border-primary"
+                        : "bg-card border-border"
                       }`}
-                    >
-                      <Text
-                        className={
-                          selectedCategory === category.id
-                            ? "text-primary-foreground"
-                            : "text-muted-foreground"
-                        }
-                      >
-                        <Ionicons
-                          name={category.icon as IoniconsIconName}
-                          size={28}
-                          color="currentColor"
-                        />
-                      </Text>
-                    </View>
+                  >
                     <Text
-                      className={cn(
-                        "text-center",
-                        `text-xs font-semibold ${
-                          selectedCategory === category.id
-                            ? "text-primary"
-                            : "text-muted-foreground"
-                        }`,
-                      )}
+                      className={`mr-2 ${selectedWalletId === wallet.id ? "text-primary" : "text-muted-foreground"
+                        }`}
                     >
-                      {category.name}
+                      <Ionicons name={wallet.icon as IoniconsIconName} size={18} color="currentColor" />
+                    </Text>
+                    <Text
+                      className={`font-medium ${selectedWalletId === wallet.id ? "text-primary" : "text-foreground"
+                        }`}
+                    >
+                      {wallet.name}
                     </Text>
                   </Pressable>
                 ))}
               </View>
+            </View>
 
-              <CollapsibleContent>
-                <View className="flex-row flex-wrap justify-center gap-4 mt-4">
-                  {collapsibleCategories.map((category) => (
+            {transactionType === "transfer" && (
+              <View className="px-4 pb-4">
+                <Text className="mb-3 text-sm font-semibold tracking-wider uppercase text-muted-foreground">
+                  To Wallet
+                </Text>
+                <View className="flex-row flex-wrap gap-3">
+                  {wallets.map((wallet) => (
                     <Pressable
-                      key={category.id}
-                      onPress={() => setSelectedCategory(category.id)}
-                      className="items-center w-20 space-y-2"
+                      key={`target-${wallet.id}`}
+                      onPress={() => setTargetWalletId(wallet.id)}
+                      className={`flex-row items-center px-4 py-2 rounded-xl border ${targetWalletId === wallet.id
+                          ? "bg-primary/10 border-primary"
+                          : "bg-card border-border"
+                        }`}
                     >
-                      <View
-                        className={`size-14 items-center justify-center rounded-2xl border-2 ${
-                          selectedCategory === category.id
-                            ? "bg-primary border-primary"
-                            : "bg-card border-transparent"
-                        }`}
-                      >
-                        <Text
-                          className={
-                            selectedCategory === category.id
-                              ? "text-primary-foreground"
-                              : "text-muted-foreground"
-                          }
-                        >
-                          <Ionicons
-                            name={category.icon as IoniconsIconName}
-                            size={28}
-                            color="currentColor"
-                          />
-                        </Text>
-                      </View>
                       <Text
-                        className={`text-xs font-semibold ${
-                          selectedCategory === category.id
-                            ? "text-primary"
-                            : "text-muted-foreground"
-                        }`}
+                        className={`mr-2 ${targetWalletId === wallet.id ? "text-primary" : "text-muted-foreground"
+                          }`}
                       >
-                        {category.name}
+                        <Ionicons name={wallet.icon as IoniconsIconName} size={18} color="currentColor" />
+                      </Text>
+                      <Text
+                        className={`font-medium ${targetWalletId === wallet.id ? "text-primary" : "text-foreground"
+                          }`}
+                      >
+                        {wallet.name}
                       </Text>
                     </Pressable>
                   ))}
                 </View>
-              </CollapsibleContent>
-            </Collapsible>
+              </View>
+            )}
+
+            {/* Categories */}
+            {transactionType !== "transfer" && (
+              <View className="px-4 pb-6">
+                <Collapsible>
+                  <View className="flex-row items-center justify-between mb-3">
+                    <Text className="text-sm font-semibold tracking-wider uppercase text-muted-foreground">
+                      Category
+                    </Text>
+                    {collapsibleCategories.length > 0 && (
+                      <CollapsibleTrigger>
+                        <Text className="font-semibold text-primary">More</Text>
+                      </CollapsibleTrigger>
+                    )}
+                  </View>
+
+                  {filteredCategories.length === 0 && (
+                    <Text className="py-4 text-sm text-center text-muted-foreground">
+                      No categories found.
+                    </Text>
+                  )}
+
+                  <View className="flex-row flex-wrap justify-center gap-4">
+                    {initialCategories.map((category) => (
+                      <Pressable
+                        key={category.id}
+                        onPress={() => setSelectedCategory(category.id)}
+                        className="items-center w-20 space-y-2"
+                      >
+                        <View
+                          className={`size-14 items-center justify-center rounded-2xl border-2 ${selectedCategory === category.id
+                              ? "bg-primary border-primary"
+                              : "bg-card border-transparent"
+                            }`}
+                        >
+                          <Text
+                            className={
+                              selectedCategory === category.id
+                                ? "text-primary-foreground"
+                                : "text-muted-foreground"
+                            }
+                          >
+                            <Ionicons
+                              name={category.icon as IoniconsIconName}
+                              size={28}
+                              color="currentColor"
+                            />
+                          </Text>
+                        </View>
+                        <Text
+                          className={cn(
+                            "text-center",
+                            `text-xs font-semibold ${selectedCategory === category.id
+                              ? "text-primary"
+                              : "text-muted-foreground"
+                            }`,
+                          )}
+                        >
+                          {category.name}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+
+                  <CollapsibleContent>
+                    <View className="flex-row flex-wrap justify-center gap-4 mt-4">
+                      {collapsibleCategories.map((category) => (
+                        <Pressable
+                          key={category.id}
+                          onPress={() => setSelectedCategory(category.id)}
+                          className="items-center w-20 space-y-2"
+                        >
+                          <View
+                            className={`size-14 items-center justify-center rounded-2xl border-2 ${selectedCategory === category.id
+                                ? "bg-primary border-primary"
+                                : "bg-card border-transparent"
+                              }`}
+                          >
+                            <Text
+                              className={
+                                selectedCategory === category.id
+                                  ? "text-primary-foreground"
+                                  : "text-muted-foreground"
+                              }
+                            >
+                              <Ionicons
+                                name={category.icon as IoniconsIconName}
+                                size={28}
+                                color="currentColor"
+                              />
+                            </Text>
+                          </View>
+                          <Text
+                            className={`text-xs font-semibold ${selectedCategory === category.id
+                                ? "text-primary"
+                                : "text-muted-foreground"
+                              }`}
+                          >
+                            {category.name}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </CollapsibleContent>
+                </Collapsible>
+              </View>
+            )}
+          </BottomSheetScrollView>
+        </View>
+
+        {/* Numpad & Save Button */}
+        <View className="px-1 pt-1 bg-muted/30">
+          <View className="flex-row flex-wrap items-center justify-center">
+            {numpadKeys.map((key) => (
+              <Numpad
+                key={key}
+                name={key}
+                onPress={() => handleNumpadPress(key)}
+                onLongPress={handleBackSpaceHold}
+              />
+            ))}
           </View>
-        </BottomSheetScrollView>
-      </View>
 
-      {/* Numpad & Save Button */}
-      <View className="px-1 pt-1 bg-muted/30">
-        <View className="flex-row flex-wrap items-center justify-center">
-          {numpadKeys.map((key) => (
-            <Numpad
-              key={key}
-              name={key}
-              onPress={() => handleNumpadPress(key)}
-              onLongPress={handleBackSpaceHold}
-            />
-          ))}
+          <View className="p-4 bg-card">
+            <Button
+              size="lg"
+              className="w-full h-14"
+              textClassName="text-lg font-semibold"
+              disabled={!isValid}
+              onPress={handleSave}
+            >
+              {transactionType === "expense" ? "Save Expense" : transactionType === "income" ? "Save Income" : "Save Transfer"}
+            </Button>
+          </View>
         </View>
+      </BottomSheet>
 
-        <View className="p-4 bg-card">
-          <Button
-            size="lg"
-            className="w-full h-14"
-            textClassName="text-lg font-semibold"
-            disabled={!isValid}
-            onPress={handleSave}
-          >
-            {transactionType === "expense" ? "Save Expense" : "Save Income"}
-          </Button>
-        </View>
-      </View>
-    </BottomSheet>
-
-    <AlertDialog open={deleteAlertOpen} onOpenChange={setDeleteAlertOpen}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete Transaction</AlertDialogTitle>
-          <AlertDialogDescription>
-            Are you sure you want to delete this transaction?
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel onPress={() => setDeleteAlertOpen(false)}>
-            Cancel
-          </AlertDialogCancel>
-          <AlertDialogAction onPress={handleDelete} className="bg-destructive">
-            <Text className="text-destructive-foreground font-medium">Delete</Text>
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      <AlertDialog open={deleteAlertOpen} onOpenChange={setDeleteAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Transaction</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this transaction?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onPress={() => setDeleteAlertOpen(false)}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction onPress={handleDelete} className="bg-destructive">
+              <Text className="text-destructive-foreground font-medium">Delete</Text>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 });

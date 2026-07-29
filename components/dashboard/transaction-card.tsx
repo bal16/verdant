@@ -9,7 +9,7 @@ export interface TransactionCardProps {
     id: string;
     name: string;
     category: string;
-    type: "income" | "expense";
+    type: "income" | "expense" | "transfer";
     amount: number;
     icon: IoniconsIconName;
   };
@@ -37,16 +37,16 @@ export const TransactionCard = ({ transaction, onPress, isHidden }: TransactionC
           </Text>
         </View>
       </View>
-      {/* expense (-) income (+)<Text */}
+      {/* expense (-) income (+) transfer (none) */}
       <View
         className={
-          transaction.type === "expense" ? "text-destructive" : "text-green-500"
+          transaction.type === "expense" ? "text-destructive" : transaction.type === "income" ? "text-green-500" : "text-blue-500"
         }
       >
         <Text variant="p" className="text-xl font-semibold">
           {isHidden ? "********" : (
             <>
-              {transaction.type === "expense" ? "-" : "+"}
+              {transaction.type === "expense" ? "-" : transaction.type === "income" ? "+" : ""}
               {transaction.amount ? `Rp${transaction.amount.toLocaleString()}` : "Rp0"}
             </>
           )}

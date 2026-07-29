@@ -7,6 +7,7 @@ import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 import { useDrizzleStudio } from "expo-drizzle-studio-plugin";
 import { SplashScreen, Stack } from "expo-router";
 import { useEffect, useState } from "react";
+import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import migrations from "../drizzle/migrations";
 import "../global.css";
@@ -49,13 +50,18 @@ export default function RootLayout() {
   // Jika terjadi error pada migrasi database
   if (error) {
     return (
-      <ThemeProvider defaultTheme="system">
-        <SafeArea variant="default">
-          <Stack screenOptions={{ headerShown: false }}>
-            {/* Sediakan fallback screen atau tampilkan error di sini */}
-          </Stack>
-        </SafeArea>
-      </ThemeProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <BottomSheetModalProvider>
+          <ThemeProvider defaultTheme="system">
+            <SafeArea variant="default">
+              <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20 }}>
+                <Text style={{ color: "red", fontSize: 18, marginBottom: 10 }}>Database Migration Error</Text>
+                <Text>{error.message}</Text>
+              </View>
+            </SafeArea>
+          </ThemeProvider>
+        </BottomSheetModalProvider>
+      </GestureHandlerRootView>
     );
   }
 

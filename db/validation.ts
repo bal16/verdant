@@ -27,7 +27,9 @@ export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
 export const createTransactionSchema = createInsertSchema(Transactions, {
   amount: z.number().int().positive({ error: "Amount must be greater than 0" }),
   walletId: z.string().min(1, { error: "Wallet is required" }),
-  categoryId: z.string().min(1, { error: "Category is required" }),
+  categoryId: z.string().optional().nullable(),
+  targetWalletId: z.string().optional().nullable(),
+  type: z.enum(["income", "expense", "transfer"]),
 }).omit({ id: true });
 
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;

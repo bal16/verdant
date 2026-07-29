@@ -9,9 +9,10 @@ import type { IWallet } from "./wallet.service";
 export type ITransaction = {
   id: string;
   walletId: string;
-  categoryId: string;
+  targetWalletId: string | null;
+  categoryId: string | null;
   amount: number;
-  type: "income" | "expense";
+  type: "income" | "expense" | "transfer";
   notes: string | null;
   transactionDate: Date;
   syncedAt: Date | null;
@@ -43,6 +44,7 @@ export const getTransactions = (
       .select({
         id: Transactions.id,
         walletId: Transactions.walletId,
+        targetWalletId: Transactions.targetWalletId,
         categoryId: Transactions.categoryId,
         amount: Transactions.amount,
         type: Transactions.type,
@@ -81,6 +83,7 @@ export const getTransactions = (
     const formattedData = results.map((row) => ({
       id: row.id,
       walletId: row.walletId,
+      targetWalletId: row.targetWalletId,
       categoryId: row.categoryId,
       amount: row.amount,
       type: row.type,
@@ -139,14 +142,22 @@ export const createTransaction = (data: CreateTransactionInput): ITransaction =>
         .values({ id, ...data, transactionDate, createdAt })
         .run();
 
-      const addition = data.type === "income" ? data.amount : -data.amount;
-
-      tx.update(Wallets)
-        .set({
-          balance: sql`${Wallets.balance} + ${addition}`,
-        })
-        .where(eq(Wallets.id, data.walletId))
-        .run();
+      if (data.type === "transfer" && data.targetWalletId) {
+        tx.update(Wallets)
+          .set({ balance: sql`${Wallets.balance} - ${data.amount}` })
+          .where(eq(Wallets.id, data.walletId))
+          .run();
+        tx.update(Wallets)
+          .set({ balance: sql`${Wallets.balance} + ${data.amount}` })
+          .where(eq(Wallets.id, data.targetWalletId))
+          .run();
+      } else {
+        const addition = data.type === "income" ? data.amount : -data.amount;
+        tx.update(Wallets)
+          .set({ balance: sql`${Wallets.balance} + ${addition}` })
+          .where(eq(Wallets.id, data.walletId))
+          .run();
+      }
     });
 
     // db.insert(Transactions)
@@ -173,31 +184,32 @@ export const updateTransaction = (
       const amountChanged = data.amount !== undefined && data.amount !== oldTx.amount;
       const typeChanged = data.type !== undefined && data.type !== oldTx.type;
       const walletChanged = data.walletId !== undefined && data.walletId !== oldTx.walletId;
+      const targetWalletChanged = data.targetWalletId !== undefined && data.targetWalletId !== oldTx.targetWalletId;
 
-      if (amountChanged || typeChanged || walletChanged) {
-        const oldAddition = oldTx.type === "income" ? oldTx.amount : -oldTx.amount;
-        
+      if (amountChanged || typeChanged || walletChanged || targetWalletChanged) {
+        // Revert old transaction
+        if (oldTx.type === "transfer" && oldTx.targetWalletId) {
+          tx.update(Wallets).set({ balance: sql`${Wallets.balance} + ${oldTx.amount}` }).where(eq(Wallets.id, oldTx.walletId)).run();
+          tx.update(Wallets).set({ balance: sql`${Wallets.balance} - ${oldTx.amount}` }).where(eq(Wallets.id, oldTx.targetWalletId)).run();
+        } else {
+          const oldAddition = oldTx.type === "income" ? oldTx.amount : -oldTx.amount;
+          tx.update(Wallets).set({ balance: sql`${Wallets.balance} - ${oldAddition}` }).where(eq(Wallets.id, oldTx.walletId)).run();
+        }
+
+        // Apply new transaction
         const newType = data.type ?? oldTx.type;
         const newAmount = data.amount ?? oldTx.amount;
         const newWalletId = data.walletId ?? oldTx.walletId;
-        const newAddition = newType === "income" ? newAmount : -newAmount;
-
-        if (oldTx.walletId === newWalletId) {
-          const netAddition = newAddition - oldAddition;
-          tx.update(Wallets)
-            .set({ balance: sql`${Wallets.balance} + ${netAddition}` })
-            .where(eq(Wallets.id, oldTx.walletId))
-            .run();
+        
+        if (newType === "transfer") {
+          const newTargetWalletId = data.targetWalletId ?? oldTx.targetWalletId;
+          if (newTargetWalletId) {
+            tx.update(Wallets).set({ balance: sql`${Wallets.balance} - ${newAmount}` }).where(eq(Wallets.id, newWalletId)).run();
+            tx.update(Wallets).set({ balance: sql`${Wallets.balance} + ${newAmount}` }).where(eq(Wallets.id, newTargetWalletId)).run();
+          }
         } else {
-          tx.update(Wallets)
-            .set({ balance: sql`${Wallets.balance} - ${oldAddition}` })
-            .where(eq(Wallets.id, oldTx.walletId))
-            .run();
-          
-          tx.update(Wallets)
-            .set({ balance: sql`${Wallets.balance} + ${newAddition}` })
-            .where(eq(Wallets.id, newWalletId))
-            .run();
+          const newAddition = newType === "income" ? newAmount : -newAmount;
+          tx.update(Wallets).set({ balance: sql`${Wallets.balance} + ${newAddition}` }).where(eq(Wallets.id, newWalletId)).run();
         }
       }
     });
@@ -216,11 +228,22 @@ export const deleteTransaction = (id: ITransaction["id"]) => {
     db.transaction((tx) => {
       tx.delete(Transactions).where(eq(Transactions.id, id)).run();
 
-      const addition = oldTx.type === "income" ? oldTx.amount : -oldTx.amount;
-      tx.update(Wallets)
-        .set({ balance: sql`${Wallets.balance} - ${addition}` })
-        .where(eq(Wallets.id, oldTx.walletId))
-        .run();
+      if (oldTx.type === "transfer" && oldTx.targetWalletId) {
+        tx.update(Wallets)
+          .set({ balance: sql`${Wallets.balance} + ${oldTx.amount}` })
+          .where(eq(Wallets.id, oldTx.walletId))
+          .run();
+        tx.update(Wallets)
+          .set({ balance: sql`${Wallets.balance} - ${oldTx.amount}` })
+          .where(eq(Wallets.id, oldTx.targetWalletId))
+          .run();
+      } else {
+        const addition = oldTx.type === "income" ? oldTx.amount : -oldTx.amount;
+        tx.update(Wallets)
+          .set({ balance: sql`${Wallets.balance} - ${addition}` })
+          .where(eq(Wallets.id, oldTx.walletId))
+          .run();
+      }
     });
   } catch (error) {
     console.error("Error deleting transaction:", error);
@@ -249,6 +272,7 @@ const getTransactionById = (id: ITransaction["id"]): ITransaction => {
       .select({
         id: Transactions.id,
         walletId: Transactions.walletId,
+        targetWalletId: Transactions.targetWalletId,
         categoryId: Transactions.categoryId,
         amount: Transactions.amount,
         type: Transactions.type,
@@ -286,6 +310,7 @@ const getTransactionById = (id: ITransaction["id"]): ITransaction => {
     return {
       id: row.id,
       walletId: row.walletId,
+      targetWalletId: row.targetWalletId,
       categoryId: row.categoryId,
       amount: row.amount,
       type: row.type,
