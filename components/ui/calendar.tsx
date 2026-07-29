@@ -7,6 +7,7 @@ export interface CalendarProps {
   className?: string; selected?: Date; onSelect?: (date: Date) => void;
   rangeStart?: Date; rangeEnd?: Date; onRangeChange?: (start: Date, end: Date | undefined) => void;
   min?: Date; max?: Date;
+  pickMode?: "day" | "month";
 }
 
 const DAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
@@ -14,9 +15,9 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const same = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 type Mode = "days" | "months" | "years";
 
-export function Calendar({ className, selected, onSelect, rangeStart, rangeEnd, onRangeChange, min, max }: CalendarProps) {
+export function Calendar({ className, selected, onSelect, rangeStart, rangeEnd, onRangeChange, min, max, pickMode = "day" }: CalendarProps) {
   const [viewing, setViewing] = useState(() => selected ?? rangeStart ?? new Date());
-  const [mode, setMode] = useState<Mode>("days");
+  const [mode, setMode] = useState<Mode>(pickMode === "month" ? "months" : "days");
   const year = viewing.getFullYear(), month = viewing.getMonth();
 
   const handlePress = (day: number) => {
@@ -29,9 +30,22 @@ export function Calendar({ className, selected, onSelect, rangeStart, rangeEnd, 
     }
     onSelect?.(date);
   };
-  const handleHeaderPress = () => setMode(mode === "days" ? "years" : "days");
+  const handleHeaderPress = () => {
+    if (pickMode === "month") {
+      setMode("years");
+    } else {
+      setMode(mode === "days" ? "years" : "days");
+    }
+  };
   const pickYear = (y: number) => { setViewing(new Date(y, month, 1)); setMode("months"); };
-  const pickMonth = (m: number) => { setViewing(new Date(year, m, 1)); setMode("days"); };
+  const pickMonth = (m: number) => { 
+    if (pickMode === "month") {
+      onSelect?.(new Date(year, m, 1));
+    } else {
+      setViewing(new Date(year, m, 1)); 
+      setMode("days"); 
+    }
+  };
   const decadeStart = Math.floor(year / 12) * 12;
   const label = new Date(year, month).toLocaleString("default", { month: "long", year: "numeric" });
 

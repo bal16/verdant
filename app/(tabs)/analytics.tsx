@@ -1,5 +1,6 @@
 import { CategoryCard } from "@/components/analytics/category-card";
 import { PieChart } from "@/components/ui/pie-chart";
+import { MonthPicker } from "@/components/ui/date-picker";
 import { Text } from "@/components/ui/text";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { formatCurrency } from "@/lib/currency-utils";
@@ -70,7 +71,13 @@ export default function Analytics() {
               onPress={handlePrevMonth} 
               icon={<Ionicons name="chevron-back" size={24} color={iconColor} />} 
             />
-            <Text className="text-lg font-semibold">{monthName} {selectedYear}</Text>
+            <View className="flex-1 px-2">
+              <MonthPicker 
+                value={new Date(selectedYear, selectedMonth, 1)}
+                onChange={(d) => setSelectedDate(d.getMonth(), d.getFullYear())}
+                className="border-0 bg-transparent min-h-0 py-2 justify-center"
+              />
+            </View>
             <Button 
               variant="ghost" 
               size="icon" 

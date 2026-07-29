@@ -77,3 +77,19 @@ export function DateRangePicker({ className, startDate, endDate, onRangeChange, 
     </>
   );
 }
+
+export function MonthPicker({ className, value, onChange, placeholder = "Select month...", min, max, formatDate }: DatePickerProps) {
+  const [open, setOpen] = useState(false);
+  const display = value 
+    ? (formatDate ?? ((d: Date) => d.toLocaleString('default', { month: 'long', year: 'numeric' })))(value) 
+    : placeholder;
+
+  return (
+    <>
+      <TriggerButton label={display} hasValue={!!value} className={className} onPress={() => setOpen(true)} />
+      <PickerShell open={open} onClose={() => setOpen(false)}>
+        <Calendar pickMode="month" selected={value} onSelect={(d) => { onChange?.(d); setOpen(false); }} min={min} max={max} />
+      </PickerShell>
+    </>
+  );
+}
