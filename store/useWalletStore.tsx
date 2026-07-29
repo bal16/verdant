@@ -21,7 +21,7 @@ interface WalletState {
   deleteWallet: (id: string) => void;
 }
 
-export const useWalletStore = create<WalletState>((set) => ({
+export const useWalletStore = create<WalletState>((set, get) => ({
   wallets: [],
   totalBalance: 0,
   isBalanceHidden: true,
@@ -36,6 +36,7 @@ export const useWalletStore = create<WalletState>((set) => ({
   createWallet: (data) => {
     const newWallet = createWalletService(data);
     set((state) => ({ wallets: [...state.wallets, newWallet] }));
+    get().fetchWallets();
   },
   updateWallet: (id, data) => {
     const updatedWallet = updateWalletService(id, data);
@@ -44,11 +45,13 @@ export const useWalletStore = create<WalletState>((set) => ({
         wallet.id === id ? updatedWallet : wallet,
       ),
     }));
+    get().fetchWallets();
   },
   deleteWallet: (id) => {
     deleteWalletService(id);
     set((state) => ({
       wallets: state.wallets.filter((wallet) => wallet.id !== id),
     }));
+    get().fetchWallets();
   },
 }));
