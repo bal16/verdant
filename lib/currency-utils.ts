@@ -1,4 +1,5 @@
 import { useSettingsStore } from '@/store/useSettingsStore';
+import { useCallback } from 'react';
 
 export const fetchExchangeRate = async (targetCurrency: string): Promise<number> => {
   if (targetCurrency === 'IDR') return 1.0;
@@ -22,4 +23,19 @@ export const formatCurrency = (amount: number): string => {
     minimumFractionDigits: displayCurrency === 'IDR' ? 0 : 2,
     maximumFractionDigits: displayCurrency === 'IDR' ? 0 : 2,
   }).format(convertedAmount);
+};
+
+export const useCurrencyFormatter = () => {
+  const displayCurrency = useSettingsStore((state) => state.displayCurrency);
+  const exchangeRate = useSettingsStore((state) => state.exchangeRate);
+
+  return useCallback((amount: number): string => {
+    const convertedAmount = amount * exchangeRate;
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: displayCurrency,
+      minimumFractionDigits: displayCurrency === 'IDR' ? 0 : 2,
+      maximumFractionDigits: displayCurrency === 'IDR' ? 0 : 2,
+    }).format(convertedAmount);
+  }, [displayCurrency, exchangeRate]);
 };
