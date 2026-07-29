@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "money-tracker",
-    "slug": "money-tracker",
+    "name": "spendsense",
+    "slug": "spendsense",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "moneytracker",
+    "scheme": "spendsense",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
