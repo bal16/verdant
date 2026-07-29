@@ -44,6 +44,7 @@ export default function Dashboard() {
   useFocusEffect(
     useCallback(() => {
       loadDashboardData();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [loadDashboardData, lastUpdated])
   );
 

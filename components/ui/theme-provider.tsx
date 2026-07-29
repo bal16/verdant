@@ -40,6 +40,7 @@ export interface ThemeProviderProps {
 // Try to detect and use Uniwind's setTheme if available
 let uniwindSetTheme: ((theme: string) => void) | null = null;
 try {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const mod = require("uniwind");
   if (mod?.Uniwind?.setTheme) {
     uniwindSetTheme = (theme: string) => mod.Uniwind.setTheme(theme);

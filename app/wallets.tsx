@@ -6,7 +6,6 @@ import { useEffect, useRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { WalletSheet } from "@/components/wallets/wallet-sheet";
-import { SafeArea } from "@/components/ui/safe-area";
 import { formatCurrency } from "@/lib/currency-utils";
 import { Button } from "@/components/ui/button";
 import { useThemeColor } from "@/lib/colors";

@@ -1,7 +1,7 @@
-import React, { useState, useRef } from "react";
-import { View, Text, Pressable, TextInput, Modal, ScrollView, Dimensions, LayoutChangeEvent, useColorScheme } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { cn } from "@/lib/utils";
+import React, { useRef, useState } from "react";
+import { Dimensions, Modal, Pressable, ScrollView, Text, TextInput, useColorScheme, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
 export interface SelectOption { label: string; value: string }

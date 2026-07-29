@@ -18,7 +18,7 @@ const TabsLayout = () => {
     if (editingTransaction) {
       router.push("/add-transaction");
     }
-  }, [editingTransaction]);
+  }, [editingTransaction, router]);
 
   const primaryColor = useThemeColor("--primary");
   const backgroundColor = useThemeColor("--background");
