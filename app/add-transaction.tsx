@@ -10,34 +10,33 @@ import {
 } from "@/components/ui/alert-dialog";
 import { createTransactionSchema } from "@/db/validation";
 import { cn } from "@/lib/utils";
-import type { ITransaction } from "@/services/transaction.service";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
-import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
 import Ionicons, {
   type IoniconsIconName,
 } from "@react-native-vector-icons/ionicons";
-import { forwardRef, useEffect, useState, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
-import { Numpad, numpadKeys } from "./numpad";
-import { BottomSheet } from "./ui/bottom-sheet";
-import { Button } from "./ui/button";
+
+import { Numpad, numpadKeys } from "@/components/numpad";
+import { Button } from "@/components/ui/button";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "./ui/collapsible";
-import { DatePicker } from "./ui/date-picker";
-import { Input } from "./ui/input";
-import { Select } from "./ui/select";
-import { Text } from "./ui/text";
+} from "@/components/ui/collapsible";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Text } from "@/components/ui/text";
 
 type TransactionType = "expense" | "income" | "transfer";
 
@@ -51,37 +50,33 @@ const formatHumanDate = (date: Date) => {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 };
 
-export interface AddTransactionSheetProps {
-  initialTransaction?: ITransaction | null;
-}
+export default function AddTransactionScreen() {
+  const router = useRouter();
 
-const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProps>(({ initialTransaction }, ref) => {
-  const { dismiss } = useBottomSheetModal();
+  // --- Store selectors ---
+  const initialTransaction = useTransactionStore((state) => state.editingTransaction);
+  const setEditingTransaction = useTransactionStore((state) => state.setEditingTransaction);
+  const addTransaction = useTransactionStore((state) => state.addTransaction);
+  const updateTransaction = useTransactionStore((state) => state.updateTransaction);
+  const deleteTransaction = useTransactionStore((state) => state.deleteTransaction);
+
+  const categories = useCategoryStore((state) => state.categories);
+  const fetchCategories = useCategoryStore((state) => state.fetchCategories);
+
+  const wallets = useWalletStore((state) => state.wallets);
+  const fetchWallets = useWalletStore((state) => state.fetchWallets);
 
   // --- Form state ---
   const [amount, setAmount] = useState("0");
-  const [transactionType, setTransactionType] =
-    useState<TransactionType>("expense");
+  const [transactionType, setTransactionType] = useState<TransactionType>("expense");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedWalletId, setSelectedWalletId] = useState("");
   const [targetWalletId, setTargetWalletId] = useState("");
   const [notes, setNotes] = useState("");
   const [transactionDate, setTransactionDate] = useState(new Date());
 
-  // --- Store selectors ---
-  const categories = useCategoryStore((state) => state.categories);
-  const fetchCategories = useCategoryStore((state) => state.fetchCategories);
-  const addTransaction = useTransactionStore((state) => state.addTransaction);
-  const updateTransaction = useTransactionStore((state) => state.updateTransaction);
-  const deleteTransaction = useTransactionStore((state) => state.deleteTransaction);
-  const setEditingTransaction = useTransactionStore((state) => state.setEditingTransaction);
-  const wallets = useWalletStore((state) => state.wallets);
-  const fetchWallets = useWalletStore((state) => state.fetchWallets);
-
   // --- Category filtering by transaction type ---
-  const filteredCategories = categories.filter(
-    (c) => c.type === transactionType,
-  );
+  const filteredCategories = categories.filter((c) => c.type === transactionType);
   const initialCategories = filteredCategories.slice(0, 4);
   const collapsibleCategories = filteredCategories.slice(4);
 
@@ -106,13 +101,16 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
 
   const handleBackSpaceHold = () => setAmount("0");
 
-  // --- Type toggle — resets category since types don't share categories ---
   const handleTypeChange = (type: TransactionType) => {
     setTransactionType(type);
     setSelectedCategory("");
   };
 
-  // --- Save ---
+  const dismiss = () => {
+    setEditingTransaction(null);
+    router.back();
+  };
+
   const handleSave = () => {
     const data = {
       amount: Number(amount),
@@ -138,14 +136,6 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
       addTransaction(result.data);
     }
 
-    // Reset form for next use
-    setAmount("0");
-    setSelectedCategory("");
-    setSelectedWalletId(wallets[0]?.id ?? "");
-    setTargetWalletId("");
-    setNotes("");
-    setTransactionType("expense");
-    setTransactionDate(new Date());
     dismiss();
   };
 
@@ -185,21 +175,17 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
   }, [fetchCategories, fetchWallets]);
 
   return (
-    <>
-      <BottomSheet
-        ref={ref}
-        snapPoints={["95%"]}
-        onDismiss={() => {
-          setEditingTransaction(null);
-        }}
+    <View className="flex-1 bg-background">
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        {/* Header — "New" + inline type selector styled as plain text */}
-        <View className="flex-row items-center justify-between px-4 pt-2 pb-3">
+        {/* Header */}
+        <View className="flex-row items-center justify-between px-4 pt-4 pb-3 border-b border-border">
           <View className="flex-row items-center">
-            <Text variant="h3" className="mr-1 font-semibold">
+            <Text variant="h3" className="mr-2 font-semibold">
               {initialTransaction ? "Edit" : "New"}
             </Text>
-            {/* Wrap in self-start so the unconstrained Select View doesn't stretch */}
             <View className="self-start">
               <Select
                 value={transactionType}
@@ -236,9 +222,9 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
         </View>
 
         <View className="flex-1">
-          <BottomSheetScrollView keyboardShouldPersistTaps="handled">
+          <ScrollView keyboardShouldPersistTaps="handled">
             {/* Amount Display */}
-            <View className="items-center py-4 border-b border-border">
+            <View className="items-center py-6 border-b border-border">
               <View className="flex-row items-baseline space-x-2">
                 <Text className="text-2xl font-semibold text-muted-foreground">
                   Rp
@@ -298,8 +284,8 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
                     key={wallet.id}
                     onPress={() => setSelectedWalletId(wallet.id)}
                     className={`flex-row items-center px-4 py-2 rounded-xl border ${selectedWalletId === wallet.id
-                        ? "bg-primary/10 border-primary"
-                        : "bg-card border-border"
+                      ? "bg-primary/10 border-primary"
+                      : "bg-card border-border"
                       }`}
                   >
                     <Text
@@ -330,8 +316,8 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
                       key={`target-${wallet.id}`}
                       onPress={() => setTargetWalletId(wallet.id)}
                       className={`flex-row items-center px-4 py-2 rounded-xl border ${targetWalletId === wallet.id
-                          ? "bg-primary/10 border-primary"
-                          : "bg-card border-border"
+                        ? "bg-primary/10 border-primary"
+                        : "bg-card border-border"
                         }`}
                     >
                       <Text
@@ -382,8 +368,8 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
                       >
                         <View
                           className={`size-14 items-center justify-center rounded-2xl border-2 ${selectedCategory === category.id
-                              ? "bg-primary border-primary"
-                              : "bg-card border-transparent"
+                            ? "bg-primary border-primary"
+                            : "bg-card border-transparent"
                             }`}
                         >
                           <Text
@@ -425,8 +411,8 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
                         >
                           <View
                             className={`size-14 items-center justify-center rounded-2xl border-2 ${selectedCategory === category.id
-                                ? "bg-primary border-primary"
-                                : "bg-card border-transparent"
+                              ? "bg-primary border-primary"
+                              : "bg-card border-transparent"
                               }`}
                           >
                             <Text
@@ -445,8 +431,8 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
                           </View>
                           <Text
                             className={`text-xs font-semibold ${selectedCategory === category.id
-                                ? "text-primary"
-                                : "text-muted-foreground"
+                              ? "text-primary"
+                              : "text-muted-foreground"
                               }`}
                           >
                             {category.name}
@@ -458,7 +444,7 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
                 </Collapsible>
               </View>
             )}
-          </BottomSheetScrollView>
+          </ScrollView>
         </View>
 
         {/* Numpad & Save Button */}
@@ -474,7 +460,7 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
             ))}
           </View>
 
-          <View className="p-4 bg-card">
+          <View className="p-4 bg-card pb-8">
             <Button
               size="lg"
               className="w-full h-14"
@@ -486,7 +472,7 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
             </Button>
           </View>
         </View>
-      </BottomSheet>
+      </KeyboardAvoidingView>
 
       <AlertDialog open={deleteAlertOpen} onOpenChange={setDeleteAlertOpen}>
         <AlertDialogContent>
@@ -506,11 +492,9 @@ const AddTransactionSheet = forwardRef<BottomSheetModal, AddTransactionSheetProp
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </View>
   );
-});
-
-AddTransactionSheet.displayName = "AddTransactionSheet";
+}
 
 const ReanimatedBlink = ({ children }: { children: ReactNode }) => {
   const opacity = useSharedValue(1);
@@ -526,5 +510,3 @@ const ReanimatedBlink = ({ children }: { children: ReactNode }) => {
 
   return <Animated.View style={animatedStyle}>{children}</Animated.View>;
 };
-
-export { AddTransactionSheet };

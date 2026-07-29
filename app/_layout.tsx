@@ -79,6 +79,7 @@ export default function RootLayout() {
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="wallets" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="add-transaction" options={{ presentation: 'modal' }} />
             </Stack>
           </SafeArea>
         </ThemeProvider>

@@ -5,23 +5,18 @@ import {
   type IoniconsIconName,
 } from "@react-native-vector-icons/ionicons";
 import { PortalHost } from "@rn-primitives/portal";
-import { Tabs } from "expo-router";
-// import { useState } from "react";
-import { AddTransactionSheet } from "@/components/add-transaction-sheet";
+import { Tabs, useRouter } from "expo-router";
 import { useTransactionStore } from "@/store/useTransactionStore";
-import { type BottomSheetModal } from "@gorhom/bottom-sheet";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { View } from "react-native";
 
 const TabsLayout = () => {
-  // const [modalVisible, setModalVisible] = useState(false);
-  // const { toggleBottomSheet } = useBottomSheetStore();
-  const sheetRef = useRef<BottomSheetModal>(null);
+  const router = useRouter();
   const editingTransaction = useTransactionStore((state) => state.editingTransaction);
 
   useEffect(() => {
     if (editingTransaction) {
-      sheetRef.current?.present();
+      router.push("/add-transaction");
     }
   }, [editingTransaction]);
 
@@ -96,7 +91,7 @@ const TabsLayout = () => {
                   ? {
                       tabPress: (e) => {
                         e.preventDefault();
-                        sheetRef.current?.present();
+                        router.push("/add-transaction");
                       },
                     }
                   : undefined
@@ -124,8 +119,6 @@ const TabsLayout = () => {
           );
         })}
       </Tabs>
-
-      <AddTransactionSheet ref={sheetRef} initialTransaction={editingTransaction} />
 
       <PortalHost />
     </>
