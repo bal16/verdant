@@ -17,6 +17,7 @@ import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
 import React, { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { Link } from "expo-router";
 
@@ -26,6 +27,7 @@ export default function Settings() {
     (state) => state.deleteAllTransactions,
   );
   const fetchWallets = useWalletStore((state) => state.fetchWallets);
+  const { t } = useTranslation();
 
   const handleDeleteRecords = () => {
     deleteAllTransactions();
@@ -37,7 +39,7 @@ export default function Settings() {
     <View className="flex-1 pt-1 bg-background">
       <View className="items-center px-6 pt-2 pb-6">
         <Text variant="h3" className="font-bold">
-          Settings
+          {t('settings')}
         </Text>
       </View>
 
@@ -60,7 +62,7 @@ export default function Settings() {
               accessibilityRole="button"
             >
               <Text className="flex-1 text-base font-medium">
-                Manage Wallets
+                {t('manage_wallets')}
               </Text>
               <Text className="text-base leading-none text-muted-foreground">
                 ›
@@ -87,7 +89,7 @@ export default function Settings() {
             onPress={() => setDeleteRecordsOpen(true)}
           >
             <Text className="flex-1 text-sm font-medium text-destructive">
-              Delete Records
+              {t('delete_all_records')}
             </Text>
             <Text className="text-base leading-none text-destructive">›</Text>
           </Pressable>
@@ -102,7 +104,7 @@ export default function Settings() {
       <AlertDialog open={deleteRecordsOpen} onOpenChange={setDeleteRecordsOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete All Records</AlertDialogTitle>
+            <AlertDialogTitle>{t('delete_all_records')}</AlertDialogTitle>
             <AlertDialogDescription>
               This will permanently delete all transaction history and reset
               wallet balances. Are you sure?

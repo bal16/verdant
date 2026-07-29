@@ -1,20 +1,26 @@
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { Separator } from "../ui/separator";
 import { Switch } from "../ui/switch";
 import { Text } from "../ui/text";
 import { useTheme } from "../ui/theme-provider";
+import { Select } from "../ui/select";
+import { useSettingsStore } from "@/store/useSettingsStore";
+import { useTranslation } from "react-i18next";
+import { fetchExchangeRate } from "@/lib/currency-utils";
+import { useState } from "react";
 
 const DarkModeToggle = () => {
   const { resolvedTheme, toggleTheme } = useTheme();
+  const { t } = useTranslation();
 
   return (
-    <View className="flex-row items-center justify-between px-4 py-2">
+    <View className="flex-row items-center justify-between px-4 py-3">
       <View className="flex-1">
         <Text variant="p" className="font-medium">
-          Dark Mode
+          {t('theme')}
         </Text>
         <Text variant="small" className="text-muted-foreground mt-0.5">
-          Switch to dark theme
+          {t('appearance')}
         </Text>
       </View>
       <Switch
@@ -27,52 +33,61 @@ const DarkModeToggle = () => {
 };
 
 export const PreferencesSection = () => {
-  const preferences = [
-    { label: "Language", value: "English" },
-    { label: "Base Currency", value: "IDR" },
-  ];
+  const { language, setLanguage, displayCurrency, setDisplayCurrency, setExchangeRate } = useSettingsStore();
+  const { t } = useTranslation();
+  const [loadingCurrency, setLoadingCurrency] = useState(false);
+
+  const handleCurrencyChange = async (val: string) => {
+    const curr = val as 'IDR' | 'USD' | 'EUR';
+    setLoadingCurrency(true);
+    const rate = await fetchExchangeRate(curr);
+    setExchangeRate(rate);
+    setDisplayCurrency(curr);
+    setLoadingCurrency(false);
+  };
 
   return (
     <View className="mx-4 mb-6 overflow-hidden border rounded-2xl border-border bg-card">
       <DarkModeToggle />
       <Separator />
-      {preferences.map((item, i, arr) => (
-        <View key={item.label}>
-          <PreferenceItem label={item.label} value={item.value} />
-          {i < arr.length - 1 && <Separator />}
+      
+      <View className="flex-row items-center justify-between px-4 py-2">
+        <Text variant="p" className="flex-1 font-medium">
+          {t('language')}
+        </Text>
+        <View className="w-32">
+          <Select 
+            value={language}
+            onValueChange={(val) => setLanguage(val as 'en' | 'id')}
+            options={[
+              { label: "English", value: "en" },
+              { label: "Indonesia", value: "id" }
+            ]}
+            className="border-0 bg-transparent h-10 px-0"
+          />
         </View>
-      ))}
-    </View>
-  );
-};
-
-const PreferenceItem = ({
-  label,
-  value,
-  onPress = () => {},
-}: {
-  label: string;
-  value?: string;
-  onPress?: () => void;
-}) => {
-  return (
-    <Pressable
-      className="flex-row items-center justify-between px-4 py-4"
-      accessibilityRole="button"
-      accessible={true}
-      onPress={onPress}
-    >
-      <Text variant="p" className="flex-1 font-medium">
-        {label}
-      </Text>
-      <View className="flex-row items-center gap-1.5">
-        {value && (
-          <Text variant="small" className="text-muted-foreground">
-            {value}
-          </Text>
-        )}
-        <Text className="text-base leading-none text-muted-foreground">›</Text>
       </View>
-    </Pressable>
+
+      <Separator />
+
+      <View className="flex-row items-center justify-between px-4 py-2">
+        <Text variant="p" className="flex-1 font-medium">
+          {t('currency')}
+          {loadingCurrency && <Text variant="small" className="text-muted-foreground ml-2"> (Updating...)</Text>}
+        </Text>
+        <View className="w-32">
+          <Select 
+            value={displayCurrency}
+            onValueChange={handleCurrencyChange}
+            options={[
+              { label: "IDR", value: "IDR" },
+              { label: "USD", value: "USD" },
+              { label: "EUR", value: "EUR" }
+            ]}
+            className="border-0 bg-transparent h-10 px-0"
+          />
+        </View>
+      </View>
+    </View>
   );
 };

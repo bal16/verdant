@@ -124,7 +124,8 @@ classDiagram
     class useSettingsStore {
         +string theme
         +string language
-        +string baseCurrency
+        +string displayCurrency
+        +number exchangeRate
         +boolean isAppLockEnabled
     }
     

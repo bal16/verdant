@@ -138,7 +138,7 @@
 ## Open Questions & Assumptions
 
 - **Question 1:** What cloud provider will be used for Sync in v1.1 (Supabase, Firebase, custom backend)?
-- **Question 2:** Will we support multiple currencies in the future, or stick strictly to IDR?
+- **Resolved:** We will support multiple currencies (IDR, USD, EUR) via a Virtual Conversion mechanism, anchored permanently to a single Base Currency (IDR) in the SQLite database to avoid floating point precision loss and destructive updates.
 - **Assumption 1:** Users are willing to trust local storage without immediate cloud backups.
 - **Assumption 2:** The current DB schema is flexible enough to handle future sync logic (e.g., via `synced_at` column).
 

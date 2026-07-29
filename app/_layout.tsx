@@ -2,6 +2,7 @@ import { SafeArea } from "@/components/ui/safe-area";
 import { ThemeProvider } from "@/components/ui/theme-provider";
 import { db, expoDb } from "@/db/client";
 import { seedDatabase } from "@/db/seed";
+import "@/lib/i18n";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 import { useDrizzleStudio } from "expo-drizzle-studio-plugin";
