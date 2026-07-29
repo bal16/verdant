@@ -1,16 +1,18 @@
-import { CategoryCard } from "@/components/analytics/category-card";
-import { PieChart } from "@/components/ui/pie-chart";
-import { MonthPicker } from "@/components/ui/date-picker";
-import { Text } from "@/components/ui/text";
-import { useCategoryStore } from "@/store/useCategoryStore";
-import { formatCurrency } from "@/lib/currency-utils";
-import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BudgetsView } from "@/components/analytics/budgets-view";
+import { CategoryCard } from "@/components/analytics/category-card";
+import { Button } from "@/components/ui/button";
+import { MonthPicker } from "@/components/ui/date-picker";
+import { PieChart } from "@/components/ui/pie-chart";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
-import { useCallback } from "react";
+import { formatCurrency } from "@/lib/currency-utils";
+import { useCategoryStore } from "@/store/useCategoryStore";
+import Ionicons, {
+  type IoniconsIconName,
+} from "@react-native-vector-icons/ionicons";
 import { useFocusEffect } from "expo-router";
+import { useCallback } from "react";
 import { View } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
 
@@ -25,7 +27,7 @@ export default function Analytics() {
   useFocusEffect(
     useCallback(() => {
       fetchCategories();
-    }, [fetchCategories])
+    }, [fetchCategories]),
   );
 
   const handlePrevMonth = () => {
@@ -37,25 +39,29 @@ export default function Analytics() {
     else setSelectedDate(selectedMonth + 1, selectedYear);
   };
 
-  const monthName = new Date(selectedYear, selectedMonth).toLocaleString('default', { month: 'long' });
+  // const monthName = new Date(selectedYear, selectedMonth).toLocaleString('default', { month: 'long' });
 
-  const filteredCategories = categories?.filter(c => (c.totalAmount || 0) > 0) || [];
+  const filteredCategories =
+    categories?.filter((c) => (c.totalAmount || 0) > 0) || [];
 
   const data = filteredCategories.map((category) => ({
     name: category.name,
     value: category.totalAmount || 0,
     color: category.color,
   }));
-  
-  const monthlyExpense = filteredCategories.reduce((acc, c) => acc + (c.totalAmount || 0), 0);
-  
+
+  const monthlyExpense = filteredCategories.reduce(
+    (acc, c) => acc + (c.totalAmount || 0),
+    0,
+  );
+
   return (
-    <View className="items-center flex-1 bg-background text-foreground pt-4">
-      <Text variant="h3" className="font-bold mb-4">
+    <View className="items-center flex-1 pt-4 bg-background text-foreground">
+      <Text variant="h3" className="mb-4 font-bold">
         Analytics
       </Text>
 
-      <Tabs defaultValue="trends" className="flex-1 w-full flex-col">
+      <Tabs defaultValue="trends" className="flex-col flex-1 w-full">
         <View className="px-4">
           <TabsList className="w-full">
             <TabsTrigger value="trends">Trends</TabsTrigger>
@@ -65,35 +71,44 @@ export default function Analytics() {
 
         <TabsContent value="trends" className="flex-1">
           <View className="flex-row items-center justify-between w-full px-4 my-4">
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onPress={handlePrevMonth} 
-              icon={<Ionicons name="chevron-back" size={24} color={iconColor} />} 
+            <Button
+              variant="ghost"
+              size="icon"
+              onPress={handlePrevMonth}
+              icon={
+                <Ionicons name="chevron-back" size={24} color={iconColor} />
+              }
             />
             <View className="flex-1 px-2">
-              <MonthPicker 
+              <MonthPicker
                 value={new Date(selectedYear, selectedMonth, 1)}
                 onChange={(d) => setSelectedDate(d.getMonth(), d.getFullYear())}
-                className="border-0 bg-transparent min-h-0 py-2 justify-center"
+                className="justify-center min-h-0 py-2 bg-transparent border-0"
               />
             </View>
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onPress={handleNextMonth} 
-              icon={<Ionicons name="chevron-forward" size={24} color={iconColor} />} 
+            <Button
+              variant="ghost"
+              size="icon"
+              onPress={handleNextMonth}
+              icon={
+                <Ionicons name="chevron-forward" size={24} color={iconColor} />
+              }
             />
           </View>
 
-          <View className="relative w-full items-center justify-center mb-6">
+          <View className="relative items-center justify-center w-full mb-6">
             <PieChart data={data} innerRadius={0.6} />
-            
-            <View className="absolute items-center justify-center" pointerEvents="none">
+
+            <View
+              className="absolute items-center justify-center"
+              pointerEvents="none"
+            >
               <Text className="text-xl font-bold text-center">
                 {formatCurrency(monthlyExpense)}
               </Text>
-              <Text className="text-sm text-center text-muted-foreground">Spent</Text>
+              <Text className="text-sm text-center text-muted-foreground">
+                Spent
+              </Text>
             </View>
           </View>
 

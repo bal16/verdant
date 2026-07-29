@@ -1,10 +1,7 @@
-import React, { useState } from "react";
 import { PreferencesSection } from "@/components/settings/preferences-section";
 import { RecordsSection } from "@/components/settings/records-section";
 import { SyncCard } from "@/components/settings/sync-card";
 import { UserCard } from "@/components/settings/user-card";
-import { Text } from "@/components/ui/text";
-import { Pressable, ScrollView, View } from "react-native";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,14 +12,19 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Text } from "@/components/ui/text";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
+import React, { useState } from "react";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { Link } from "expo-router";
 
 export default function Settings() {
   const [deleteRecordsOpen, setDeleteRecordsOpen] = useState(false);
-  const deleteAllTransactions = useTransactionStore((state) => state.deleteAllTransactions);
+  const deleteAllTransactions = useTransactionStore(
+    (state) => state.deleteAllTransactions,
+  );
   const fetchWallets = useWalletStore((state) => state.fetchWallets);
 
   const handleDeleteRecords = () => {
@@ -32,8 +34,8 @@ export default function Settings() {
   };
 
   return (
-    <View className="flex-1 bg-background">
-      <View className="px-6 pt-2 pb-6">
+    <View className="flex-1 pt-1 bg-background">
+      <View className="items-center px-6 pt-2 pb-6">
         <Text variant="h3" className="font-bold">
           Settings
         </Text>
@@ -57,10 +59,12 @@ export default function Settings() {
               className="flex-row items-center justify-between px-4 py-4"
               accessibilityRole="button"
             >
-              <Text className="flex-1 font-medium text-base">
+              <Text className="flex-1 text-base font-medium">
                 Manage Wallets
               </Text>
-              <Text className="text-base leading-none text-muted-foreground">›</Text>
+              <Text className="text-base leading-none text-muted-foreground">
+                ›
+              </Text>
             </Pressable>
           </Link>
         </View>
@@ -100,15 +104,21 @@ export default function Settings() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete All Records</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete all transaction history and reset wallet balances. Are you sure?
+              This will permanently delete all transaction history and reset
+              wallet balances. Are you sure?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onPress={() => setDeleteRecordsOpen(false)}>
               Cancel
             </AlertDialogCancel>
-            <AlertDialogAction onPress={handleDeleteRecords} className="bg-destructive">
-              <Text className="text-destructive-foreground font-medium">Delete</Text>
+            <AlertDialogAction
+              onPress={handleDeleteRecords}
+              className="bg-destructive"
+            >
+              <Text className="font-medium text-destructive-foreground">
+                Delete
+              </Text>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
