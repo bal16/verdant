@@ -1,14 +1,14 @@
+import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
+import { WalletSheet } from "@/components/wallets/wallet-sheet";
+import { useThemeColor } from "@/lib/colors";
+import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { useWalletStore } from "@/store/useWalletStore";
+import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import { WalletSheet } from "@/components/wallets/wallet-sheet";
-import { useCurrencyFormatter } from "@/lib/currency-utils";
-import { Button } from "@/components/ui/button";
-import { useThemeColor } from "@/lib/colors";
 
 export default function WalletsScreen() {
   const formatCurrency = useCurrencyFormatter();
@@ -35,10 +35,10 @@ export default function WalletsScreen() {
             Manage Wallets
           </Text>
         </View>
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          icon={<Ionicons name="add" size={24} color={foregroundColor} />} 
+        <Button
+          variant="ghost"
+          size="icon"
+          icon={<Ionicons name="add" size={24} color={foregroundColor} />}
           onPress={() => {
             setEditingWallet(null);
             sheetRef.current?.present();
@@ -50,10 +50,10 @@ export default function WalletsScreen() {
         {wallets.length === 0 && (
           <Text className="text-center text-muted-foreground mt-10">No wallets found.</Text>
         )}
-        <View className="space-y-3">
+        <View className="space-y-3 gap-3">
           {wallets.map((wallet) => (
-            <Pressable 
-              key={wallet.id} 
+            <Pressable
+              key={wallet.id}
               className="flex-row items-center justify-between p-4 border rounded-xl border-border bg-card active:bg-muted"
               onPress={() => {
                 setEditingWallet(wallet);
