@@ -24,8 +24,6 @@ function polarToCartesian(cx: number, cy: number, r: number, deg: number) {
   return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
 }
 
-
-
 export function PieChart({
   className,
   data,
@@ -38,7 +36,10 @@ export function PieChart({
 }: PieChartProps) {
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
-  if (width === 0) return <View className={cn("w-full", className)} onLayout={onLayout} style={{ height }} {...props} />;
+  if (width === 0)
+    return (
+      <View className={cn("w-full", className)} onLayout={onLayout} style={{ height }} {...props} />
+    );
 
   const size = Math.min(width, height);
   const cx = width / 2;
@@ -57,7 +58,13 @@ export function PieChart({
   });
 
   return (
-    <View className={cn("w-full", className)} onLayout={onLayout} style={{ height }} accessibilityRole="image" {...props}>
+    <View
+      className={cn("w-full", className)}
+      onLayout={onLayout}
+      style={{ height }}
+      accessibilityRole="image"
+      {...props}
+    >
       <Svg width={width} height={height}>
         <G>
           {segments.map((seg, i) => {
@@ -80,16 +87,25 @@ export function PieChart({
             const d = `M${cx},${cy} L${s.x},${s.y} A${outerR},${outerR} 0 ${large} 1 ${e.x},${e.y} Z`;
             return <Path key={i} d={d} fill={seg.color} />;
           })}
-          {showLabels && segments.map((seg, i) => {
-            const mid = (seg.start + seg.end) / 2;
-            const labelR = innerR > 0 ? (outerR + innerR) / 2 : outerR * 0.65;
-            const pos = polarToCartesian(cx, cy, labelR, mid);
-            return (
-              <SvgText key={i} x={pos.x} y={pos.y + 4} fontSize={11} fill="white" fontWeight="600" textAnchor="middle">
-                {seg.label ?? `${Math.round((seg.value / total) * 100)}%`}
-              </SvgText>
-            );
-          })}
+          {showLabels &&
+            segments.map((seg, i) => {
+              const mid = (seg.start + seg.end) / 2;
+              const labelR = innerR > 0 ? (outerR + innerR) / 2 : outerR * 0.65;
+              const pos = polarToCartesian(cx, cy, labelR, mid);
+              return (
+                <SvgText
+                  key={i}
+                  x={pos.x}
+                  y={pos.y + 4}
+                  fontSize={11}
+                  fill="white"
+                  fontWeight="600"
+                  textAnchor="middle"
+                >
+                  {seg.label ?? `${Math.round((seg.value / total) * 100)}%`}
+                </SvgText>
+              );
+            })}
         </G>
       </Svg>
     </View>

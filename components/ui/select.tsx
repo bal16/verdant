@@ -1,10 +1,22 @@
 import { cn } from "@/lib/utils";
 import React, { useRef, useState } from "react";
-import { Dimensions, Modal, Pressable, ScrollView, Text, TextInput, useColorScheme, View } from "react-native";
+import {
+  Dimensions,
+  Modal,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  useColorScheme,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
-export interface SelectOption { label: string; value: string }
+export interface SelectOption {
+  label: string;
+  value: string;
+}
 
 export interface SelectProps {
   className?: string;
@@ -18,8 +30,14 @@ export interface SelectProps {
 }
 
 export function Select({
-  className, placeholder = "Select...", options, value,
-  onValueChange, label, searchable = false, searchPlaceholder = "Search...",
+  className,
+  placeholder = "Select...",
+  options,
+  value,
+  onValueChange,
+  label,
+  searchable = false,
+  searchPlaceholder = "Search...",
 }: SelectProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -35,9 +53,10 @@ export function Select({
   const isNewArch = !!(globalThis as { nativeFabricUIManager?: unknown }).nativeFabricUIManager;
   const yOffset = isNewArch ? insets.top : 0;
   const selected = options.find((o) => o.value === value);
-  const filtered = searchable && search
-    ? options.filter((o) => o.label.toLowerCase().includes(search.toLowerCase()))
-    : options;
+  const filtered =
+    searchable && search
+      ? options.filter((o) => o.label.toLowerCase().includes(search.toLowerCase()))
+      : options;
 
   const handleOpen = () => {
     triggerRef.current?.measureInWindow((x, y, width, height) => {
@@ -46,8 +65,14 @@ export function Select({
     });
   };
 
-  const close = () => { setOpen(false); setSearch(""); };
-  const pick = (val: string) => { onValueChange?.(val); close(); };
+  const close = () => {
+    setOpen(false);
+    setSearch("");
+  };
+  const pick = (val: string) => {
+    onValueChange?.(val);
+    close();
+  };
 
   const screenH = Dimensions.get("window").height;
   const triggerY = pos.y + yOffset;
@@ -60,21 +85,47 @@ export function Select({
     <View collapsable={false}>
       <Pressable
         ref={triggerRef}
-        className={cn("flex-row items-center justify-between h-12 px-4 border border-input rounded-lg bg-background active:bg-accent/30", className)}
+        className={cn(
+          "flex-row items-center justify-between h-12 px-4 border border-input rounded-lg bg-background active:bg-accent/30",
+          className,
+        )}
         onPress={handleOpen}
         accessible={true}
         accessibilityRole="button"
         accessibilityLabel={label ?? placeholder}
       >
-        <Text className={cn("text-base flex-1", selected ? "text-foreground" : "text-muted-foreground")} numberOfLines={1}>
+        <Text
+          className={cn("text-base flex-1", selected ? "text-foreground" : "text-muted-foreground")}
+          numberOfLines={1}
+        >
           {selected?.label ?? placeholder}
         </Text>
-        <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#71717a" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><Path d="m6 9 6 6 6-6" /></Svg>
+        <Svg
+          width={16}
+          height={16}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#71717a"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <Path d="m6 9 6 6 6-6" />
+        </Svg>
       </Pressable>
 
-      <Modal visible={open} transparent animationType="none" onRequestClose={close} statusBarTranslucent>
+      <Modal
+        visible={open}
+        transparent
+        animationType="none"
+        onRequestClose={close}
+        statusBarTranslucent
+      >
         {/* Backdrop */}
-        <Pressable style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} onPress={close} />
+        <Pressable
+          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+          onPress={close}
+        />
 
         {/* Dropdown */}
         <View
@@ -82,9 +133,7 @@ export function Select({
             position: "absolute",
             left: pos.x,
             width: pos.w,
-            ...(fitsBelow
-              ? { top: belowY }
-              : { bottom: screenH - triggerY + 4 }),
+            ...(fitsBelow ? { top: belowY } : { bottom: screenH - triggerY + 4 }),
           }}
           className="rounded-xl border border-border bg-card shadow-2xl overflow-hidden"
         >
@@ -110,13 +159,24 @@ export function Select({
               return (
                 <Pressable
                   key={o.value}
-                  className={cn("flex-row items-center h-12 px-4 active:bg-accent/50", isSelected && "bg-accent")}
+                  className={cn(
+                    "flex-row items-center h-12 px-4 active:bg-accent/50",
+                    isSelected && "bg-accent",
+                  )}
                   onPress={() => pick(o.value)}
                   accessible={true}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
                 >
-                  <Text className={cn("flex-1 text-base text-foreground", isSelected && "font-semibold")} numberOfLines={1}>{o.label}</Text>
+                  <Text
+                    className={cn(
+                      "flex-1 text-base text-foreground",
+                      isSelected && "font-semibold",
+                    )}
+                    numberOfLines={1}
+                  >
+                    {o.label}
+                  </Text>
                   {isSelected && <Text className="text-base text-primary font-bold">✓</Text>}
                 </Pressable>
               );

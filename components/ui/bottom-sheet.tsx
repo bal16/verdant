@@ -49,9 +49,7 @@ export const BottomSheet = forwardRef<BottomSheetModal, BottomSheetProps>(
         {...props}
       >
         <BottomSheetView>
-          <View className={cn("p-4", className, dark && "dark")}>
-            {children}
-          </View>
+          <View className={cn("p-4", className, dark && "dark")}>{children}</View>
         </BottomSheetView>
       </BottomSheetModal>
     );

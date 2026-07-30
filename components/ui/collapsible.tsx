@@ -4,7 +4,10 @@ import Animated from "react-native-reanimated";
 import { entering, exiting } from "./animate";
 import { cn } from "@/lib/utils";
 
-const CollapsibleCtx = createContext<{ isOpen: boolean; toggle: () => void }>({ isOpen: false, toggle: () => {} });
+const CollapsibleCtx = createContext<{ isOpen: boolean; toggle: () => void }>({
+  isOpen: false,
+  toggle: () => {},
+});
 
 export interface CollapsibleProps extends React.ComponentPropsWithoutRef<typeof View> {
   className?: string;
@@ -13,7 +16,13 @@ export interface CollapsibleProps extends React.ComponentPropsWithoutRef<typeof 
   children?: React.ReactNode;
 }
 
-export function Collapsible({ open: controlledOpen, onOpenChange, className, children, ...props }: CollapsibleProps) {
+export function Collapsible({
+  open: controlledOpen,
+  onOpenChange,
+  className,
+  children,
+  ...props
+}: CollapsibleProps) {
   const [uncontrolled, setUncontrolled] = useState(false);
   const isOpen = controlledOpen ?? uncontrolled;
   const toggle = () => {
@@ -24,7 +33,9 @@ export function Collapsible({ open: controlledOpen, onOpenChange, className, chi
 
   return (
     <CollapsibleCtx.Provider value={{ isOpen, toggle }}>
-      <View className={cn("", className)} {...props}>{children}</View>
+      <View className={cn("", className)} {...props}>
+        {children}
+      </View>
     </CollapsibleCtx.Provider>
   );
 }
@@ -37,7 +48,13 @@ export interface CollapsibleTriggerProps extends React.ComponentPropsWithoutRef<
 export function CollapsibleTrigger({ className, children, ...props }: CollapsibleTriggerProps) {
   const { toggle } = useContext(CollapsibleCtx);
   return (
-    <Pressable className={cn("", className)} onPress={toggle} accessible={true} accessibilityRole="button" {...props}>
+    <Pressable
+      className={cn("", className)}
+      onPress={toggle}
+      accessible={true}
+      accessibilityRole="button"
+      {...props}
+    >
       {children}
     </Pressable>
   );
@@ -53,7 +70,9 @@ export function CollapsibleContent({ className, children, ...props }: Collapsibl
   if (!isOpen) return null;
   return (
     <Animated.View entering={entering.fadeInDown} exiting={exiting.fadeOutUp}>
-      <View className={cn("", className)} {...props}>{children}</View>
+      <View className={cn("", className)} {...props}>
+        {children}
+      </View>
     </Animated.View>
   );
 }

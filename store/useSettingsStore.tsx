@@ -1,9 +1,9 @@
-import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-type Language = 'en' | 'id';
-type Currency = 'IDR' | 'USD' | 'EUR';
+type Language = "en" | "id";
+type Currency = "IDR" | "USD" | "EUR";
 
 interface SettingsState {
   language: Language;
@@ -17,16 +17,16 @@ interface SettingsState {
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
-      language: 'en',
-      displayCurrency: 'IDR',
+      language: "en",
+      displayCurrency: "IDR",
       exchangeRate: 1.0,
       setLanguage: (lang) => set({ language: lang }),
       setDisplayCurrency: (curr) => set({ displayCurrency: curr }),
       setExchangeRate: (rate) => set({ exchangeRate: rate }),
     }),
     {
-      name: 'settings-storage',
+      name: "settings-storage",
       storage: createJSONStorage(() => AsyncStorage),
-    }
-  )
+    },
+  ),
 );

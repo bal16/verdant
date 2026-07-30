@@ -3,28 +3,25 @@ import { cva, type VariantProps } from "class-variance-authority";
 import React from "react";
 import { ActivityIndicator, Pressable, Text } from "react-native";
 
-const buttonVariants = cva(
-  "flex-row items-center justify-center rounded-md min-h-12 min-w-12",
-  {
-    variants: {
-      variant: {
-        default: "bg-primary",
-        secondary: "bg-secondary",
-        outline: "border border-input bg-transparent",
-        ghost: "bg-transparent",
-        destructive: "bg-destructive",
-        link: "bg-transparent",
-      },
-      size: {
-        sm: "px-3 py-1.5 gap-1.5",
-        md: "px-4 py-2.5 gap-2",
-        lg: "px-6 py-3.5 gap-2.5",
-        icon: "h-10 w-10 p-0",
-      },
+const buttonVariants = cva("flex-row items-center justify-center rounded-md min-h-12 min-w-12", {
+  variants: {
+    variant: {
+      default: "bg-primary",
+      secondary: "bg-secondary",
+      outline: "border border-input bg-transparent",
+      ghost: "bg-transparent",
+      destructive: "bg-destructive",
+      link: "bg-transparent",
     },
-    defaultVariants: { variant: "default", size: "md" },
+    size: {
+      sm: "px-3 py-1.5 gap-1.5",
+      md: "px-4 py-2.5 gap-2",
+      lg: "px-6 py-3.5 gap-2.5",
+      icon: "h-10 w-10 p-0",
+    },
   },
-);
+  defaultVariants: { variant: "default", size: "md" },
+});
 
 const buttonTextVariants = cva("text-center font-medium", {
   variants: {
@@ -42,8 +39,7 @@ const buttonTextVariants = cva("text-center font-medium", {
 });
 
 export interface ButtonProps
-  extends
-    React.ComponentPropsWithoutRef<typeof Pressable>,
+  extends React.ComponentPropsWithoutRef<typeof Pressable>,
     VariantProps<typeof buttonVariants> {
   className?: string;
   textClassName?: string;
@@ -87,11 +83,7 @@ export function Button({
         (icon ?? null)
       )}
       {children ? (
-        <Text
-          className={cn(buttonTextVariants({ variant, size }), textClassName)}
-        >
-          {children}
-        </Text>
+        <Text className={cn(buttonTextVariants({ variant, size }), textClassName)}>{children}</Text>
       ) : null}
       {!loading && iconAfter ? iconAfter : null}
     </Pressable>

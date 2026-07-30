@@ -38,7 +38,7 @@ export const UnifiedBalanceCard = ({
     { label: "2", value: 237 },
     { label: "End", value: 173 },
   ];
-  
+
   const transactionData = transactions.map((transaction) => ({
     label: transaction.transactionDate.toLocaleDateString("en-US", {
       month: "short",
@@ -46,11 +46,9 @@ export const UnifiedBalanceCard = ({
     }),
     value: transaction.amount,
   }));
-  
+
   const data =
-    transactions.length > 0
-      ? [{ ...placehoderData[0] }, ...transactionData]
-      : placehoderData;
+    transactions.length > 0 ? [{ ...placehoderData[0] }, ...transactionData] : placehoderData;
 
   return (
     <Card className="mb-2 overflow-hidden border border-white/5 bg-card">
@@ -59,16 +57,36 @@ export const UnifiedBalanceCard = ({
         <View className="p-4 pb-2">
           <View className="flex-row items-center justify-between mb-2">
             <Text variant="small" className="font-medium text-muted-foreground">
-              {selectedWalletId ? `${wallets.find(w => w.id === selectedWalletId)?.name || "Wallet"} balance` : "Total balance"}
+              {selectedWalletId
+                ? `${wallets.find((w) => w.id === selectedWalletId)?.name || "Wallet"} balance`
+                : "Total balance"}
             </Text>
-            <Pressable onPress={toggleBalanceHidden} className="p-1 -mr-1 rounded-full active:bg-white/10">
-              <Ionicons name={isBalanceHidden ? "eye-off-outline" : "eye-outline"} size={20} color={mutedColor} />
+            <Pressable
+              onPress={toggleBalanceHidden}
+              className="p-1 -mr-1 rounded-full active:bg-white/10"
+            >
+              <Ionicons
+                name={isBalanceHidden ? "eye-off-outline" : "eye-outline"}
+                size={20}
+                color={mutedColor}
+              />
             </Pressable>
           </View>
-          <Text variant="h2" className="text-4xl font-bold" style={{ fontVariant: ["tabular-nums"] }}>
+          <Text
+            variant="h2"
+            className="text-4xl font-bold"
+            style={{ fontVariant: ["tabular-nums"] }}
+          >
             {isBalanceHidden ? "********" : formatCurrency(balance)}
           </Text>
-          <AreaChart data={data} color={primaryColor} fillOpacity={0.6} showGrid={false} height={70} className="mt-2" />
+          <AreaChart
+            data={data}
+            color={primaryColor}
+            fillOpacity={0.6}
+            showGrid={false}
+            height={70}
+            className="mt-2"
+          />
         </View>
 
         {/* Divider */}
@@ -76,8 +94,8 @@ export const UnifiedBalanceCard = ({
 
         {/* Bottom Section: Wallet Chips */}
         <View className="py-3">
-          <ScrollView 
-            horizontal 
+          <ScrollView
+            horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
           >
@@ -95,29 +113,27 @@ export const UnifiedBalanceCard = ({
                   }}
                   className={cn(
                     "flex-row items-center gap-2 px-3 py-1.5 rounded-full border",
-                    isSelected 
-                      ? "bg-primary/15 border-primary" 
-                      : "bg-muted/40 border-border"
+                    isSelected ? "bg-primary/15 border-primary" : "bg-muted/40 border-border",
                   )}
                 >
-                  <Ionicons 
-                    name={wallet.icon as IoniconsIconName || "wallet-outline"} 
-                    size={16} 
-                    color={isSelected ? primaryColor : mutedColor} 
+                  <Ionicons
+                    name={(wallet.icon as IoniconsIconName) || "wallet-outline"}
+                    size={16}
+                    color={isSelected ? primaryColor : mutedColor}
                   />
                   <View>
-                    <Text 
+                    <Text
                       className={cn(
                         "text-sm font-medium leading-none",
-                        isSelected ? "text-primary" : "text-foreground"
+                        isSelected ? "text-primary" : "text-foreground",
                       )}
                     >
                       {wallet.name}
                     </Text>
-                    <Text 
+                    <Text
                       className={cn(
                         "text-xs mt-1 leading-none font-bold",
-                        isSelected ? "text-primary" : "text-primary"
+                        isSelected ? "text-primary" : "text-primary",
                       )}
                     >
                       {formatCurrency(wallet.balance)}

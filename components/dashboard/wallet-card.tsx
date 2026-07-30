@@ -18,10 +18,10 @@ export const WalletCard = ({ wallet }: WalletCardProps) => {
           <Ionicons name={wallet.icon as IoniconsIconName} size={24} color="currentColor" />
         </Text>
       </View>
-      <Text variant="p" className="font-medium">{wallet.name}</Text>
-      <Text className="text-sm font-bold text-primary mt-1">
-        {formatCurrency(wallet.balance)}
+      <Text variant="p" className="font-medium">
+        {wallet.name}
       </Text>
+      <Text className="text-sm font-bold text-primary mt-1">{formatCurrency(wallet.balance)}</Text>
     </View>
   );
 };

@@ -23,8 +23,7 @@ const textVariants = cva("text-foreground", {
 });
 
 export interface TextProps
-  extends
-    React.ComponentPropsWithoutRef<typeof RNText>,
+  extends React.ComponentPropsWithoutRef<typeof RNText>,
     VariantProps<typeof textVariants> {
   className?: string;
 }

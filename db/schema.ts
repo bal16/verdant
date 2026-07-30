@@ -5,8 +5,7 @@ import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 // 1. TABLE: WALLETS
 // ==========================================
 export const Wallets = sqliteTable("wallets", {
-  id: text("id")
-    .primaryKey(),
+  id: text("id").primaryKey(),
   name: text("name").notNull(),
   type: text("type", { enum: ["cash", "bank", "e-wallet"] })
     .notNull()
@@ -26,8 +25,7 @@ export const Wallets = sqliteTable("wallets", {
 // 2. TABLE: CATEGORIES
 // ==========================================
 export const Categories = sqliteTable("categories", {
-  id: text("id")
-    .primaryKey(),
+  id: text("id").primaryKey(),
 
   name: text("name").notNull(),
   type: text("type", { enum: ["income", "expense"] }).notNull(),
@@ -45,17 +43,14 @@ export const Categories = sqliteTable("categories", {
 // 3. TABLE: TRANSACTIONS
 // ==========================================
 export const Transactions = sqliteTable("transactions", {
-  id: text("id")
-    .primaryKey(),
+  id: text("id").primaryKey(),
   walletId: text("wallet_id")
     .notNull()
     .references(() => Wallets.id, { onDelete: "cascade" }),
-  categoryId: text("category_id")
-    .references(() => Categories.id, { onDelete: "restrict" }),
+  categoryId: text("category_id").references(() => Categories.id, { onDelete: "restrict" }),
   amount: integer("amount").notNull(),
   type: text("type", { enum: ["income", "expense", "transfer"] }).notNull(),
-  targetWalletId: text("target_wallet_id")
-    .references(() => Wallets.id, { onDelete: "cascade" }),
+  targetWalletId: text("target_wallet_id").references(() => Wallets.id, { onDelete: "cascade" }),
   notes: text("notes"),
   transactionDate: integer("transaction_date", { mode: "timestamp" })
     .notNull()
@@ -74,8 +69,7 @@ export const Transactions = sqliteTable("transactions", {
 // 4. TABLE: BUDGETS
 // ==========================================
 export const Budgets = sqliteTable("budgets", {
-  id: text("id")
-    .primaryKey(),
+  id: text("id").primaryKey(),
   categoryId: text("category_id")
     .notNull()
     .references(() => Categories.id, { onDelete: "cascade" }),

@@ -17,7 +17,9 @@ export function BudgetsView() {
   useEffect(() => {
     fetchBudgets();
   }, [fetchBudgets]);
-  const currentMonth = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date());
+  const currentMonth = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(
+    new Date(),
+  );
 
   return (
     <View className="flex-1 bg-background text-foreground">
@@ -33,10 +35,7 @@ export function BudgetsView() {
       <ScrollView className="p-4">
         <View className="">
           {budgets.length === 0 && (
-            <Text
-              variant="p"
-              className="text-center text-muted-foreground text-wrap"
-            >
+            <Text variant="p" className="text-center text-muted-foreground text-wrap">
               No budgets found. Create a new budget to get started.
             </Text>
           )}

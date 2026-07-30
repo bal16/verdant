@@ -211,14 +211,11 @@ export const defaultTransactions: TransactionSeed[] = [
     syncedAt: null,
     walletId: defaultWallets[0].id,
     targetWalletId: null,
-  }
+  },
 ];
 
 export const seedTransactions = async (db: ExpoSQLiteDatabase) => {
-  const transactionCheck = db
-    .select({ value: count() })
-    .from(Transactions)
-    .all();
+  const transactionCheck = db.select({ value: count() }).from(Transactions).all();
   const hasTransactions = transactionCheck[0]?.value > 0;
 
   if (!hasTransactions) {

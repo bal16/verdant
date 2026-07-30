@@ -24,16 +24,8 @@ function PickerShell({
   children: React.ReactNode;
 }) {
   return (
-    <Modal
-      visible={open}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <Pressable
-        className="items-center justify-center flex-1 bg-black/50"
-        onPress={onClose}
-      >
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable className="items-center justify-center flex-1 bg-black/50" onPress={onClose}>
         <Pressable
           onPress={() => {}}
           className="p-2 mx-6 shadow-xl rounded-xl bg-card"
@@ -45,9 +37,7 @@ function PickerShell({
             className="items-center py-2 mt-1 mb-2"
             accessibilityRole="button"
           >
-            <Text className="text-sm font-medium text-muted-foreground">
-              Cancel
-            </Text>
+            <Text className="text-sm font-medium text-muted-foreground">Cancel</Text>
           </Pressable>
         </Pressable>
       </Pressable>
@@ -77,10 +67,7 @@ function TriggerButton({
       accessibilityRole="button"
     >
       <Text
-        className={cn(
-          "flex-1 text-base",
-          hasValue ? "text-foreground" : "text-muted-foreground",
-        )}
+        className={cn("flex-1 text-base", hasValue ? "text-foreground" : "text-muted-foreground")}
       >
         {label}
       </Text>
@@ -183,9 +170,7 @@ export function MonthPicker({
   const [open, setOpen] = useState(false);
   const display = value
     ? (
-        formatDate ??
-        ((d: Date) =>
-          d.toLocaleString("default", { month: "long", year: "numeric" }))
+        formatDate ?? ((d: Date) => d.toLocaleString("default", { month: "long", year: "numeric" }))
       )(value)
     : placeholder;
 

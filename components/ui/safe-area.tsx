@@ -21,10 +21,5 @@ export interface SafeAreaProps
 }
 
 export function SafeArea({ variant, className, ...props }: SafeAreaProps) {
-  return (
-    <SafeAreaView
-      className={cn(safeAreaVariants({ variant }), className)}
-      {...props}
-    />
-  );
+  return <SafeAreaView className={cn(safeAreaVariants({ variant }), className)} {...props} />;
 }

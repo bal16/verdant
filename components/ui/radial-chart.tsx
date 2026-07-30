@@ -49,7 +49,10 @@ export function RadialChart({
 }: RadialChartProps) {
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
-  if (width === 0) return <View className={cn("w-full", className)} onLayout={onLayout} style={{ height }} {...props} />;
+  if (width === 0)
+    return (
+      <View className={cn("w-full", className)} onLayout={onLayout} style={{ height }} {...props} />
+    );
 
   const size = Math.min(width, height);
   const cx = width / 2;
@@ -58,7 +61,13 @@ export function RadialChart({
   const range = endAngle - startAngle;
 
   return (
-    <View className={cn("w-full", className)} onLayout={onLayout} style={{ height }} accessibilityRole="image" {...props}>
+    <View
+      className={cn("w-full", className)}
+      onLayout={onLayout}
+      style={{ height }}
+      accessibilityRole="image"
+      {...props}
+    >
       <Svg width={width} height={height}>
         <G>
           {data.map((seg, i) => {
@@ -72,13 +81,34 @@ export function RadialChart({
             const bgEnd = range >= 360 ? startAngle + 359.99 : startAngle + range;
             return (
               <G key={i}>
-                <Path d={arcPath(cx, cy, r, startAngle, bgEnd)} fill="none" stroke="#e5e7eb" strokeWidth={strokeWidth} strokeLinecap="round" />
-                {sweep > 0 && <Path d={arcPath(cx, cy, r, startAngle, safeEnd)} fill="none" stroke={seg.color} strokeWidth={strokeWidth} strokeLinecap="round" />}
+                <Path
+                  d={arcPath(cx, cy, r, startAngle, bgEnd)}
+                  fill="none"
+                  stroke="#e5e7eb"
+                  strokeWidth={strokeWidth}
+                  strokeLinecap="round"
+                />
+                {sweep > 0 && (
+                  <Path
+                    d={arcPath(cx, cy, r, startAngle, safeEnd)}
+                    fill="none"
+                    stroke={seg.color}
+                    strokeWidth={strokeWidth}
+                    strokeLinecap="round"
+                  />
+                )}
               </G>
             );
           })}
           {centerText && (
-            <SvgText x={cx} y={cy + (centerSubText ? -4 : 5)} fontSize={20} fontWeight="700" fill="#1f2937" textAnchor="middle">
+            <SvgText
+              x={cx}
+              y={cy + (centerSubText ? -4 : 5)}
+              fontSize={20}
+              fontWeight="700"
+              fill="#1f2937"
+              textAnchor="middle"
+            >
               {centerText}
             </SvgText>
           )}
@@ -87,12 +117,24 @@ export function RadialChart({
               {centerSubText}
             </SvgText>
           )}
-          {showLabels && data.map((seg, i) => {
-            const r = maxR - i * (strokeWidth + 6);
-            if (r <= 0) return null;
-            const labelPos = polarToCartesian(cx, cy, r, startAngle - 10);
-            return <SvgText key={i} x={labelPos.x} y={labelPos.y} fontSize={9} fill="#6b7280" textAnchor="end">{seg.label ?? `${seg.value}`}</SvgText>;
-          })}
+          {showLabels &&
+            data.map((seg, i) => {
+              const r = maxR - i * (strokeWidth + 6);
+              if (r <= 0) return null;
+              const labelPos = polarToCartesian(cx, cy, r, startAngle - 10);
+              return (
+                <SvgText
+                  key={i}
+                  x={labelPos.x}
+                  y={labelPos.y}
+                  fontSize={9}
+                  fill="#6b7280"
+                  textAnchor="end"
+                >
+                  {seg.label ?? `${seg.value}`}
+                </SvgText>
+              );
+            })}
         </G>
       </Svg>
     </View>

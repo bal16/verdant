@@ -28,7 +28,7 @@ export const getTransactions = (
   limit = 20,
   cursor?: { transactionDate: Date; id: string },
   month?: Date,
-  filters?: { walletId?: string; categoryId?: string; type?: "income" | "expense" | "transfer" }
+  filters?: { walletId?: string; categoryId?: string; type?: "income" | "expense" | "transfer" },
 ): { data: ITransaction[]; nextCursor: { transactionDate: Date; id: string } | null } => {
   try {
     const conditions = [];
@@ -39,8 +39,8 @@ export const getTransactions = (
       conditions.push(
         and(
           gte(Transactions.transactionDate, startOfMonth),
-          lte(Transactions.transactionDate, endOfMonth)
-        )
+          lte(Transactions.transactionDate, endOfMonth),
+        ),
       );
     }
 
@@ -48,15 +48,15 @@ export const getTransactions = (
       conditions.push(
         or(
           eq(Transactions.walletId, filters.walletId),
-          eq(Transactions.targetWalletId, filters.walletId)
-        )
+          eq(Transactions.targetWalletId, filters.walletId),
+        ),
       );
     }
-    
+
     if (filters?.categoryId) {
       conditions.push(eq(Transactions.categoryId, filters.categoryId));
     }
-    
+
     if (filters?.type) {
       conditions.push(eq(Transactions.type, filters.type));
     }
@@ -67,9 +67,9 @@ export const getTransactions = (
           lt(Transactions.transactionDate, cursor.transactionDate),
           and(
             eq(Transactions.transactionDate, cursor.transactionDate),
-            lt(Transactions.id, cursor.id)
-          )
-        )
+            lt(Transactions.id, cursor.id),
+          ),
+        ),
       );
     }
 
@@ -155,7 +155,7 @@ export const getTransactions = (
           }
         : null,
     }));
-    
+
     let nextCursor = null;
     if (hasMore) {
       const lastItem = formattedData[formattedData.length - 1];
@@ -175,20 +175,17 @@ export const getTransactionsByMonth = (month: Date, walletId?: string): ITransac
 
     const startOfMonth = new Date(month.getFullYear(), month.getMonth(), 1);
     const endOfMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0, 23, 59, 59, 999);
-    
+
     conditions.push(
       and(
         gte(Transactions.transactionDate, startOfMonth),
-        lte(Transactions.transactionDate, endOfMonth)
-      )
+        lte(Transactions.transactionDate, endOfMonth),
+      ),
     );
 
     if (walletId) {
       conditions.push(
-        or(
-          eq(Transactions.walletId, walletId),
-          eq(Transactions.targetWalletId, walletId)
-        )
+        or(eq(Transactions.walletId, walletId), eq(Transactions.targetWalletId, walletId)),
       );
     }
 
@@ -326,37 +323,59 @@ export const updateTransaction = (
     const oldTx = getTransactionById(id);
 
     db.transaction((tx) => {
-      tx.update(Transactions).set({ ...data, updatedAt: new Date() }).where(eq(Transactions.id, id)).run();
+      tx.update(Transactions)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(Transactions.id, id))
+        .run();
 
       const amountChanged = data.amount !== undefined && data.amount !== oldTx.amount;
       const typeChanged = data.type !== undefined && data.type !== oldTx.type;
       const walletChanged = data.walletId !== undefined && data.walletId !== oldTx.walletId;
-      const targetWalletChanged = data.targetWalletId !== undefined && data.targetWalletId !== oldTx.targetWalletId;
+      const targetWalletChanged =
+        data.targetWalletId !== undefined && data.targetWalletId !== oldTx.targetWalletId;
 
       if (amountChanged || typeChanged || walletChanged || targetWalletChanged) {
         // Revert old transaction
         if (oldTx.type === "transfer" && oldTx.targetWalletId) {
-          tx.update(Wallets).set({ balance: sql`${Wallets.balance} + ${oldTx.amount}` }).where(eq(Wallets.id, oldTx.walletId)).run();
-          tx.update(Wallets).set({ balance: sql`${Wallets.balance} - ${oldTx.amount}` }).where(eq(Wallets.id, oldTx.targetWalletId)).run();
+          tx.update(Wallets)
+            .set({ balance: sql`${Wallets.balance} + ${oldTx.amount}` })
+            .where(eq(Wallets.id, oldTx.walletId))
+            .run();
+          tx.update(Wallets)
+            .set({ balance: sql`${Wallets.balance} - ${oldTx.amount}` })
+            .where(eq(Wallets.id, oldTx.targetWalletId))
+            .run();
         } else {
           const oldAddition = oldTx.type === "income" ? oldTx.amount : -oldTx.amount;
-          tx.update(Wallets).set({ balance: sql`${Wallets.balance} - ${oldAddition}` }).where(eq(Wallets.id, oldTx.walletId)).run();
+          tx.update(Wallets)
+            .set({ balance: sql`${Wallets.balance} - ${oldAddition}` })
+            .where(eq(Wallets.id, oldTx.walletId))
+            .run();
         }
 
         // Apply new transaction
         const newType = data.type ?? oldTx.type;
         const newAmount = data.amount ?? oldTx.amount;
         const newWalletId = data.walletId ?? oldTx.walletId;
-        
+
         if (newType === "transfer") {
           const newTargetWalletId = data.targetWalletId ?? oldTx.targetWalletId;
           if (newTargetWalletId) {
-            tx.update(Wallets).set({ balance: sql`${Wallets.balance} - ${newAmount}` }).where(eq(Wallets.id, newWalletId)).run();
-            tx.update(Wallets).set({ balance: sql`${Wallets.balance} + ${newAmount}` }).where(eq(Wallets.id, newTargetWalletId)).run();
+            tx.update(Wallets)
+              .set({ balance: sql`${Wallets.balance} - ${newAmount}` })
+              .where(eq(Wallets.id, newWalletId))
+              .run();
+            tx.update(Wallets)
+              .set({ balance: sql`${Wallets.balance} + ${newAmount}` })
+              .where(eq(Wallets.id, newTargetWalletId))
+              .run();
           }
         } else {
           const newAddition = newType === "income" ? newAmount : -newAmount;
-          tx.update(Wallets).set({ balance: sql`${Wallets.balance} + ${newAddition}` }).where(eq(Wallets.id, newWalletId)).run();
+          tx.update(Wallets)
+            .set({ balance: sql`${Wallets.balance} + ${newAddition}` })
+            .where(eq(Wallets.id, newWalletId))
+            .run();
         }
       }
     });
@@ -405,13 +424,17 @@ export const deleteAllTransactions = () => {
       const allTxIds = tx.select({ id: Transactions.id }).from(Transactions).all();
       // Delete all records in transactions table
       tx.delete(Transactions).run();
-      
+
       if (allTxIds.length > 0) {
-        tx.insert(Tombstones).values(allTxIds.map(t => ({ id: t.id, tableName: "transactions" }))).run();
+        tx.insert(Tombstones)
+          .values(allTxIds.map((t) => ({ id: t.id, tableName: "transactions" })))
+          .run();
       }
-      
+
       // Reset all wallets' balance to initialBalance
-      tx.update(Wallets).set({ balance: sql`${Wallets.initialBalance}` }).run();
+      tx.update(Wallets)
+        .set({ balance: sql`${Wallets.initialBalance}` })
+        .run();
     });
   } catch (error) {
     console.error("Error deleting all transactions:", error);

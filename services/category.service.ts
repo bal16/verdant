@@ -19,12 +19,12 @@ export type ICategory = {
 export const getCategories = (startDate?: Date, endDate?: Date): ICategory[] => {
   try {
     let joinCondition = eq(Categories.id, Transactions.categoryId);
-    
+
     if (startDate && endDate) {
       joinCondition = and(
         joinCondition,
         gte(Transactions.transactionDate, startDate),
-        lte(Transactions.transactionDate, endDate)
+        lte(Transactions.transactionDate, endDate),
       ) as any;
     }
 

@@ -18,7 +18,7 @@ const DarkModeToggle = () => {
   const { t } = useTranslation();
 
   return (
-    <Pressable 
+    <Pressable
       className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-white/5"
       onPress={() => {
         Haptics.selectionAsync();
@@ -31,10 +31,10 @@ const DarkModeToggle = () => {
         </View>
         <View>
           <Text variant="p" className="font-medium">
-            {t('theme')}
+            {t("theme")}
           </Text>
           <Text variant="small" className="text-muted-foreground mt-0.5">
-            {t('appearance')}
+            {t("appearance")}
           </Text>
         </View>
       </View>
@@ -51,17 +51,18 @@ const DarkModeToggle = () => {
 };
 
 export const PreferencesSection = () => {
-  const { language, setLanguage, displayCurrency, setDisplayCurrency, setExchangeRate } = useSettingsStore();
+  const { language, setLanguage, displayCurrency, setDisplayCurrency, setExchangeRate } =
+    useSettingsStore();
   const { t } = useTranslation();
   const [loadingCurrency, setLoadingCurrency] = useState(false);
-  
+
   const languageSheetRef = useRef<BottomSheetModal>(null);
   const currencySheetRef = useRef<BottomSheetModal>(null);
   const mutedColor = useThemeColor("--muted-foreground");
   const primaryColor = useThemeColor("--primary");
 
   const handleCurrencyChange = async (val: string) => {
-    const curr = val as 'IDR' | 'USD' | 'EUR';
+    const curr = val as "IDR" | "USD" | "EUR";
     currencySheetRef.current?.dismiss();
     setLoadingCurrency(true);
     const rate = await fetchExchangeRate(curr);
@@ -70,7 +71,7 @@ export const PreferencesSection = () => {
     setLoadingCurrency(false);
   };
 
-  const handleLanguageChange = (val: 'en' | 'id') => {
+  const handleLanguageChange = (val: "en" | "id") => {
     setLanguage(val);
     languageSheetRef.current?.dismiss();
   };
@@ -80,8 +81,8 @@ export const PreferencesSection = () => {
       <View className="mx-4 mb-6 overflow-hidden border rounded-2xl border-white/5 bg-card">
         <DarkModeToggle />
         <Separator />
-        
-        <Pressable 
+
+        <Pressable
           className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-white/5"
           onPress={() => {
             Haptics.selectionAsync();
@@ -93,12 +94,12 @@ export const PreferencesSection = () => {
               <Ionicons name="globe-outline" size={20} color="white" />
             </View>
             <Text variant="p" className="font-medium">
-              {t('language')}
+              {t("language")}
             </Text>
           </View>
           <View className="flex-row items-center space-x-2">
             <Text className="text-muted-foreground">
-              {language === 'id' ? 'Indonesia' : 'English'}
+              {language === "id" ? "Indonesia" : "English"}
             </Text>
             <Ionicons name="chevron-forward" size={16} color={mutedColor} />
           </View>
@@ -106,7 +107,7 @@ export const PreferencesSection = () => {
 
         <Separator />
 
-        <Pressable 
+        <Pressable
           className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-white/5"
           onPress={() => {
             Haptics.selectionAsync();
@@ -118,14 +119,17 @@ export const PreferencesSection = () => {
               <Ionicons name="cash-outline" size={20} color="white" />
             </View>
             <Text variant="p" className="font-medium">
-              {t('currency')}
-              {loadingCurrency && <Text variant="small" className="text-muted-foreground ml-2"> (Updating...)</Text>}
+              {t("currency")}
+              {loadingCurrency && (
+                <Text variant="small" className="text-muted-foreground ml-2">
+                  {" "}
+                  (Updating...)
+                </Text>
+              )}
             </Text>
           </View>
           <View className="flex-row items-center space-x-2">
-            <Text className="text-muted-foreground">
-              {displayCurrency}
-            </Text>
+            <Text className="text-muted-foreground">{displayCurrency}</Text>
             <Ionicons name="chevron-forward" size={16} color={mutedColor} />
           </View>
         </Pressable>
@@ -133,35 +137,41 @@ export const PreferencesSection = () => {
 
       <BottomSheet ref={languageSheetRef} snapPoints={["30%"]}>
         <View className="pb-4">
-          <Text variant="h3" className="mb-4 text-center">{t('language')}</Text>
-          <Pressable 
-            className="flex-row justify-between items-center py-4 border-b border-border active:bg-muted px-2" 
-            onPress={() => handleLanguageChange('en')}
+          <Text variant="h3" className="mb-4 text-center">
+            {t("language")}
+          </Text>
+          <Pressable
+            className="flex-row justify-between items-center py-4 border-b border-border active:bg-muted px-2"
+            onPress={() => handleLanguageChange("en")}
           >
             <Text className="text-lg">English</Text>
-            {language === 'en' && <Ionicons name="checkmark" size={20} color={primaryColor} />}
+            {language === "en" && <Ionicons name="checkmark" size={20} color={primaryColor} />}
           </Pressable>
-          <Pressable 
-            className="flex-row justify-between items-center py-4 active:bg-muted px-2" 
-            onPress={() => handleLanguageChange('id')}
+          <Pressable
+            className="flex-row justify-between items-center py-4 active:bg-muted px-2"
+            onPress={() => handleLanguageChange("id")}
           >
             <Text className="text-lg">Indonesia</Text>
-            {language === 'id' && <Ionicons name="checkmark" size={20} color={primaryColor} />}
+            {language === "id" && <Ionicons name="checkmark" size={20} color={primaryColor} />}
           </Pressable>
         </View>
       </BottomSheet>
 
       <BottomSheet ref={currencySheetRef} snapPoints={["35%"]}>
         <View className="pb-4">
-          <Text variant="h3" className="mb-4 text-center">{t('currency')}</Text>
-          {['IDR', 'USD', 'EUR'].map((curr, idx) => (
-            <Pressable 
+          <Text variant="h3" className="mb-4 text-center">
+            {t("currency")}
+          </Text>
+          {["IDR", "USD", "EUR"].map((curr, idx) => (
+            <Pressable
               key={curr}
-              className={`flex-row justify-between items-center py-4 active:bg-muted px-2 ${idx < 2 ? 'border-b border-border' : ''}`}
+              className={`flex-row justify-between items-center py-4 active:bg-muted px-2 ${idx < 2 ? "border-b border-border" : ""}`}
               onPress={() => handleCurrencyChange(curr)}
             >
               <Text className="text-lg">{curr}</Text>
-              {displayCurrency === curr && <Ionicons name="checkmark" size={20} color={primaryColor} />}
+              {displayCurrency === curr && (
+                <Ionicons name="checkmark" size={20} color={primaryColor} />
+              )}
             </Pressable>
           ))}
         </View>

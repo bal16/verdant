@@ -17,11 +17,7 @@ import { createBudgetSchema, type CreateBudgetInput } from "@/db/validation";
 import { useThemeColor } from "@/lib/colors";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import { useCategoryStore } from "@/store/useCategoryStore";
-import {
-  BottomSheetModal,
-  BottomSheetScrollView,
-  useBottomSheetModal,
-} from "@gorhom/bottom-sheet";
+import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { forwardRef, useEffect, useMemo, useState } from "react";
@@ -58,15 +54,7 @@ const calculateDatesForPeriod = (period: "daily" | "weekly" | "monthly") => {
 
   // Monthly
   start.setDate(1);
-  const end = new Date(
-    start.getFullYear(),
-    start.getMonth() + 1,
-    0,
-    23,
-    59,
-    59,
-    999,
-  );
+  const end = new Date(start.getFullYear(), start.getMonth() + 1, 0, 23, 59, 59, 999);
   return { startDate: start, endDate: end };
 };
 
@@ -170,7 +158,7 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
     <>
       <BottomSheet
         ref={ref}
-        snapPoints={['85%']}
+        snapPoints={["85%"]}
         keyboardBehavior="extend"
         onDismiss={() => {
           setEditingBudget(null);
@@ -188,32 +176,20 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
                 className="p-2 rounded-full active:bg-muted"
               >
                 <Text className="text-destructive">
-                  <Ionicons
-                    name="trash-outline"
-                    size={24}
-                    color="currentColor"
-                  />
+                  <Ionicons name="trash-outline" size={24} color="currentColor" />
                 </Text>
               </Pressable>
             )}
-            <Pressable
-              onPress={() => dismiss()}
-              className="p-2 rounded-full active:bg-muted"
-            >
+            <Pressable onPress={() => dismiss()} className="p-2 rounded-full active:bg-muted">
               <Ionicons name="close" size={24} color={foregroundColor} />
             </Pressable>
           </View>
         </View>
 
-        <BottomSheetScrollView
-          className="flex-1 px-4 py-4"
-          keyboardShouldPersistTaps="handled"
-        >
+        <BottomSheetScrollView className="flex-1 px-4 py-4" keyboardShouldPersistTaps="handled">
           {deleteError ? (
             <View className="p-3 mb-4 border rounded-lg bg-destructive/10 border-destructive/20">
-              <Text className="text-sm font-medium text-destructive">
-                {deleteError}
-              </Text>
+              <Text className="text-sm font-medium text-destructive">{deleteError}</Text>
             </View>
           ) : null}
 
@@ -241,9 +217,7 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
                   )}
                 />
                 {errors.categoryId && (
-                  <Text className="text-xs text-destructive">
-                    {errors.categoryId.message}
-                  </Text>
+                  <Text className="text-xs text-destructive">{errors.categoryId.message}</Text>
                 )}
                 {editingBudget && (
                   <Text className="mt-1 text-xs text-muted-foreground">
@@ -259,25 +233,21 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
                   control={control}
                   name="amount"
                   render={({ field: { onChange, value } }) => (
-                  <Input
+                    <Input
                       placeholder="0"
                       keyboardType="numeric"
                       onChangeText={(val) => {
                         const num = parseInt(val.replace(/\D/g, ""), 10);
                         onChange(isNaN(num) ? 0 : num);
                       }}
-                      value={value === 0 ? "" : value.toLocaleString('id-ID')}
+                      value={value === 0 ? "" : value.toLocaleString("id-ID")}
                       className="w-full h-12 px-4 bg-card border-border"
-                      leadingIcon={
-                        <Text className="mr-2 text-muted-foreground">Rp</Text>
-                      }
+                      leadingIcon={<Text className="mr-2 text-muted-foreground">Rp</Text>}
                     />
                   )}
                 />
                 {errors.amount && (
-                  <Text className="text-xs text-destructive">
-                    {errors.amount.message}
-                  </Text>
+                  <Text className="text-xs text-destructive">{errors.amount.message}</Text>
                 )}
               </View>
 
@@ -297,9 +267,7 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
                   )}
                 />
                 {errors.period && (
-                  <Text className="text-xs text-destructive">
-                    {errors.period.message}
-                  </Text>
+                  <Text className="text-xs text-destructive">{errors.period.message}</Text>
                 )}
               </View>
             </View>
@@ -329,16 +297,9 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onPress={() => setDeleteAlertOpen(false)}>
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onPress={handleDelete}
-              className="bg-destructive"
-            >
-              <Text className="font-medium text-destructive-foreground">
-                Delete
-              </Text>
+            <AlertDialogCancel onPress={() => setDeleteAlertOpen(false)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onPress={handleDelete} className="bg-destructive">
+              <Text className="font-medium text-destructive-foreground">Delete</Text>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

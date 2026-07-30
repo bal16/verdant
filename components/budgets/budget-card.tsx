@@ -1,6 +1,4 @@
-import Ionicons, {
-  type IoniconsIconName,
-} from "@react-native-vector-icons/ionicons";
+import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { View } from "react-native";
 import { Progress } from "../ui/progress";
 import { Text } from "../ui/text";
@@ -35,15 +33,11 @@ export const BudgetCard = ({ budget, onPress }: BudgetCardProps) => {
           </View>
 
           <View className="flex-1 pr-2">
-            <Text
-              variant="p"
-              className="font-medium text-foreground"
-              numberOfLines={1}
-            >
+            <Text variant="p" className="font-medium text-foreground" numberOfLines={1}>
               {budget.name}
             </Text>
-            <Text 
-              variant="small" 
+            <Text
+              variant="small"
               className="font-semibold text-muted-foreground mt-0.5"
               style={{ fontVariant: ["tabular-nums"] }}
             >
@@ -52,11 +46,7 @@ export const BudgetCard = ({ budget, onPress }: BudgetCardProps) => {
           </View>
         </View>
         <View className="items-end justify-center">
-          <Text 
-            variant="p" 
-            className="text-lg font-bold"
-            style={{ fontVariant: ["tabular-nums"] }}
-          >
+          <Text variant="p" className="text-lg font-bold" style={{ fontVariant: ["tabular-nums"] }}>
             {spentPercentage.toFixed(0)}%
           </Text>
           <Text variant="small" className="text-muted-foreground">
@@ -64,7 +54,7 @@ export const BudgetCard = ({ budget, onPress }: BudgetCardProps) => {
           </Text>
         </View>
       </View>
-      
+
       <View className="mt-4">
         <Progress
           value={Math.min(spentPercentage, 100)}
@@ -78,14 +68,14 @@ export const BudgetCard = ({ budget, onPress }: BudgetCardProps) => {
         />
         <View className="flex-row justify-end mt-2">
           {isOverbudget ? (
-            <Text 
+            <Text
               className="text-xs font-medium text-expense"
               style={{ fontVariant: ["tabular-nums"] }}
             >
               Overbudget: {formatCurrency(Math.abs(remaining))}
             </Text>
           ) : (
-            <Text 
+            <Text
               className="text-xs font-medium text-muted-foreground"
               style={{ fontVariant: ["tabular-nums"] }}
             >

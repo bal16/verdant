@@ -13,7 +13,13 @@ const TabsCtx = createContext<{
   variant: TabsVariant;
   size: TabsSize;
   orientation: TabsOrientation;
-}>({ value: "", onValueChange: () => {}, variant: "filled", size: "md", orientation: "horizontal" });
+}>({
+  value: "",
+  onValueChange: () => {},
+  variant: "filled",
+  size: "md",
+  orientation: "horizontal",
+});
 
 export interface TabsProps extends React.ComponentPropsWithoutRef<typeof View> {
   className?: string;
@@ -25,8 +31,13 @@ export interface TabsProps extends React.ComponentPropsWithoutRef<typeof View> {
 }
 
 export function Tabs({
-  defaultValue, variant = "filled", size = "md", orientation = "horizontal",
-  className, children, ...props
+  defaultValue,
+  variant = "filled",
+  size = "md",
+  orientation = "horizontal",
+  className,
+  children,
+  ...props
 }: TabsProps) {
   const [value, setValue] = useState(defaultValue);
   return (
@@ -41,7 +52,10 @@ export function Tabs({
 const listVariants = cva("", {
   variants: {
     variant: { filled: "rounded-lg bg-muted p-1", line: "border-b border-border" },
-    orientation: { horizontal: "flex-row", vertical: "flex-col border-b-0 border-e border-border rounded-none" },
+    orientation: {
+      horizontal: "flex-row",
+      vertical: "flex-col border-b-0 border-e border-border rounded-none",
+    },
   },
   defaultVariants: { variant: "filled", orientation: "horizontal" },
 });
@@ -52,7 +66,13 @@ export interface TabsListProps extends React.ComponentPropsWithoutRef<typeof Vie
 
 export function TabsList({ className, ...props }: TabsListProps) {
   const { variant, orientation } = useContext(TabsCtx);
-  return <View className={cn(listVariants({ variant, orientation }), className)} accessibilityRole="tablist" {...props} />;
+  return (
+    <View
+      className={cn(listVariants({ variant, orientation }), className)}
+      accessibilityRole="tablist"
+      {...props}
+    />
+  );
 }
 
 const triggerSize = cva("will-change-variable items-center justify-center", {
@@ -79,7 +99,13 @@ export interface TabsTriggerProps extends React.ComponentPropsWithoutRef<typeof 
 }
 
 export function TabsTrigger({
-  value, disabled = false, icon, className, textClassName, children, ...props
+  value,
+  disabled = false,
+  icon,
+  className,
+  textClassName,
+  children,
+  ...props
 }: TabsTriggerProps) {
   const { value: selected, onValueChange, variant, size, orientation } = useContext(TabsCtx);
   const isActive = selected === value;
@@ -91,12 +117,22 @@ export function TabsTrigger({
         orientation === "horizontal" ? "flex-1" : "self-stretch",
         variant === "filled" && "rounded-md",
         variant === "filled" && isActive && "bg-background",
-        variant === "line" && isActive && (orientation === "horizontal" ? "border-b-2 border-primary" : "border-e-2 border-primary"),
-        className
+        variant === "line" &&
+          isActive &&
+          (orientation === "horizontal"
+            ? "border-b-2 border-primary"
+            : "border-e-2 border-primary"),
+        className,
       )}
       style={[
-        variant === "filled" && isActive && { shadowOpacity: 0.1, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
-        disabled && { opacity: 0.4 }
+        variant === "filled" &&
+          isActive && {
+            shadowOpacity: 0.1,
+            shadowRadius: 2,
+            shadowOffset: { width: 0, height: 1 },
+            elevation: 2,
+          },
+        disabled && { opacity: 0.4 },
       ]}
       onPress={() => !disabled && onValueChange(value)}
       disabled={disabled}
@@ -108,10 +144,18 @@ export function TabsTrigger({
       <View className="flex-row items-center gap-1.5">
         {icon}
         {typeof children === "string" ? (
-          <Text className={cn(triggerTextSize({ size }), isActive ? "text-foreground" : "text-muted-foreground", textClassName)}>
+          <Text
+            className={cn(
+              triggerTextSize({ size }),
+              isActive ? "text-foreground" : "text-muted-foreground",
+              textClassName,
+            )}
+          >
             {children}
           </Text>
-        ) : children}
+        ) : (
+          children
+        )}
       </View>
     </Pressable>
   );
@@ -125,5 +169,11 @@ export interface TabsContentProps extends React.ComponentPropsWithoutRef<typeof 
 export function TabsContent({ value, className, ...props }: TabsContentProps) {
   const { value: selected, orientation } = useContext(TabsCtx);
   if (selected !== value) return null;
-  return <View className={cn(orientation === "horizontal" ? "mt-2" : "ms-4 flex-1", className)} role="tabpanel" {...props} />;
+  return (
+    <View
+      className={cn(orientation === "horizontal" ? "mt-2" : "ms-4 flex-1", className)}
+      role="tabpanel"
+      {...props}
+    />
+  );
 }

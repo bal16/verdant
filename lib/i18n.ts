@@ -1,12 +1,12 @@
-import i18n from 'i18next';
-import { initReactI18next } from 'react-i18next';
-import { useSettingsStore } from '@/store/useSettingsStore';
+import i18n from "i18next";
+import { initReactI18next } from "react-i18next";
+import { useSettingsStore } from "@/store/useSettingsStore";
 
 const resources = {
-  en: { 
-    translation: { 
-      settings: "Settings", 
-      language: "Language", 
+  en: {
+    translation: {
+      settings: "Settings",
+      language: "Language",
       currency: "Currency",
       manage_wallets: "Manage Wallets",
       app_lock: "App Lock",
@@ -31,13 +31,13 @@ const resources = {
       no_transactions_yet: "No transactions yet.",
       add_your_first_transaction: "Add your first transaction using the + button.",
       income: "Income",
-      expense: "Expense"
-    } 
+      expense: "Expense",
+    },
   },
-  id: { 
-    translation: { 
-      settings: "Pengaturan", 
-      language: "Bahasa", 
+  id: {
+    translation: {
+      settings: "Pengaturan",
+      language: "Bahasa",
       currency: "Mata Uang",
       manage_wallets: "Kelola Dompet",
       app_lock: "Kunci Aplikasi",
@@ -62,9 +62,9 @@ const resources = {
       no_transactions_yet: "Belum ada transaksi.",
       add_your_first_transaction: "Tambahkan transaksi pertama Anda dengan tombol +.",
       income: "Pemasukan",
-      expense: "Pengeluaran"
-    } 
-  }
+      expense: "Pengeluaran",
+    },
+  },
 };
 
 const initialLanguage = useSettingsStore.getState().language;
@@ -72,7 +72,7 @@ const initialLanguage = useSettingsStore.getState().language;
 i18n.use(initReactI18next).init({
   resources,
   lng: initialLanguage,
-  fallbackLng: 'en',
+  fallbackLng: "en",
   interpolation: { escapeValue: false },
 });
 

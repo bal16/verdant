@@ -26,9 +26,7 @@ export const BalanceCard = ({
     value: transaction.amount,
   }));
   const data =
-    transactions.length > 0
-      ? [{ ...placehoderData[0] }, ...transactionData]
-      : placehoderData;
+    transactions.length > 0 ? [{ ...placehoderData[0] }, ...transactionData] : placehoderData;
   // console.log({ transactionData, data });
   // } else {
   //   const data = [

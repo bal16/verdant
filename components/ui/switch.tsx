@@ -9,7 +9,14 @@ export interface SwitchProps extends React.ComponentPropsWithoutRef<typeof RNSwi
   thumbColor?: string;
 }
 
-export function Switch({ className, trackColorOff, trackColorOn, thumbColor, value, ...props }: SwitchProps) {
+export function Switch({
+  className,
+  trackColorOff,
+  trackColorOn,
+  thumbColor,
+  value,
+  ...props
+}: SwitchProps) {
   const dark = useColorScheme() === "dark";
   const off = trackColorOff ?? (dark ? "#27272a" : "#e4e4e7");
   const on = trackColorOn ?? (dark ? "#fafafa" : "#18181b");

@@ -44,7 +44,11 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
   const categoryOptions = [
     { label: "All Categories", value: "" },
     ...categories
-      .filter((c) => !localFilters.type || localFilters.type === "transfer" ? true : c.type === localFilters.type)
+      .filter((c) =>
+        !localFilters.type || localFilters.type === "transfer"
+          ? true
+          : c.type === localFilters.type,
+      )
       .map((c) => ({ label: c.name, value: c.id })),
   ];
 
@@ -76,7 +80,13 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
             <Text className="text-sm font-medium">Type</Text>
             <Select
               value={localFilters.type || ""}
-              onValueChange={(val) => setLocalFilters({ ...localFilters, type: (val || undefined) as any, categoryId: undefined })}
+              onValueChange={(val) =>
+                setLocalFilters({
+                  ...localFilters,
+                  type: (val || undefined) as any,
+                  categoryId: undefined,
+                })
+              }
               options={TRANSACTION_TYPES}
               className="w-full h-12 bg-card border-border"
             />
@@ -86,7 +96,9 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
             <Text className="text-sm font-medium">Wallet</Text>
             <Select
               value={localFilters.walletId || ""}
-              onValueChange={(val) => setLocalFilters({ ...localFilters, walletId: val || undefined })}
+              onValueChange={(val) =>
+                setLocalFilters({ ...localFilters, walletId: val || undefined })
+              }
               options={walletOptions}
               className="w-full h-12 bg-card border-border"
             />
@@ -97,7 +109,9 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
               <Text className="text-sm font-medium">Category</Text>
               <Select
                 value={localFilters.categoryId || ""}
-                onValueChange={(val) => setLocalFilters({ ...localFilters, categoryId: val || undefined })}
+                onValueChange={(val) =>
+                  setLocalFilters({ ...localFilters, categoryId: val || undefined })
+                }
                 options={categoryOptions}
                 className="w-full h-12 bg-card border-border"
               />

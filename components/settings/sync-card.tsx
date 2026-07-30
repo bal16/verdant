@@ -44,7 +44,10 @@ export const SyncCard = () => {
 
   const handleCloudSyncToggle = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    Alert.alert("Cloud Sync Required", "Please Sign in with Google to enable Cloud Sync. This feature will be fully available in v1.1.");
+    Alert.alert(
+      "Cloud Sync Required",
+      "Please Sign in with Google to enable Cloud Sync. This feature will be fully available in v1.1.",
+    );
   };
 
   return (
@@ -61,15 +64,14 @@ export const SyncCard = () => {
             Sync across devices (v1.1)
           </Text>
         </View>
-        <Switch
-          value={false}
-          onValueChange={handleCloudSyncToggle}
-          accessibilityRole="switch"
-        />
+        <Switch value={false} onValueChange={handleCloudSyncToggle} accessibilityRole="switch" />
       </View>
 
       <View className="p-4">
-        <Text variant="small" className="font-medium text-muted-foreground mb-4 uppercase tracking-widest">
+        <Text
+          variant="small"
+          className="font-medium text-muted-foreground mb-4 uppercase tracking-widest"
+        >
           Local Backup
         </Text>
         <View className="w-full space-y-2 gap-y-2">

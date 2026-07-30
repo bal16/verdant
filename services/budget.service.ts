@@ -67,8 +67,7 @@ export const getBudgets = (): IBudget[] => {
       const budgetAmount = row.amount;
       // SQLite mengembalikan hasil sum() sebagai string atau null, jadi kita cast ke number
       const totalSpent = row.totalSpent ? Number(row.totalSpent) : 0;
-      const percentage =
-        budgetAmount > 0 ? (totalSpent / budgetAmount) * 100 : 0;
+      const percentage = budgetAmount > 0 ? (totalSpent / budgetAmount) * 100 : 0;
 
       return {
         id: row.id,
@@ -120,12 +119,12 @@ export const createBudget = (data: CreateBudgetInput): IBudget => {
   }
 };
 
-export const updateBudget = (
-  id: string,
-  data: Partial<CreateBudgetInput>,
-): IBudget => {
+export const updateBudget = (id: string, data: Partial<CreateBudgetInput>): IBudget => {
   try {
-    db.update(Budgets).set({ ...data, updatedAt: new Date() }).where(eq(Budgets.id, id)).run();
+    db.update(Budgets)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(Budgets.id, id))
+      .run();
 
     const updated = db.select().from(Budgets).where(eq(Budgets.id, id)).get();
 

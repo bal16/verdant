@@ -68,8 +68,12 @@ export default function RootLayout() {
         <BottomSheetModalProvider>
           <ThemeProvider defaultTheme="system">
             <SafeArea variant="default">
-              <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20 }}>
-                <Text style={{ color: "red", fontSize: 18, marginBottom: 10 }}>Database Migration Error</Text>
+              <View
+                style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20 }}
+              >
+                <Text style={{ color: "red", fontSize: 18, marginBottom: 10 }}>
+                  Database Migration Error
+                </Text>
                 <Text>{error.message}</Text>
               </View>
             </SafeArea>
@@ -92,8 +96,8 @@ export default function RootLayout() {
           <SafeArea variant="default">
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="wallets" options={{ presentation: 'modal' }} />
-              <Stack.Screen name="add-transaction" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="wallets" options={{ presentation: "modal" }} />
+              <Stack.Screen name="add-transaction" options={{ presentation: "modal" }} />
             </Stack>
           </SafeArea>
         </ThemeProvider>

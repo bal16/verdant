@@ -8,9 +8,7 @@ import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { useCategoryStore } from "@/store/useCategoryStore";
-import Ionicons, {
-  type IoniconsIconName,
-} from "@react-native-vector-icons/ionicons";
+import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -44,8 +42,7 @@ export default function Analytics() {
 
   // const monthName = new Date(selectedYear, selectedMonth).toLocaleString('default', { month: 'long' });
 
-  const filteredCategories =
-    categories?.filter((c) => (c.totalAmount || 0) > 0) || [];
+  const filteredCategories = categories?.filter((c) => (c.totalAmount || 0) > 0) || [];
 
   const data = filteredCategories.map((category) => ({
     name: category.name,
@@ -53,10 +50,7 @@ export default function Analytics() {
     color: category.color,
   }));
 
-  const monthlyExpense = filteredCategories.reduce(
-    (acc, c) => acc + (c.totalAmount || 0),
-    0,
-  );
+  const monthlyExpense = filteredCategories.reduce((acc, c) => acc + (c.totalAmount || 0), 0);
 
   return (
     <View className="items-center flex-1 pt-4 bg-background text-foreground">
@@ -82,9 +76,7 @@ export default function Analytics() {
               variant="ghost"
               size="icon"
               onPress={handlePrevMonth}
-              icon={
-                <Ionicons name="chevron-back" size={24} color={iconColor} />
-              }
+              icon={<Ionicons name="chevron-back" size={24} color={iconColor} />}
             />
             <View className="flex-1 px-2">
               <MonthPicker
@@ -97,35 +89,26 @@ export default function Analytics() {
               variant="ghost"
               size="icon"
               onPress={handleNextMonth}
-              icon={
-                <Ionicons name="chevron-forward" size={24} color={iconColor} />
-              }
+              icon={<Ionicons name="chevron-forward" size={24} color={iconColor} />}
             />
           </View>
 
           <View className="relative items-center justify-center w-full mb-6 mt-4">
             <PieChart data={data} innerRadius={0.8} />
 
-            <View
-              className="absolute items-center justify-center"
-              pointerEvents="none"
-            >
-              <Text 
+            <View className="absolute items-center justify-center" pointerEvents="none">
+              <Text
                 className="text-xl font-bold text-center"
                 style={{ fontVariant: ["tabular-nums"] }}
               >
                 {formatCurrency(monthlyExpense)}
               </Text>
-              <Text className="text-sm text-center text-muted-foreground">
-                Spent
-              </Text>
+              <Text className="text-sm text-center text-muted-foreground">Spent</Text>
             </View>
           </View>
 
           {filteredCategories.length === 0 && (
-            <Text className="text-center text-muted-foreground">
-              No categories found
-            </Text>
+            <Text className="text-center text-muted-foreground">No categories found</Text>
           )}
           <FlatList
             className="w-full px-4"

@@ -13,7 +13,7 @@ export function Separator({ orientation = "horizontal", className, ...props }: S
       className={cn(
         "bg-border",
         orientation === "horizontal" ? "h-px w-full" : "h-full w-px",
-        className
+        className,
       )}
       {...props}
     />

@@ -25,9 +25,7 @@ import { Link } from "expo-router";
 
 export default function Settings() {
   const [deleteRecordsOpen, setDeleteRecordsOpen] = useState(false);
-  const deleteAllTransactions = useTransactionStore(
-    (state) => state.deleteAllTransactions,
-  );
+  const deleteAllTransactions = useTransactionStore((state) => state.deleteAllTransactions);
   const fetchWallets = useWalletStore((state) => state.fetchWallets);
   const { t } = useTranslation();
 
@@ -68,9 +66,7 @@ export default function Settings() {
                 <View className="p-2 mr-3 rounded-xl bg-muted/40">
                   <Ionicons name="wallet-outline" size={20} color="white" />
                 </View>
-                <Text className="text-base font-medium">
-                  {t("manage_wallets")}
-                </Text>
+                <Text className="text-base font-medium">{t("manage_wallets")}</Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
             </Pressable>
@@ -89,9 +85,7 @@ export default function Settings() {
             accessibilityRole="button"
             accessible={true}
             onPress={() => {
-              Haptics.notificationAsync(
-                Haptics.NotificationFeedbackType.Warning,
-              );
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
               setDeleteRecordsOpen(true);
             }}
           >
@@ -118,21 +112,16 @@ export default function Settings() {
           <AlertDialogHeader>
             <AlertDialogTitle>{t("delete_all_records")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete all transaction history and reset
-              wallet balances. Are you sure?
+              This will permanently delete all transaction history and reset wallet balances. Are
+              you sure?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onPress={() => setDeleteRecordsOpen(false)}>
               Cancel
             </AlertDialogCancel>
-            <AlertDialogAction
-              onPress={handleDeleteRecords}
-              className="bg-destructive"
-            >
-              <Text className="font-medium text-destructive-foreground">
-                Delete
-              </Text>
+            <AlertDialogAction onPress={handleDeleteRecords} className="bg-destructive">
+              <Text className="font-medium text-destructive-foreground">Delete</Text>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

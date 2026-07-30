@@ -21,7 +21,7 @@ const inputVariants = cva(
       variant: "default",
       size: "md",
     },
-  }
+  },
 );
 
 export interface InputProps
@@ -32,52 +32,42 @@ export interface InputProps
   trailingIcon?: React.ReactNode;
 }
 
-export const Input = React.forwardRef<
-  React.ElementRef<typeof TextInput>,
-  InputProps
->(function Input(
-  { variant, size, className, leadingIcon, trailingIcon, ...props },
-  ref
-) {
-  const hasIcons = !!(leadingIcon || trailingIcon);
-  const dark = useColorScheme() === "dark";
-  const caret = dark ? "#fafafa" : "#18181b";
+export const Input = React.forwardRef<React.ElementRef<typeof TextInput>, InputProps>(
+  function Input({ variant, size, className, leadingIcon, trailingIcon, ...props }, ref) {
+    const hasIcons = !!(leadingIcon || trailingIcon);
+    const dark = useColorScheme() === "dark";
+    const caret = dark ? "#fafafa" : "#18181b";
 
-  if (!hasIcons) {
+    if (!hasIcons) {
+      return (
+        <TextInput
+          ref={ref}
+          className={cn(inputVariants({ variant, size }), className)}
+          placeholderTextColor={dark ? "#a1a1aa" : "#71717a"}
+          keyboardAppearance={dark ? "dark" : "light"}
+          selectionColor={caret}
+          cursorColor={caret}
+          {...props}
+        />
+      );
+    }
+
     return (
-      <TextInput
-        ref={ref}
-        className={cn(inputVariants({ variant, size }), className)}
-        placeholderTextColor={dark ? "#a1a1aa" : "#71717a"}
-        keyboardAppearance={dark ? "dark" : "light"}
-        selectionColor={caret}
-        cursorColor={caret}
-        {...props}
-      />
+      <View className={cn("flex-row items-center", inputVariants({ variant, size }), className)}>
+        {leadingIcon && <View className="me-2">{leadingIcon}</View>}
+        <TextInput
+          ref={ref}
+          // text-base sets lineHeight which mis-centers the cursor on iOS.
+          // Keep it on Android so the input matches the variant font size.
+          className={cn("flex-1 text-foreground p-0", Platform.OS !== "ios" && "text-base")}
+          placeholderTextColor={dark ? "#a1a1aa" : "#71717a"}
+          keyboardAppearance={dark ? "dark" : "light"}
+          selectionColor={caret}
+          cursorColor={caret}
+          {...props}
+        />
+        {trailingIcon && <View className="ms-2">{trailingIcon}</View>}
+      </View>
     );
-  }
-
-  return (
-    <View
-      className={cn(
-        "flex-row items-center",
-        inputVariants({ variant, size }),
-        className
-      )}
-    >
-      {leadingIcon && <View className="me-2">{leadingIcon}</View>}
-      <TextInput
-        ref={ref}
-        // text-base sets lineHeight which mis-centers the cursor on iOS.
-        // Keep it on Android so the input matches the variant font size.
-        className={cn("flex-1 text-foreground p-0", Platform.OS !== "ios" && "text-base")}
-        placeholderTextColor={dark ? "#a1a1aa" : "#71717a"}
-        keyboardAppearance={dark ? "dark" : "light"}
-        selectionColor={caret}
-        cursorColor={caret}
-        {...props}
-      />
-      {trailingIcon && <View className="ms-2">{trailingIcon}</View>}
-    </View>
-  );
-});
+  },
+);

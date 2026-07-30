@@ -91,12 +91,12 @@ export const createWallet = (data: CreateWalletInput): IWallet => {
   }
 };
 
-export const updateWallet = (
-  id: string,
-  data: Partial<CreateWalletInput>,
-): IWallet => {
+export const updateWallet = (id: string, data: Partial<CreateWalletInput>): IWallet => {
   try {
-    db.update(Wallets).set({ ...data, updatedAt: new Date() }).where(eq(Wallets.id, id)).run();
+    db.update(Wallets)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(Wallets.id, id))
+      .run();
 
     const updated = db.select().from(Wallets).where(eq(Wallets.id, id)).get();
 

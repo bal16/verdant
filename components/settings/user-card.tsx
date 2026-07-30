@@ -8,10 +8,7 @@ import { Text } from "../ui/text";
 export const UserCard = () => {
   const handleGoogleSignIn = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert(
-      "Coming Soon",
-      "Google Authentication will be available in v1.1.",
-    );
+    Alert.alert("Coming Soon", "Google Authentication will be available in v1.1.");
   };
 
   return (

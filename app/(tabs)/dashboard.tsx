@@ -18,19 +18,13 @@ export default function Dashboard() {
   const fetchWallets = useWalletStore((state) => state.fetchWallets);
   const totalBalance = useWalletStore((state) => state.totalBalance);
   const isBalanceHidden = useWalletStore((state) => state.isBalanceHidden);
-  const toggleBalanceHidden = useWalletStore(
-    (state) => state.toggleBalanceHidden,
-  );
+  const toggleBalanceHidden = useWalletStore((state) => state.toggleBalanceHidden);
 
-  const dashboardTransactions = useTransactionStore(
-    (state) => state.dashboardTransactions,
-  );
+  const dashboardTransactions = useTransactionStore((state) => state.dashboardTransactions);
   const fetchDashboardTransactions = useTransactionStore(
     (state) => state.fetchDashboardTransactions,
   );
-  const setEditingTransaction = useTransactionStore(
-    (state) => state.setEditingTransaction,
-  );
+  const setEditingTransaction = useTransactionStore((state) => state.setEditingTransaction);
 
   const [selectedWalletId, setSelectedWalletId] = useState<string | null>(null);
 
@@ -102,9 +96,7 @@ export default function Dashboard() {
           </Text>
         )}
         ListEmptyComponent={
-          <Text className="mt-4 text-center text-muted-foreground">
-            No transactions found
-          </Text>
+          <Text className="mt-4 text-center text-muted-foreground">No transactions found</Text>
         }
       />
     </View>

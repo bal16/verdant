@@ -41,9 +41,7 @@ export const useWalletStore = create<WalletState>((set, get) => ({
   updateWallet: (id, data) => {
     const updatedWallet = updateWalletService(id, data);
     set((state) => ({
-      wallets: state.wallets.map((wallet) =>
-        wallet.id === id ? updatedWallet : wallet,
-      ),
+      wallets: state.wallets.map((wallet) => (wallet.id === id ? updatedWallet : wallet)),
     }));
     get().fetchWallets();
   },

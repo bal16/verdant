@@ -1,6 +1,4 @@
-import Ionicons, {
-  type IoniconsIconName,
-} from "@react-native-vector-icons/ionicons";
+import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { View } from "react-native";
 import { Text } from "../ui/text";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
@@ -26,7 +24,11 @@ export const CategoryCard = ({ category }: CategoryCardProps) => {
       <View className="flex-row items-center flex-1 gap-4 mr-3">
         <View className="p-3 rounded-xl bg-muted/40">
           <Text>
-            <Ionicons name={category.icon as IoniconsIconName} size={24} color={category.color || "currentColor"} />
+            <Ionicons
+              name={category.icon as IoniconsIconName}
+              size={24}
+              color={category.color || "currentColor"}
+            />
           </Text>
         </View>
 
@@ -41,8 +43,8 @@ export const CategoryCard = ({ category }: CategoryCardProps) => {
       </View>
       {/* expense (-) income (+) */}
       <View>
-        <Text 
-          variant="p" 
+        <Text
+          variant="p"
           className={`text-xl font-semibold ${category.type === "expense" ? "text-expense" : "text-income"}`}
           style={{ fontVariant: ["tabular-nums"] }}
         >

@@ -5,9 +5,7 @@ import { useThemeColor } from "@/lib/colors";
 import { groupTransactionsByDate } from "@/lib/date-utils";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import Ionicons, {
-  type IoniconsIconName,
-} from "@react-native-vector-icons/ionicons";
+import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,16 +14,10 @@ import { ActivityIndicator, Pressable, SectionList, View } from "react-native";
 const Transactions = () => {
   const { t } = useTranslation();
   const transactions = useTransactionStore((state) => state.transactions);
-  const loadMoreTransactions = useTransactionStore(
-    (state) => state.loadMoreTransactions,
-  );
-  const fetchTransactions = useTransactionStore(
-    (state) => state.fetchTransactions,
-  );
+  const loadMoreTransactions = useTransactionStore((state) => state.loadMoreTransactions);
+  const fetchTransactions = useTransactionStore((state) => state.fetchTransactions);
   const hasMore = useTransactionStore((state) => state.hasMore);
-  const setEditingTransaction = useTransactionStore(
-    (state) => state.setEditingTransaction,
-  );
+  const setEditingTransaction = useTransactionStore((state) => state.setEditingTransaction);
 
   const currentMonth = useTransactionStore((state) => state.currentMonth);
   const setMonth = useTransactionStore((state) => state.setMonth);
@@ -42,10 +34,7 @@ const Transactions = () => {
     }, [fetchTransactions]),
   );
 
-  const groupedTransactions = useMemo(
-    () => groupTransactionsByDate(transactions),
-    [transactions],
-  );
+  const groupedTransactions = useMemo(() => groupTransactionsByDate(transactions), [transactions]);
 
   const hasActiveFilters = Object.values(filters).some((val) => !!val);
 
@@ -70,24 +59,12 @@ const Transactions = () => {
     <View className="flex-1 bg-background">
       <View className="flex-row items-center justify-between px-4 py-3 border-b border-border bg-card">
         <View className="flex-row items-center space-x-4">
-          <Pressable
-            onPress={handlePrevMonth}
-            className="p-2 active:opacity-50"
-          >
+          <Pressable onPress={handlePrevMonth} className="p-2 active:opacity-50">
             <Ionicons name="chevron-back" size={24} color={foregroundColor} />
           </Pressable>
-          <Text className="text-lg font-semibold min-w-[120px] text-center">
-            {monthYearStr}
-          </Text>
-          <Pressable
-            onPress={handleNextMonth}
-            className="p-2 active:opacity-50"
-          >
-            <Ionicons
-              name="chevron-forward"
-              size={24}
-              color={foregroundColor}
-            />
+          <Text className="text-lg font-semibold min-w-[120px] text-center">{monthYearStr}</Text>
+          <Pressable onPress={handleNextMonth} className="p-2 active:opacity-50">
+            <Ionicons name="chevron-forward" size={24} color={foregroundColor} />
           </Pressable>
         </View>
 
@@ -128,9 +105,7 @@ const Transactions = () => {
         )}
         onEndReached={loadMoreTransactions}
         onEndReachedThreshold={0.5}
-        ListFooterComponent={
-          hasMore ? <ActivityIndicator className="my-4" color="#888" /> : null
-        }
+        ListFooterComponent={hasMore ? <ActivityIndicator className="my-4" color="#888" /> : null}
         ListEmptyComponent={
           <Text className="mt-10 text-center text-muted-foreground">
             {t("no_transactions_yet")}

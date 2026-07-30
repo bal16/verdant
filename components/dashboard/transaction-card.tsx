@@ -1,6 +1,4 @@
-import Ionicons, {
-  type IoniconsIconName,
-} from "@react-native-vector-icons/ionicons";
+import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { Pressable, View } from "react-native";
 import { Text } from "../ui/text";
 
@@ -32,8 +30,8 @@ export const TransactionCard = ({ transaction, onPress, isHidden }: TransactionC
                 transaction.type === "expense"
                   ? "text-expense"
                   : transaction.type === "income"
-                  ? "text-income"
-                  : "text-primary"
+                    ? "text-income"
+                    : "text-primary"
               }
             >
               <Ionicons name={transaction.icon} size={24} color="currentColor" />
@@ -57,12 +55,14 @@ export const TransactionCard = ({ transaction, onPress, isHidden }: TransactionC
               transaction.type === "expense"
                 ? "text-expense"
                 : transaction.type === "income"
-                ? "text-income"
-                : "text-primary"
+                  ? "text-income"
+                  : "text-primary"
             }`}
             style={{ fontVariant: ["tabular-nums"] }}
           >
-            {isHidden ? "********" : (
+            {isHidden ? (
+              "********"
+            ) : (
               <>
                 {transaction.type === "expense" ? "-" : transaction.type === "income" ? "+" : ""}
                 {transaction.amount ? formatCurrency(transaction.amount) : formatCurrency(0)}

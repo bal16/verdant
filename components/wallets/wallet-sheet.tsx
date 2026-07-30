@@ -129,7 +129,10 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
           </Text>
           <View className="flex-row items-center space-x-2">
             {editingWallet && (
-              <Pressable onPress={() => setDeleteAlertOpen(true)} className="p-2 rounded-full active:bg-muted">
+              <Pressable
+                onPress={() => setDeleteAlertOpen(true)}
+                className="p-2 rounded-full active:bg-muted"
+              >
                 <Text className="text-destructive">
                   <Ionicons name="trash-outline" size={24} color="currentColor" />
                 </Text>
@@ -165,7 +168,9 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                   />
                 )}
               />
-              {errors.name && <Text className="text-xs text-destructive">{errors.name.message}</Text>}
+              {errors.name && (
+                <Text className="text-xs text-destructive">{errors.name.message}</Text>
+              )}
             </View>
 
             {/* Initial Balance Field */}
@@ -182,21 +187,22 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                       const num = parseInt(val.replace(/\D/g, ""), 10);
                       onChange(isNaN(num) ? 0 : num);
                     }}
-                    value={value === 0 ? "" : value.toLocaleString('id-ID')}
+                    value={value === 0 ? "" : value.toLocaleString("id-ID")}
                     editable={!editingWallet}
                     className={`w-full h-12 px-4 border-border ${editingWallet ? "bg-muted text-muted-foreground" : "bg-card"}`}
-                    leadingIcon={
-                      <Text className="mr-2 text-muted-foreground">Rp</Text>
-                    }
+                    leadingIcon={<Text className="mr-2 text-muted-foreground">Rp</Text>}
                   />
                 )}
               />
               {editingWallet && (
                 <Text className="text-xs text-muted-foreground mt-1">
-                  Balance cannot be edited after creation. Please create adjustment transactions instead.
+                  Balance cannot be edited after creation. Please create adjustment transactions
+                  instead.
                 </Text>
               )}
-              {errors.balance && <Text className="text-xs text-destructive">{errors.balance.message}</Text>}
+              {errors.balance && (
+                <Text className="text-xs text-destructive">{errors.balance.message}</Text>
+              )}
             </View>
 
             {/* Type Field */}
@@ -214,7 +220,9 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                   />
                 )}
               />
-              {errors.type && <Text className="text-xs text-destructive">{errors.type.message}</Text>}
+              {errors.type && (
+                <Text className="text-xs text-destructive">{errors.type.message}</Text>
+              )}
             </View>
 
             {/* Icon Field */}
@@ -229,10 +237,11 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                       <Pressable
                         key={iconName}
                         onPress={() => onChange(iconName)}
-                        className={`items-center justify-center w-12 h-12 rounded-2xl border-2 ${value === iconName
-                          ? "bg-primary/10 border-primary"
-                          : "bg-card border-transparent"
-                          }`}
+                        className={`items-center justify-center w-12 h-12 rounded-2xl border-2 ${
+                          value === iconName
+                            ? "bg-primary/10 border-primary"
+                            : "bg-card border-transparent"
+                        }`}
                       >
                         <Ionicons
                           name={iconName}
@@ -244,7 +253,9 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                   </View>
                 )}
               />
-              {errors.icon && <Text className="text-xs text-destructive">{errors.icon.message}</Text>}
+              {errors.icon && (
+                <Text className="text-xs text-destructive">{errors.icon.message}</Text>
+              )}
             </View>
           </View>
         </BottomSheetScrollView>
@@ -270,9 +281,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onPress={() => setDeleteAlertOpen(false)}>
-              Cancel
-            </AlertDialogCancel>
+            <AlertDialogCancel onPress={() => setDeleteAlertOpen(false)}>Cancel</AlertDialogCancel>
             <AlertDialogAction onPress={handleDelete} className="bg-destructive">
               <Text className="text-destructive-foreground font-medium">Delete</Text>
             </AlertDialogAction>

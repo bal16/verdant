@@ -2,9 +2,7 @@
   "version": "7",
   "dialect": "sqlite",
   "id": "c0b3c43d-9c1c-4726-b4dc-0cf12d530233",
-  "prevIds": [
-    "95c94275-af43-45d7-9a6d-ec4c081fc9a3"
-  ],
+  "prevIds": ["95c94275-af43-45d7-9a6d-ec4c081fc9a3"],
   "ddl": [
     {
       "name": "budgets",
@@ -313,13 +311,9 @@
       "table": "wallets"
     },
     {
-      "columns": [
-        "category_id"
-      ],
+      "columns": ["category_id"],
       "tableTo": "categories",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
@@ -328,13 +322,9 @@
       "table": "budgets"
     },
     {
-      "columns": [
-        "wallet_id"
-      ],
+      "columns": ["wallet_id"],
       "tableTo": "wallets",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
@@ -343,13 +333,9 @@
       "table": "transactions"
     },
     {
-      "columns": [
-        "category_id"
-      ],
+      "columns": ["category_id"],
       "tableTo": "categories",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "RESTRICT",
       "nameExplicit": false,
@@ -358,36 +344,28 @@
       "table": "transactions"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "budgets_pk",
       "table": "budgets",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "categories_pk",
       "table": "categories",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "transactions_pk",
       "table": "transactions",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "wallets_pk",
       "table": "wallets",

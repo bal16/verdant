@@ -9,20 +9,7 @@ type NumpadProps = {
   onLongPress?: () => void;
 };
 
-export const numpadKeys = [
-  "1",
-  "2",
-  "3",
-  "4",
-  "5",
-  "6",
-  "7",
-  "8",
-  "9",
-  "00",
-  "0",
-  "backspace",
-];
+export const numpadKeys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", "backspace"];
 
 export const Numpad = ({ name, onPress, onLongPress }: NumpadProps) => {
   const handlePress = () => {

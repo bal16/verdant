@@ -15,7 +15,7 @@ export const defaultCategories: CategorySeed[] = [
     name: "Food & Drinks",
     type: "expense",
     icon: "fast-food-outline",
-    color: "#EF4444", 
+    color: "#EF4444",
   },
   {
     id: createId(),
@@ -29,7 +29,7 @@ export const defaultCategories: CategorySeed[] = [
     name: "Entertainment",
     type: "expense",
     icon: "game-controller-outline",
-    color: "#10B981", 
+    color: "#10B981",
   },
   {
     id: createId(),
@@ -43,28 +43,28 @@ export const defaultCategories: CategorySeed[] = [
     name: "Shopping",
     type: "expense",
     icon: "cart-outline",
-    color: "#8B5CF6", 
+    color: "#8B5CF6",
   },
   {
     id: createId(),
     name: "Salary & Commissions",
     type: "income",
     icon: "briefcase-outline",
-    color: "#22C55E", 
+    color: "#22C55E",
   },
   {
     id: createId(),
     name: "Investment",
     type: "income",
     icon: "trending-up-outline",
-    color: "#EC4899", 
+    color: "#EC4899",
   },
   {
     id: createId(),
     name: "Others",
     type: "income",
     icon: "add-outline",
-    color: "#6B7280", 
+    color: "#6B7280",
   },
 ];
 

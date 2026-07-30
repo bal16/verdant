@@ -1,17 +1,7 @@
 import { cn } from "@/lib/utils";
 import { useSegments } from "expo-router"; // <-- TAMBAHKAN INI
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
-import {
-  Appearance,
-  useColorScheme as useNativeColorScheme,
-  View,
-} from "react-native";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { Appearance, useColorScheme as useNativeColorScheme, View } from "react-native";
 
 type Theme = "light" | "dark" | "system";
 
@@ -55,8 +45,7 @@ export function ThemeProvider({
   const systemScheme = useNativeColorScheme();
   const [theme, setThemeState] = useState<Theme>(defaultTheme);
 
-  const resolvedTheme: "light" | "dark" =
-    theme === "system" ? (systemScheme ?? "light") : theme;
+  const resolvedTheme: "light" | "dark" = theme === "system" ? (systemScheme ?? "light") : theme;
 
   const applyTheme = useCallback((resolved: "light" | "dark") => {
     if (uniwindSetTheme) {
@@ -71,8 +60,7 @@ export function ThemeProvider({
   const setTheme = useCallback(
     (newTheme: Theme) => {
       setThemeState(newTheme);
-      const resolved =
-        newTheme === "system" ? (systemScheme ?? "light") : newTheme;
+      const resolved = newTheme === "system" ? (systemScheme ?? "light") : newTheme;
       applyTheme(resolved);
     },
     [systemScheme, applyTheme],
@@ -104,9 +92,7 @@ export function ThemeProvider({
 
   if (!isNavigationReady) {
     return (
-      <ThemeContext.Provider
-        value={{ theme, resolvedTheme, setTheme, toggleTheme }}
-      >
+      <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, toggleTheme }}>
         {children}
       </ThemeContext.Provider>
     );
@@ -114,15 +100,9 @@ export function ThemeProvider({
   // ==========================================
 
   return (
-    <ThemeContext.Provider
-      value={{ theme, resolvedTheme, setTheme, toggleTheme }}
-    >
+    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, toggleTheme }}>
       <View
-        className={cn(
-          resolvedTheme === "dark" ? "dark" : "",
-          "flex-1 bg-background",
-          className,
-        )}
+        className={cn(resolvedTheme === "dark" ? "dark" : "", "flex-1 bg-background", className)}
       >
         {children}
       </View>

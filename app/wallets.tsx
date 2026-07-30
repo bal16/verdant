@@ -28,7 +28,10 @@ export default function WalletsScreen() {
     <View className="flex-1 bg-background pt-2">
       <View className="flex-row items-center justify-between px-4 py-3 border-b border-border">
         <View className="flex-row items-center gap-3">
-          <Pressable onPress={() => router.back()} className="p-2 -ml-2 rounded-full active:bg-muted">
+          <Pressable
+            onPress={() => router.back()}
+            className="p-2 -ml-2 rounded-full active:bg-muted"
+          >
             <Ionicons name="arrow-back" size={24} color={foregroundColor} />
           </Pressable>
           <Text variant="h3" className="font-bold">
@@ -62,7 +65,11 @@ export default function WalletsScreen() {
             >
               <View className="flex-row items-center gap-3">
                 <View className="items-center justify-center w-10 h-10 rounded-full bg-primary/10">
-                  <Ionicons name={wallet.icon as any || "wallet-outline"} size={20} color={primaryColor} />
+                  <Ionicons
+                    name={(wallet.icon as any) || "wallet-outline"}
+                    size={20}
+                    color={primaryColor}
+                  />
                 </View>
                 <View>
                   <Text className="font-medium text-base">{wallet.name}</Text>

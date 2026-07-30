@@ -21,10 +21,7 @@ interface TransactionState {
   fetchTransactions: () => void;
   fetchDashboardTransactions: () => void;
   addTransaction: (transaction: CreateTransactionInput) => void;
-  updateTransaction: (
-    id: ITransaction["id"],
-    data: Partial<CreateTransactionInput>,
-  ) => void;
+  updateTransaction: (id: ITransaction["id"], data: Partial<CreateTransactionInput>) => void;
   deleteTransaction: (id: ITransaction["id"]) => void;
   deleteAllTransactions: () => void;
   editingTransaction: ITransaction | null;
@@ -68,12 +65,17 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   loadMoreTransactions: () => {
     const state = get();
     if (!state.hasMore || !state.cursor) return;
-    
-    const { data, nextCursor } = getTransactions(20, state.cursor, state.currentMonth, state.filters);
-    set({ 
-      transactions: [...state.transactions, ...data], 
-      cursor: nextCursor, 
-      hasMore: !!nextCursor 
+
+    const { data, nextCursor } = getTransactions(
+      20,
+      state.cursor,
+      state.currentMonth,
+      state.filters,
+    );
+    set({
+      transactions: [...state.transactions, ...data],
+      cursor: nextCursor,
+      hasMore: !!nextCursor,
     });
   },
   lastUpdated: Date.now(),
