@@ -1,9 +1,10 @@
 import { createId } from "@paralleldrive/cuid2";
-import { and, desc, eq, gte, lt, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lt, lte, or } from "drizzle-orm";
 import { db } from "@/db/client";
 import { Categories, Tombstones, Transactions, Wallets } from "@/db/schema";
 import type { CreateTransactionInput } from "@/db/validation";
 import type { ICategory } from "./category.service";
+import { LedgerService } from "./ledger.service";
 import type { IWallet } from "./wallet.service";
 
 export type ITransaction = {
@@ -286,22 +287,7 @@ export const createTransaction = (data: CreateTransactionInput): ITransaction =>
         .values({ id, ...data, transactionDate, createdAt, updatedAt })
         .run();
 
-      if (data.type === "transfer" && data.targetWalletId) {
-        tx.update(Wallets)
-          .set({ balance: sql`${Wallets.balance} - ${data.amount}` })
-          .where(eq(Wallets.id, data.walletId))
-          .run();
-        tx.update(Wallets)
-          .set({ balance: sql`${Wallets.balance} + ${data.amount}` })
-          .where(eq(Wallets.id, data.targetWalletId))
-          .run();
-      } else {
-        const addition = data.type === "income" ? data.amount : -data.amount;
-        tx.update(Wallets)
-          .set({ balance: sql`${Wallets.balance} + ${addition}` })
-          .where(eq(Wallets.id, data.walletId))
-          .run();
-      }
+      LedgerService.applyMovement(tx, data);
     });
 
     // db.insert(Transactions)
@@ -336,47 +322,20 @@ export const updateTransaction = (
 
       if (amountChanged || typeChanged || walletChanged || targetWalletChanged) {
         // Revert old transaction
-        if (oldTx.type === "transfer" && oldTx.targetWalletId) {
-          tx.update(Wallets)
-            .set({ balance: sql`${Wallets.balance} + ${oldTx.amount}` })
-            .where(eq(Wallets.id, oldTx.walletId))
-            .run();
-          tx.update(Wallets)
-            .set({ balance: sql`${Wallets.balance} - ${oldTx.amount}` })
-            .where(eq(Wallets.id, oldTx.targetWalletId))
-            .run();
-        } else {
-          const oldAddition = oldTx.type === "income" ? oldTx.amount : -oldTx.amount;
-          tx.update(Wallets)
-            .set({ balance: sql`${Wallets.balance} - ${oldAddition}` })
-            .where(eq(Wallets.id, oldTx.walletId))
-            .run();
-        }
+        LedgerService.revertMovement(tx, oldTx);
 
         // Apply new transaction
         const newType = data.type ?? oldTx.type;
         const newAmount = data.amount ?? oldTx.amount;
         const newWalletId = data.walletId ?? oldTx.walletId;
+        const newTargetWalletId = data.targetWalletId ?? oldTx.targetWalletId;
 
-        if (newType === "transfer") {
-          const newTargetWalletId = data.targetWalletId ?? oldTx.targetWalletId;
-          if (newTargetWalletId) {
-            tx.update(Wallets)
-              .set({ balance: sql`${Wallets.balance} - ${newAmount}` })
-              .where(eq(Wallets.id, newWalletId))
-              .run();
-            tx.update(Wallets)
-              .set({ balance: sql`${Wallets.balance} + ${newAmount}` })
-              .where(eq(Wallets.id, newTargetWalletId))
-              .run();
-          }
-        } else {
-          const newAddition = newType === "income" ? newAmount : -newAmount;
-          tx.update(Wallets)
-            .set({ balance: sql`${Wallets.balance} + ${newAddition}` })
-            .where(eq(Wallets.id, newWalletId))
-            .run();
-        }
+        LedgerService.applyMovement(tx, {
+          type: newType,
+          amount: newAmount,
+          walletId: newWalletId,
+          targetWalletId: newTargetWalletId,
+        });
       }
     });
 
@@ -395,22 +354,7 @@ export const deleteTransaction = (id: ITransaction["id"]) => {
       tx.delete(Transactions).where(eq(Transactions.id, id)).run();
       tx.insert(Tombstones).values({ id, tableName: "transactions" }).run();
 
-      if (oldTx.type === "transfer" && oldTx.targetWalletId) {
-        tx.update(Wallets)
-          .set({ balance: sql`${Wallets.balance} + ${oldTx.amount}` })
-          .where(eq(Wallets.id, oldTx.walletId))
-          .run();
-        tx.update(Wallets)
-          .set({ balance: sql`${Wallets.balance} - ${oldTx.amount}` })
-          .where(eq(Wallets.id, oldTx.targetWalletId))
-          .run();
-      } else {
-        const addition = oldTx.type === "income" ? oldTx.amount : -oldTx.amount;
-        tx.update(Wallets)
-          .set({ balance: sql`${Wallets.balance} - ${addition}` })
-          .where(eq(Wallets.id, oldTx.walletId))
-          .run();
-      }
+      LedgerService.revertMovement(tx, oldTx);
     });
   } catch (error) {
     console.error("Error deleting transaction:", error);
@@ -432,9 +376,7 @@ export const deleteAllTransactions = () => {
       }
 
       // Reset all wallets' balance to initialBalance
-      tx.update(Wallets)
-        .set({ balance: sql`${Wallets.initialBalance}` })
-        .run();
+      LedgerService.resetAllBalances(tx);
     });
   } catch (error) {
     console.error("Error deleting all transactions:", error);
