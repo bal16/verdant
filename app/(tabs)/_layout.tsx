@@ -1,16 +1,16 @@
 import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
+import { useTransactionStore } from "@/store/useTransactionStore";
 import {
   Ionicons,
   type IoniconsIconName,
 } from "@react-native-vector-icons/ionicons";
 import { PortalHost } from "@rn-primitives/portal";
-import { Tabs, useRouter } from "expo-router";
-import { useTransactionStore } from "@/store/useTransactionStore";
-import { useEffect } from "react";
-import { View } from "react-native";
-import { useTranslation } from "react-i18next";
 import * as Haptics from "expo-haptics";
+import { Tabs, useRouter } from "expo-router";
+import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { View } from "react-native";
 
 const TabsLayout = () => {
   const { t } = useTranslation();
@@ -34,32 +34,32 @@ const TabsLayout = () => {
     icon: IoniconsIconName;
     icon_focused?: IoniconsIconName;
   }[] = [
-    {
-      name: "dashboard",
-      title: t('tab_dashboard'),
-      icon: "home-outline",
-      icon_focused: "home",
-    },
-    {
-      name: "transactions",
-      title: t('tab_transactions'),
-      icon: "list-outline",
-      icon_focused: "list",
-    },
-    { name: "quick-add", title: "Quick Add", icon: "add-circle" },
-    {
-      name: "analytics",
-      title: t('tab_analytics'),
-      icon: "analytics-outline",
-      icon_focused: "analytics",
-    },
-    {
-      name: "settings",
-      title: t('tab_settings'),
-      icon: "settings-outline",
-      icon_focused: "settings",
-    },
-  ];
+      {
+        name: "dashboard",
+        title: t('tab_dashboard'),
+        icon: "home-outline",
+        icon_focused: "home",
+      },
+      {
+        name: "transactions",
+        title: t('tab_transactions'),
+        icon: "list-outline",
+        icon_focused: "list",
+      },
+      { name: "quick-add", title: "Quick Add", icon: "add-circle" },
+      {
+        name: "analytics",
+        title: t('tab_analytics'),
+        icon: "analytics-outline",
+        icon_focused: "analytics",
+      },
+      {
+        name: "settings",
+        title: t('tab_settings'),
+        icon: "settings-outline",
+        icon_focused: "settings",
+      },
+    ];
 
   return (
     <>
@@ -97,7 +97,7 @@ const TabsLayout = () => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                       router.push("/add-transaction");
                     },
-                    }
+                  }
                   : undefined
               }
               options={{

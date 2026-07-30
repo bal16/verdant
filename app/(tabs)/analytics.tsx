@@ -103,8 +103,8 @@ export default function Analytics() {
             />
           </View>
 
-          <View className="relative items-center justify-center w-full mb-6">
-            <PieChart data={data} innerRadius={0.6} />
+          <View className="relative items-center justify-center w-full mb-6 mt-4">
+            <PieChart data={data} innerRadius={0.8} />
 
             <View
               className="absolute items-center justify-center"

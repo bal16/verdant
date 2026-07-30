@@ -68,7 +68,7 @@ export const UnifiedBalanceCard = ({
           <Text variant="h2" className="text-4xl font-bold" style={{ fontVariant: ["tabular-nums"] }}>
             {isBalanceHidden ? "********" : formatCurrency(balance)}
           </Text>
-          <AreaChart data={data} showGrid={false} height={70} className="mt-2" />
+          <AreaChart data={data} color={primaryColor} fillOpacity={0.6} showGrid={false} height={70} className="mt-2" />
         </View>
 
         {/* Divider */}

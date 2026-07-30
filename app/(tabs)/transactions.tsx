@@ -122,7 +122,7 @@ const Transactions = () => {
           />
         )}
         renderSectionHeader={({ section: { title } }) => (
-          <Text className="mt-4 mb-2 ml-1 text-sm font-semibold text-muted-foreground">
+          <Text className="mt-6 mb-3 ml-1 text-xs uppercase tracking-widest font-semibold text-muted-foreground">
             {title}
           </Text>
         )}

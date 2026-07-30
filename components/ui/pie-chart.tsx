@@ -43,7 +43,7 @@ export function PieChart({
   const size = Math.min(width, height);
   const cx = width / 2;
   const cy = height / 2;
-  const outerR = size / 2 - 10;
+  const outerR = size / 2 - 20; // Increased padding to prevent clipping
   const innerR = outerR * innerRadius;
   const total = data.reduce((sum, d) => sum + d.value, 0) || 1;
   const range = endAngle - startAngle;

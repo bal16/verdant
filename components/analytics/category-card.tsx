@@ -22,16 +22,16 @@ export const CategoryCard = ({ category }: CategoryCardProps) => {
   const formatCurrency = useCurrencyFormatter();
 
   return (
-    <View className="flex-row items-center justify-between w-full p-4 mb-6 border rounded-lg bg-card border-border">
-      <View className="flex-row items-center justify-between gap-10 ">
+    <View className="flex-row items-center justify-between w-full p-4 mb-3 border rounded-2xl bg-card border-white/5">
+      <View className="flex-row items-center flex-1 gap-4 mr-3">
         <View className="p-3 rounded-xl bg-muted/40">
           <Text>
             <Ionicons name={category.icon as IoniconsIconName} size={24} color={category.color || "currentColor"} />
           </Text>
         </View>
 
-        <View>
-          <Text variant="h4" className="font-semibold">
+        <View className="flex-1">
+          <Text variant="h4" className="font-semibold" numberOfLines={1}>
             {category.name || "Sushi Express"}
           </Text>
           <Text variant="p" className="">
