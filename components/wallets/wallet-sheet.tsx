@@ -1,9 +1,3 @@
-import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
-import { zodResolver } from "@hookform/resolvers/zod";
-import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
-import { forwardRef, useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { Pressable, View } from "react-native";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,6 +16,13 @@ import { Text } from "@/components/ui/text";
 import { type CreateWalletInput, createWalletSchema } from "@/db/validation";
 import { useThemeColor } from "@/lib/colors";
 import { useWalletStore } from "@/store/useWalletStore";
+import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
+import { zodResolver } from "@hookform/resolvers/zod";
+import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import { forwardRef, useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { Pressable, View } from "react-native";
+import * as Haptics from "expo-haptics";
 
 const ICONS: IoniconsIconName[] = [
   "wallet-outline",
@@ -66,7 +67,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
     resolver: zodResolver(createWalletSchema),
     defaultValues: {
       name: "",
-      type: "cash" as any,
+      type: "cash",
       icon: "wallet-outline",
       balance: 0,
     },
@@ -76,14 +77,14 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
     if (editingWallet) {
       reset({
         name: editingWallet.name,
-        type: editingWallet.type as any,
+        type: editingWallet.type,
         icon: editingWallet.icon,
         balance: editingWallet.balance,
       });
     } else {
       reset({
         name: "",
-        type: "cash" as any,
+        type: "cash",
         icon: "wallet-outline",
         balance: 0,
       });
@@ -92,6 +93,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
   }, [editingWallet, reset]);
 
   const onSubmit = (data: CreateWalletInput) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (editingWallet) {
       updateWallet(editingWallet.id, data);
     } else {
@@ -130,15 +132,24 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
           <View className="flex-row items-center space-x-2">
             {editingWallet && (
               <Pressable
-                onPress={() => setDeleteAlertOpen(true)}
-                className="p-2 rounded-full active:bg-muted"
+                onPress={() => {
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+                  setDeleteAlertOpen(true);
+                }}
+                className="p-2 rounded-full active:bg-destructive/10 active:scale-[0.95]"
               >
                 <Text className="text-destructive">
                   <Ionicons name="trash-outline" size={24} color="currentColor" />
                 </Text>
               </Pressable>
             )}
-            <Pressable onPress={() => dismiss()} className="p-2 rounded-full active:bg-muted">
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                dismiss();
+              }}
+              className="p-2 rounded-full active:bg-white/10 active:scale-[0.95]"
+            >
               <Ionicons name="close" size={24} color={foregroundColor} />
             </Pressable>
           </View>
@@ -164,7 +175,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                     onBlur={onBlur}
                     onChangeText={onChange}
                     value={value}
-                    className="w-full h-12 px-4 bg-card border-border"
+                    className="w-full h-12 px-4 bg-white/5 border-white/10"
                   />
                 )}
               />
@@ -189,7 +200,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                     }}
                     value={value === 0 ? "" : value.toLocaleString("id-ID")}
                     editable={!editingWallet}
-                    className={`w-full h-12 px-4 border-border ${editingWallet ? "bg-muted text-muted-foreground" : "bg-card"}`}
+                    className={`w-full h-12 px-4 border-white/10 ${editingWallet ? "bg-white/5 opacity-50 text-muted-foreground" : "bg-white/5"}`}
                     leadingIcon={<Text className="mr-2 text-muted-foreground">Rp</Text>}
                   />
                 )}
@@ -216,7 +227,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                     value={value || "cash"}
                     onValueChange={onChange}
                     options={WALLET_TYPES}
-                    className="w-full h-12 bg-card border-border"
+                    className="w-full h-12 bg-white/5 border-white/10"
                   />
                 )}
               />
@@ -236,11 +247,14 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                     {ICONS.map((iconName) => (
                       <Pressable
                         key={iconName}
-                        onPress={() => onChange(iconName)}
-                        className={`items-center justify-center w-12 h-12 rounded-2xl border-2 ${
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          onChange(iconName);
+                        }}
+                        className={`items-center justify-center w-12 h-12 rounded-2xl border-2 active:scale-[0.95] ${
                           value === iconName
-                            ? "bg-primary/10 border-primary"
-                            : "bg-card border-transparent"
+                            ? "bg-primary/15 border-primary"
+                            : "bg-white/5 border-transparent"
                         }`}
                       >
                         <Ionicons
