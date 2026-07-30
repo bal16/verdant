@@ -1,3 +1,10 @@
+import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
+import { zodResolver } from "@hookform/resolvers/zod";
+import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import * as Haptics from "expo-haptics";
+import { forwardRef, useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { Pressable, View } from "react-native";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,13 +23,6 @@ import { Text } from "@/components/ui/text";
 import { type CreateWalletInput, createWalletSchema } from "@/db/validation";
 import { useThemeColor } from "@/lib/colors";
 import { useWalletStore } from "@/store/useWalletStore";
-import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
-import { zodResolver } from "@hookform/resolvers/zod";
-import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
-import { forwardRef, useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { Pressable, View } from "react-native";
-import * as Haptics from "expo-haptics";
 
 const ICONS: IoniconsIconName[] = [
   "wallet-outline",
@@ -157,12 +157,12 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
 
         <BottomSheetScrollView className="flex-1 px-4 py-4" keyboardShouldPersistTaps="handled">
           {deleteError ? (
-            <View className="p-3 mb-4 rounded-lg bg-destructive/10 border border-destructive/20">
+            <View className="p-3 mb-4 border rounded-lg bg-destructive/10 border-destructive/20">
               <Text className="text-sm font-medium text-destructive">{deleteError}</Text>
             </View>
           ) : null}
 
-          <View className="space-y-6 pb-8">
+          <View className="pb-8 space-y-6">
             {/* Name Field */}
             <View className="space-y-2">
               <Text className="text-sm font-medium">Name</Text>
@@ -206,7 +206,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                 )}
               />
               {editingWallet && (
-                <Text className="text-xs text-muted-foreground mt-1">
+                <Text className="mt-1 text-xs text-muted-foreground">
                   Balance cannot be edited after creation. Please create adjustment transactions
                   instead.
                 </Text>
@@ -217,7 +217,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
             </View>
 
             {/* Type Field */}
-            <View className="space-y-2 z-50">
+            <View className="z-50 space-y-2">
               <Text className="text-sm font-medium">Type</Text>
               <Controller
                 control={control}
@@ -238,7 +238,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
 
             {/* Icon Field */}
             <View className="space-y-2 -z-10">
-              <Text className="text-sm font-medium mb-1">Icon</Text>
+              <Text className="mb-1 text-sm font-medium">Icon</Text>
               <Controller
                 control={control}
                 name="icon"
@@ -297,7 +297,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
           <AlertDialogFooter>
             <AlertDialogCancel onPress={() => setDeleteAlertOpen(false)}>Cancel</AlertDialogCancel>
             <AlertDialogAction onPress={handleDelete} className="bg-destructive">
-              <Text className="text-destructive-foreground font-medium">Delete</Text>
+              <Text className="font-medium text-destructive-foreground">Delete</Text>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
