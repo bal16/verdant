@@ -1,13 +1,12 @@
-import { useThemeColor } from "@/lib/colors";
 import { exportDataJSON, exportTransactionsCSV, importDataJSON } from "@/services/sync.service";
-import Ionicons from "@react-native-vector-icons/ionicons";
 import { useState } from "react";
 import { Alert, View } from "react-native";
 import { Button } from "../ui/button";
 import { Text } from "../ui/text";
+import { Switch } from "../ui/switch";
+import * as Haptics from "expo-haptics";
 
 export const SyncCard = () => {
-  const textMutedColor = useThemeColor("--muted-foreground");
   const [isSyncing, setIsSyncing] = useState(false);
 
   const handleExportJSON = async () => {
@@ -43,58 +42,64 @@ export const SyncCard = () => {
     }
   };
 
+  const handleCloudSyncToggle = () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    Alert.alert("Cloud Sync Required", "Please Sign in with Google to enable Cloud Sync. This feature will be fully available in v1.1.");
+  };
+
   return (
     <View
-      className="flex p-4 mx-4 mb-6 border rounded-2xl border-white/5 bg-card"
+      className="flex mx-4 mb-6 overflow-hidden border rounded-2xl border-white/5 bg-card"
       accessible={true}
     >
-      <View className="flex-row items-center">
-        <View className="flex-1 ml-3">
-          <Text variant="p" className="text-2xl font-semibold ">
-            Local Backup & Sync
+      <View className="flex-row items-center justify-between p-4 border-b border-border/40">
+        <View className="flex-1">
+          <Text variant="p" className="font-semibold text-lg">
+            Cloud Sync
           </Text>
-          <Text variant="small" className="text-muted-foreground mt-1">
-            <Ionicons name="folder-outline" color={textMutedColor} /> {"  "}
-            JSON True Sync / CSV Export
+          <Text variant="small" className="text-muted-foreground mt-0.5">
+            Sync across devices (v1.1)
           </Text>
         </View>
-        <View className="items-center justify-center p-2 rounded bg-muted-foreground/10 size-10 ">
-          <Ionicons
-            name="sync"
-            size={16}
-            color={textMutedColor}
-            className=" size-full"
-          />
-        </View>
+        <Switch
+          value={false}
+          onValueChange={handleCloudSyncToggle}
+          accessibilityRole="switch"
+        />
       </View>
 
-      <View className="w-full mt-4 space-y-2 gap-y-2">
-        <View className="flex-row gap-x-2">
+      <View className="p-4">
+        <Text variant="small" className="font-medium text-muted-foreground mb-4 uppercase tracking-widest">
+          Local Backup
+        </Text>
+        <View className="w-full space-y-2 gap-y-2">
+          <View className="flex-row gap-x-2">
+            <Button
+              className="flex-1 bg-muted/30"
+              variant="outline"
+              onPress={handleExportJSON}
+              disabled={isSyncing}
+            >
+              Export JSON
+            </Button>
+            <Button
+              className="flex-1 bg-muted/30"
+              variant="outline"
+              onPress={handleImportJSON}
+              disabled={isSyncing}
+            >
+              Import JSON
+            </Button>
+          </View>
           <Button
-            className="flex-1"
+            className="w-full bg-muted/30"
             variant="outline"
-            onPress={handleExportJSON}
+            onPress={handleExportCSV}
             disabled={isSyncing}
           >
-            Export JSON
-          </Button>
-          <Button
-            className="flex-1"
-            variant="outline"
-            onPress={handleImportJSON}
-            disabled={isSyncing}
-          >
-            Import JSON
+            Export Transactions (CSV)
           </Button>
         </View>
-        <Button
-          className="w-full"
-          variant="secondary"
-          onPress={handleExportCSV}
-          disabled={isSyncing}
-        >
-          Export Transactions (CSV)
-        </Button>
       </View>
     </View>
   );

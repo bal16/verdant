@@ -1,21 +1,42 @@
-import { View } from "react-native";
+import Ionicons from "@react-native-vector-icons/ionicons";
+import * as Haptics from "expo-haptics";
+import { Alert, View } from "react-native";
 import { Avatar } from "../ui/avatar";
+import { Button } from "../ui/button";
 import { Text } from "../ui/text";
 
 export const UserCard = () => {
+  const handleGoogleSignIn = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert(
+      "Coming Soon",
+      "Google Authentication will be available in v1.1.",
+    );
+  };
+
   return (
-    <View className="flex p-4 mx-4 mb-6 border rounded-2xl border-border bg-card">
-      <View className="flex-row items-center">
+    <View className="flex p-4 mx-4 mb-4 overflow-hidden border rounded-2xl border-white/5 bg-card">
+      <View className="flex-row items-center mb-4">
         <Avatar fallback="LA" size="lg" />
         <View className="flex-1 ml-3">
           <Text variant="p" className="text-2xl font-semibold">
-            Local Account
+            Local Profile
           </Text>
           <Text variant="small" className="text-muted-foreground">
-            Data Stored Locally
+            Data is stored securely on your device.
           </Text>
         </View>
       </View>
+
+      <Button
+        variant="secondary"
+        onPress={handleGoogleSignIn}
+        className="flex-row items-center justify-center space-x-2 bg-muted/40"
+        icon={<Ionicons name="logo-google" size={18} color="white" />}
+        textClassName="font-semibold text-white"
+      >
+        Sign in with Google
+      </Button>
     </View>
   );
 };

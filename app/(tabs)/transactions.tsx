@@ -67,8 +67,8 @@ const Transactions = () => {
   });
 
   return (
-    <View className="flex-1 pt-1 bg-background">
-      <View className="flex-row items-center justify-between px-4 pb-2 border-b border-border bg-card">
+    <View className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between px-4 py-3 border-b border-border bg-card">
         <View className="flex-row items-center space-x-4">
           <Pressable
             onPress={handlePrevMonth}

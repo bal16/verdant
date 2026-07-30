@@ -11,27 +11,42 @@ import { BottomSheet } from "../ui/bottom-sheet";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useThemeColor } from "@/lib/colors";
+import * as Haptics from "expo-haptics";
 
 const DarkModeToggle = () => {
   const { resolvedTheme, toggleTheme } = useTheme();
   const { t } = useTranslation();
 
   return (
-    <View className="flex-row items-center justify-between px-4 py-3">
-      <View className="flex-1">
-        <Text variant="p" className="font-medium">
-          {t('theme')}
-        </Text>
-        <Text variant="small" className="text-muted-foreground mt-0.5">
-          {t('appearance')}
-        </Text>
+    <Pressable 
+      className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-white/5"
+      onPress={() => {
+        Haptics.selectionAsync();
+        toggleTheme();
+      }}
+    >
+      <View className="flex-row items-center flex-1">
+        <View className="p-2 rounded-xl bg-muted/40 mr-3">
+          <Ionicons name={resolvedTheme === "dark" ? "moon" : "sunny"} size={20} color="white" />
+        </View>
+        <View>
+          <Text variant="p" className="font-medium">
+            {t('theme')}
+          </Text>
+          <Text variant="small" className="text-muted-foreground mt-0.5">
+            {t('appearance')}
+          </Text>
+        </View>
       </View>
       <Switch
         value={resolvedTheme === "dark"}
-        onValueChange={toggleTheme}
+        onValueChange={() => {
+          Haptics.selectionAsync();
+          toggleTheme();
+        }}
         accessibilityRole="switch"
       />
-    </View>
+    </Pressable>
   );
 };
 
@@ -67,12 +82,20 @@ export const PreferencesSection = () => {
         <Separator />
         
         <Pressable 
-          className="flex-row items-center justify-between px-4 py-4 active:bg-muted"
-          onPress={() => languageSheetRef.current?.present()}
+          className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-white/5"
+          onPress={() => {
+            Haptics.selectionAsync();
+            languageSheetRef.current?.present();
+          }}
         >
-          <Text variant="p" className="flex-1 font-medium">
-            {t('language')}
-          </Text>
+          <View className="flex-row items-center flex-1">
+            <View className="p-2 rounded-xl bg-muted/40 mr-3">
+              <Ionicons name="globe-outline" size={20} color="white" />
+            </View>
+            <Text variant="p" className="font-medium">
+              {t('language')}
+            </Text>
+          </View>
           <View className="flex-row items-center space-x-2">
             <Text className="text-muted-foreground">
               {language === 'id' ? 'Indonesia' : 'English'}
@@ -84,13 +107,21 @@ export const PreferencesSection = () => {
         <Separator />
 
         <Pressable 
-          className="flex-row items-center justify-between px-4 py-4 active:bg-muted"
-          onPress={() => currencySheetRef.current?.present()}
+          className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-white/5"
+          onPress={() => {
+            Haptics.selectionAsync();
+            currencySheetRef.current?.present();
+          }}
         >
-          <Text variant="p" className="flex-1 font-medium">
-            {t('currency')}
-            {loadingCurrency && <Text variant="small" className="text-muted-foreground ml-2"> (Updating...)</Text>}
-          </Text>
+          <View className="flex-row items-center flex-1">
+            <View className="p-2 rounded-xl bg-muted/40 mr-3">
+              <Ionicons name="cash-outline" size={20} color="white" />
+            </View>
+            <Text variant="p" className="font-medium">
+              {t('currency')}
+              {loadingCurrency && <Text variant="small" className="text-muted-foreground ml-2"> (Updating...)</Text>}
+            </Text>
+          </View>
           <View className="flex-row items-center space-x-2">
             <Text className="text-muted-foreground">
               {displayCurrency}

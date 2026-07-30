@@ -1,5 +1,5 @@
 import { PreferencesSection } from "@/components/settings/preferences-section";
-import { RecordsSection } from "@/components/settings/records-section";
+
 import { SyncCard } from "@/components/settings/sync-card";
 import { UserCard } from "@/components/settings/user-card";
 import {
@@ -20,6 +20,8 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { Link } from "expo-router";
+import Ionicons from "@react-native-vector-icons/ionicons";
+import * as Haptics from "expo-haptics";
 
 export default function Settings() {
   const [deleteRecordsOpen, setDeleteRecordsOpen] = useState(false);
@@ -58,15 +60,19 @@ export default function Settings() {
         <View className="mx-4 mb-6 overflow-hidden border rounded-2xl border-white/5 bg-card">
           <Link href="/wallets" asChild>
             <Pressable
-              className="flex-row items-center justify-between px-4 py-4"
+              className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-white/5"
               accessibilityRole="button"
+              onPressIn={() => Haptics.selectionAsync()}
             >
-              <Text className="flex-1 text-base font-medium">
-                {t('manage_wallets')}
-              </Text>
-              <Text className="text-base leading-none text-muted-foreground">
-                ›
-              </Text>
+              <View className="flex-row items-center flex-1">
+                <View className="p-2 rounded-xl bg-muted/40 mr-3">
+                  <Ionicons name="wallet-outline" size={20} color="white" />
+                </View>
+                <Text className="text-base font-medium">
+                  {t('manage_wallets')}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
             </Pressable>
           </Link>
         </View>
@@ -75,23 +81,28 @@ export default function Settings() {
         <SectionTitle title="Preferences" />
         <PreferencesSection />
 
-        {/* Records */}
-        <SectionTitle title="Records" />
-        <RecordsSection />
 
         {/* Danger Zone */}
         {/* <SectionTitle title="Danger Zone" /> */}
         <View className="mx-4 mb-8 overflow-hidden border rounded-2xl border-white/5 bg-card">
           <Pressable
-            className="flex-row items-center justify-between px-4 py-4"
+            className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-destructive/10"
             accessibilityRole="button"
             accessible={true}
-            onPress={() => setDeleteRecordsOpen(true)}
+            onPress={() => {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+              setDeleteRecordsOpen(true);
+            }}
           >
-            <Text className="flex-1 text-sm font-medium text-destructive">
-              {t('delete_all_records')}
-            </Text>
-            <Text className="text-base leading-none text-destructive">›</Text>
+            <View className="flex-row items-center flex-1">
+              <View className="p-2 rounded-xl bg-destructive/20 mr-3">
+                <Ionicons name="trash-outline" size={20} color="#ef4444" />
+              </View>
+              <Text className="text-sm font-medium text-destructive">
+                {t('delete_all_records')}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color="#ef4444" />
           </Pressable>
         </View>
 
