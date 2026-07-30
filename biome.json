@@ -3,11 +3,24 @@
   "vcs": {
     "enabled": false,
     "clientKind": "git",
-    "useIgnoreFile": false
+    "useIgnoreFile": true
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!**/node_modules", "!**/.expo", "!**/dist", "!**/coverage"]
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/.expo",
+      "!**/dist",
+      "!**/coverage",
+      "!**/build",
+      "!**/out",
+      "!**/public",
+      "!**/ios",
+      "!**/android",
+      "!**/.git",
+      "!expo-env.d.ts"
+    ]
   },
   "formatter": {
     "enabled": true,
