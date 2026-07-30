@@ -3,17 +3,21 @@
     "name": "spendsense",
     "slug": "spendsense",
     "version": "1.0.0",
+    "description": "SpendSense - Personal Finance App",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "spendsense",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
+      "bundleIdentifier": "com.spendsense.app",
       "supportsTablet": true
     },
     "android": {
+      "package": "com.spendsense.app",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#10b981",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -41,9 +45,9 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#09090b",
           "dark": {
-            "backgroundColor": "#000000"
+            "backgroundColor": "#09090b"
           }
         }
       ],
