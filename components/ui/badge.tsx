@@ -1,6 +1,6 @@
-import React from "react";
-import { View, Text } from "react-native";
 import { cva, type VariantProps } from "class-variance-authority";
+import React from "react";
+import { Text, View } from "react-native";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva("flex-row items-center rounded-full px-2.5 py-0.5", {

@@ -1,6 +1,6 @@
-import React from "react";
-import { View, TextInput, useColorScheme, Platform } from "react-native";
 import { cva, type VariantProps } from "class-variance-authority";
+import React from "react";
+import { Platform, TextInput, useColorScheme, View } from "react-native";
 import { cn } from "@/lib/utils";
 
 const inputVariants = cva(

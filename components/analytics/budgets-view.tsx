@@ -1,12 +1,12 @@
+import { BottomSheetModal } from "@gorhom/bottom-sheet";
+import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import { useEffect, useRef } from "react";
+import { Pressable, ScrollView, View } from "react-native";
 import { BudgetCard } from "@/components/budgets/budget-card";
 import { BudgetSheet } from "@/components/budgets/budget-sheet";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { useBudgetStore } from "@/store/useBudgetStore";
-import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
-import { useEffect, useRef } from "react";
-import { Pressable, ScrollView, View } from "react-native";
 
 export function BudgetsView() {
   const budgets = useBudgetStore((state) => state.budgets);

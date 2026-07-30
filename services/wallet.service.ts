@@ -1,8 +1,8 @@
-import { db } from "@/db/client";
-import { Transactions, Wallets, Tombstones } from "@/db/schema";
-import type { CreateWalletInput } from "@/db/validation";
 import { createId } from "@paralleldrive/cuid2";
 import { eq } from "drizzle-orm";
+import { db } from "@/db/client";
+import { Tombstones, Transactions, Wallets } from "@/db/schema";
+import type { CreateWalletInput } from "@/db/validation";
 import type { ITransaction } from "./transaction.service";
 
 export type IWallet = {

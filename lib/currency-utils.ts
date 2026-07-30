@@ -1,5 +1,5 @@
-import { useSettingsStore } from "@/store/useSettingsStore";
 import { useCallback } from "react";
+import { useSettingsStore } from "@/store/useSettingsStore";
 
 export const fetchExchangeRate = async (targetCurrency: string): Promise<number> => {
   if (targetCurrency === "IDR") return 1.0;

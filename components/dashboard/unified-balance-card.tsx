@@ -1,14 +1,14 @@
+import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import * as Haptics from "expo-haptics";
+import { Pressable, ScrollView, View } from "react-native";
+import { useThemeColor } from "@/lib/colors";
+import { useCurrencyFormatter } from "@/lib/currency-utils";
+import { cn } from "@/lib/utils";
 import type { ITransaction } from "@/services/transaction.service";
 import type { IWallet } from "@/services/wallet.service";
-import { ScrollView, View, Pressable } from "react-native";
 import { AreaChart } from "../ui/area-chart";
 import { Card, CardContent } from "../ui/card";
 import { Text } from "../ui/text";
-import { useCurrencyFormatter } from "@/lib/currency-utils";
-import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
-import { cn } from "@/lib/utils";
-import { useThemeColor } from "@/lib/colors";
-import * as Haptics from "expo-haptics";
 
 export interface UnifiedBalanceCardProps {
   balance: number;

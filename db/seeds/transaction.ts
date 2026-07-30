@@ -1,7 +1,7 @@
-import type { ITransaction } from "@/services/transaction.service";
+import { createId } from "@paralleldrive/cuid2";
 import { count, eq } from "drizzle-orm";
 import type { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
-import { createId } from "@paralleldrive/cuid2";
+import type { ITransaction } from "@/services/transaction.service";
 import { Transactions, Wallets } from "../schema";
 import { defaultCategories } from "./category";
 import { defaultWallets } from "./wallet";

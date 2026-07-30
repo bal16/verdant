@@ -1,14 +1,14 @@
+import { BottomSheetModal } from "@gorhom/bottom-sheet";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { router } from "expo-router";
+import { useEffect, useRef } from "react";
+import { Pressable, ScrollView, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { WalletSheet } from "@/components/wallets/wallet-sheet";
 import { useThemeColor } from "@/lib/colors";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { useWalletStore } from "@/store/useWalletStore";
-import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { router } from "expo-router";
-import { useEffect, useRef } from "react";
-import { Pressable, ScrollView, View } from "react-native";
 
 export default function WalletsScreen() {
   const formatCurrency = useCurrencyFormatter();

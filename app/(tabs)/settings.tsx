@@ -1,5 +1,10 @@
+import Ionicons from "@react-native-vector-icons/ionicons";
+import * as Haptics from "expo-haptics";
+import { Link } from "expo-router";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, View } from "react-native";
 import { PreferencesSection } from "@/components/settings/preferences-section";
-
 import { SyncCard } from "@/components/settings/sync-card";
 import { UserCard } from "@/components/settings/user-card";
 import {
@@ -15,13 +20,6 @@ import {
 import { Text } from "@/components/ui/text";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
-
-import Ionicons from "@react-native-vector-icons/ionicons";
-import * as Haptics from "expo-haptics";
-import { Link } from "expo-router";
 
 export default function Settings() {
   const [deleteRecordsOpen, setDeleteRecordsOpen] = useState(false);

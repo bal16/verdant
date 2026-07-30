@@ -1,7 +1,7 @@
-import { cn } from "@/lib/utils";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import React, { useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
+import { cn } from "@/lib/utils";
 import { Calendar } from "./calendar";
 
 export interface DatePickerProps {

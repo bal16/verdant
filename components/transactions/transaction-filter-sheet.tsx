@@ -1,15 +1,15 @@
+import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
+import Ionicons from "@react-native-vector-icons/ionicons";
+import { forwardRef, useEffect, useState } from "react";
+import { Pressable, View } from "react-native";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
 import { useCategoryStore } from "@/store/useCategoryStore";
-import { useTransactionStore, type TransactionFilters } from "@/store/useTransactionStore";
+import { type TransactionFilters, useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
-import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
-import Ionicons from "@react-native-vector-icons/ionicons";
-import { forwardRef, useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
 
 const TRANSACTION_TYPES = [
   { label: "All Types", value: "" },

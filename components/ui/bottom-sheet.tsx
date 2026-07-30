@@ -1,13 +1,13 @@
-import { useThemeColor } from "@/lib/colors";
-import { cn } from "@/lib/utils";
 import {
   BottomSheetBackdrop,
   BottomSheetModal,
-  BottomSheetView,
   type BottomSheetModalProps,
+  BottomSheetView,
 } from "@gorhom/bottom-sheet";
 import React, { forwardRef, useCallback } from "react";
 import { View } from "react-native";
+import { useThemeColor } from "@/lib/colors";
+import { cn } from "@/lib/utils";
 import { useTheme } from "./theme-provider";
 
 export interface BottomSheetProps extends Omit<BottomSheetModalProps, "children" | "ref"> {

@@ -1,5 +1,5 @@
-import { getCategories, type ICategory } from "@/services/category.service";
 import { create } from "zustand";
+import { getCategories, type ICategory } from "@/services/category.service";
 
 interface CategoryState {
   categories: ICategory[];

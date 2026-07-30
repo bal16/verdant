@@ -1,7 +1,7 @@
-import type { IWallet } from "@/services/wallet.service";
 import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { count } from "drizzle-orm";
 import type { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
+import type { IWallet } from "@/services/wallet.service";
 import { Wallets } from "../schema";
 
 type WalletSeed = Pick<IWallet, "id" | "name" | "type" | "balance"> & {

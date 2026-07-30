@@ -1,17 +1,17 @@
+import { BottomSheetModal } from "@gorhom/bottom-sheet";
+import Ionicons from "@react-native-vector-icons/ionicons";
+import * as Haptics from "expo-haptics";
+import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
+import { useThemeColor } from "@/lib/colors";
+import { fetchExchangeRate } from "@/lib/currency-utils";
+import { useSettingsStore } from "@/store/useSettingsStore";
+import { BottomSheet } from "../ui/bottom-sheet";
 import { Separator } from "../ui/separator";
 import { Switch } from "../ui/switch";
 import { Text } from "../ui/text";
 import { useTheme } from "../ui/theme-provider";
-import { useSettingsStore } from "@/store/useSettingsStore";
-import { useTranslation } from "react-i18next";
-import { fetchExchangeRate } from "@/lib/currency-utils";
-import { useRef, useState } from "react";
-import { BottomSheet } from "../ui/bottom-sheet";
-import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import Ionicons from "@react-native-vector-icons/ionicons";
-import { useThemeColor } from "@/lib/colors";
-import * as Haptics from "expo-haptics";
 
 const DarkModeToggle = () => {
   const { resolvedTheme, toggleTheme } = useTheme();

@@ -1,6 +1,6 @@
-import React, { useState } from "react";
-import { View, Text, Pressable } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
+import React, { useState } from "react";
+import { Pressable, Text, View } from "react-native";
 import { cn } from "@/lib/utils";
 
 export interface CalendarProps {

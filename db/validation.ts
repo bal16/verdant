@@ -1,6 +1,6 @@
-import { z } from "zod";
 import { createInsertSchema } from "drizzle-orm/zod";
-import { Wallets, Categories, Transactions, Budgets } from "./schema";
+import { z } from "zod";
+import { Budgets, Categories, Transactions, Wallets } from "./schema";
 
 // ==========================================
 // WALLETS

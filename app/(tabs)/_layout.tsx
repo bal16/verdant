@@ -1,6 +1,3 @@
-import { Text } from "@/components/ui/text";
-import { useThemeColor } from "@/lib/colors";
-import { useTransactionStore } from "@/store/useTransactionStore";
 import { Ionicons, type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { PortalHost } from "@rn-primitives/portal";
 import * as Haptics from "expo-haptics";
@@ -8,6 +5,9 @@ import { Tabs, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
+import { Text } from "@/components/ui/text";
+import { useThemeColor } from "@/lib/colors";
+import { useTransactionStore } from "@/store/useTransactionStore";
 
 const TabsLayout = () => {
   const { t } = useTranslation();

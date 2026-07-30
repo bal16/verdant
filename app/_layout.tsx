@@ -13,11 +13,11 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import migrations from "../drizzle/migrations";
 import "../global.css";
 import {
-  useFonts,
   PlusJakartaSans_400Regular,
   PlusJakartaSans_500Medium,
   PlusJakartaSans_600SemiBold,
   PlusJakartaSans_700Bold,
+  useFonts,
 } from "@expo-google-fonts/plus-jakarta-sans";
 
 // Mencegah SplashScreen menutup otomatis secara prematur

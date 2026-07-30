@@ -1,12 +1,12 @@
-import {
-  createBudget,
-  getBudgets,
-  updateBudget as updateBudgetService,
-  deleteBudget as deleteBudgetService,
-  type CreateBudgetInput,
-  type IBudget,
-} from "@/services/budget.service";
 import { create } from "zustand";
+import {
+  type CreateBudgetInput,
+  createBudget,
+  deleteBudget as deleteBudgetService,
+  getBudgets,
+  type IBudget,
+  updateBudget as updateBudgetService,
+} from "@/services/budget.service";
 
 interface BudgetState {
   budgets: IBudget[];

@@ -1,12 +1,12 @@
+import { create } from "zustand";
 import {
+  type CreateWalletInput,
   createWallet as createWalletService,
   deleteWallet as deleteWalletService,
   getWallets,
-  updateWallet as updateWalletService,
-  type CreateWalletInput,
   type IWallet,
+  updateWallet as updateWalletService,
 } from "@/services/wallet.service";
-import { create } from "zustand";
 
 interface WalletState {
   wallets: IWallet[];

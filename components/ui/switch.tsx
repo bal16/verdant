@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Switch as RNSwitch, useColorScheme } from "react-native";
+import { Switch as RNSwitch, useColorScheme, View } from "react-native";
 import { cn } from "@/lib/utils";
 
 export interface SwitchProps extends React.ComponentPropsWithoutRef<typeof RNSwitch> {

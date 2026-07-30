@@ -1,6 +1,6 @@
+import { cva, type VariantProps } from "class-variance-authority";
 import React from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const safeAreaVariants = cva("flex-1", {

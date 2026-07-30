@@ -1,3 +1,8 @@
+import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import { useRouter } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { SectionList, View } from "react-native";
 import { TransactionCard } from "@/components/dashboard/transaction-card";
 import { UnifiedBalanceCard } from "@/components/dashboard/unified-balance-card";
 import { Button } from "@/components/ui/button";
@@ -5,11 +10,6 @@ import { Text } from "@/components/ui/text";
 import { groupTransactionsByDate } from "@/lib/date-utils";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
-import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
-import { useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { SectionList, View } from "react-native";
 
 export default function Dashboard() {
   const { t } = useTranslation();

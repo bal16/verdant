@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { View, LayoutChangeEvent } from "react-native";
-import Svg, { Path, G, Text as SvgText } from "react-native-svg";
+import { LayoutChangeEvent, View } from "react-native";
+import Svg, { G, Path, Text as SvgText } from "react-native-svg";
 import { cn } from "@/lib/utils";
 
 export interface RadialChartSegment {

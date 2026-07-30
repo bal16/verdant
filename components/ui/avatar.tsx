@@ -1,6 +1,6 @@
-import React, { useState } from "react";
-import { View, Image, Text } from "react-native";
 import { cva, type VariantProps } from "class-variance-authority";
+import React, { useState } from "react";
+import { Image, Text, View } from "react-native";
 import { cn } from "@/lib/utils";
 
 const avatarVariants = cva("items-center justify-center rounded-full bg-muted overflow-hidden", {

@@ -1,4 +1,3 @@
-import { cn } from "@/lib/utils";
 import React, { useRef, useState } from "react";
 import {
   Dimensions,
@@ -12,6 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
+import { cn } from "@/lib/utils";
 
 export interface SelectOption {
   label: string;

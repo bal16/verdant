@@ -1,7 +1,7 @@
-import { cn } from "@/lib/utils";
 import { useSegments } from "expo-router"; // <-- TAMBAHKAN INI
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { Appearance, useColorScheme as useNativeColorScheme, View } from "react-native";
+import { cn } from "@/lib/utils";
 
 type Theme = "light" | "dark" | "system";
 

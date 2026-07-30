@@ -1,6 +1,6 @@
+import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { Categories, Transactions } from "@/db/schema";
-import { eq, sql, and, gte, lte } from "drizzle-orm";
 import type { ITransaction } from "./transaction.service";
 
 export type ICategory = {

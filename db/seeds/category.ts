@@ -1,8 +1,8 @@
 import { createId } from "@paralleldrive/cuid2";
-import type { ICategory } from "@/services/category.service";
 import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { count } from "drizzle-orm";
 import type { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
+import type { ICategory } from "@/services/category.service";
 import { Categories } from "../schema";
 
 type CategorySeed = Pick<ICategory, "id" | "name" | "type" | "color"> & {

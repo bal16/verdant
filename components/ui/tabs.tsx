@@ -1,6 +1,6 @@
-import React, { createContext, useContext, useState } from "react";
-import { View, Pressable, Text } from "react-native";
 import { cva } from "class-variance-authority";
+import React, { createContext, useContext, useState } from "react";
+import { Pressable, Text, View } from "react-native";
 import { cn } from "@/lib/utils";
 
 type TabsVariant = "filled" | "line";

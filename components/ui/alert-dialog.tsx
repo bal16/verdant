@@ -1,8 +1,8 @@
 import React from "react";
-import { View, Pressable, Text, Modal } from "react-native";
+import { Modal, Pressable, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { entering, exiting } from "./animate";
 import { cn } from "@/lib/utils";
+import { entering, exiting } from "./animate";
 
 export interface AlertDialogProps {
   open: boolean;

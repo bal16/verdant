@@ -1,10 +1,10 @@
-import { exportDataJSON, exportTransactionsCSV, importDataJSON } from "@/services/sync.service";
+import * as Haptics from "expo-haptics";
 import { useState } from "react";
 import { Alert, View } from "react-native";
+import { exportDataJSON, exportTransactionsCSV, importDataJSON } from "@/services/sync.service";
 import { Button } from "../ui/button";
-import { Text } from "../ui/text";
 import { Switch } from "../ui/switch";
-import * as Haptics from "expo-haptics";
+import { Text } from "../ui/text";
 
 export const SyncCard = () => {
   const [isSyncing, setIsSyncing] = useState(false);

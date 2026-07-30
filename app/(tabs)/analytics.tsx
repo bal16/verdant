@@ -1,3 +1,9 @@
+import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import { useFocusEffect } from "expo-router";
+import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import { View } from "react-native";
+import { FlatList } from "react-native-gesture-handler";
 import { BudgetsView } from "@/components/analytics/budgets-view";
 import { CategoryCard } from "@/components/analytics/category-card";
 import { Button } from "@/components/ui/button";
@@ -8,12 +14,6 @@ import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { useCategoryStore } from "@/store/useCategoryStore";
-import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
-import { useFocusEffect } from "expo-router";
-import { useCallback } from "react";
-import { useTranslation } from "react-i18next";
-import { View } from "react-native";
-import { FlatList } from "react-native-gesture-handler";
 
 export default function Analytics() {
   const { t } = useTranslation();

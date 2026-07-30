@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useState } from "react";
-import { View, Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { entering, exiting } from "./animate";
 import { cn } from "@/lib/utils";
+import { entering, exiting } from "./animate";
 
 const CollapsibleCtx = createContext<{ isOpen: boolean; toggle: () => void }>({
   isOpen: false,

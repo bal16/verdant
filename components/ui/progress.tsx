@@ -1,6 +1,6 @@
+import * as ProgressPrimitive from "@rn-primitives/progress";
 import React from "react";
 import { View } from "react-native";
-import * as ProgressPrimitive from "@rn-primitives/progress";
 import { cn } from "@/lib/utils";
 
 export interface ProgressProps extends React.ComponentPropsWithoutRef<typeof View> {

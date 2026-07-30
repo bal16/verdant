@@ -1,8 +1,8 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { View } from "react-native";
-import { Text } from "../ui/text";
-import type { IWallet } from "@/services/wallet.service";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
+import type { IWallet } from "@/services/wallet.service";
+import { Text } from "../ui/text";
 
 export interface WalletCardProps {
   wallet: IWallet;

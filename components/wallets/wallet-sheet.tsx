@@ -1,3 +1,9 @@
+import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
+import { zodResolver } from "@hookform/resolvers/zod";
+import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import { forwardRef, useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { Pressable, View } from "react-native";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,15 +19,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Text } from "@/components/ui/text";
-import { createWalletSchema, type CreateWalletInput } from "@/db/validation";
+import { type CreateWalletInput, createWalletSchema } from "@/db/validation";
 import { useThemeColor } from "@/lib/colors";
 import { useWalletStore } from "@/store/useWalletStore";
-import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
-import { zodResolver } from "@hookform/resolvers/zod";
-import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
-import { forwardRef, useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { Pressable, View } from "react-native";
 
 const ICONS: IoniconsIconName[] = [
   "wallet-outline",
