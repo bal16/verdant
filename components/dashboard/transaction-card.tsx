@@ -26,8 +26,16 @@ export const TransactionCard = ({ transaction, onPress, isHidden }: TransactionC
     <Pressable onPress={onPress}>
       <View className="flex-row items-center justify-between w-full p-4 mb-6 border rounded-lg bg-card border-border">
         <View className="flex-row items-center justify-between gap-10 ">
-          <View className="p-3 rounded-lg bg-muted-foreground/10">
-            <Text className="text-muted-foreground">
+          <View className="p-3 rounded-xl bg-muted/40">
+            <Text
+              className={
+                transaction.type === "expense"
+                  ? "text-expense"
+                  : transaction.type === "income"
+                  ? "text-income"
+                  : "text-primary"
+              }
+            >
               <Ionicons name={transaction.icon} size={24} color="currentColor" />
             </Text>
           </View>
@@ -42,12 +50,18 @@ export const TransactionCard = ({ transaction, onPress, isHidden }: TransactionC
           </View>
         </View>
         {/* expense (-) income (+) transfer (none) */}
-        <View
-          className={
-            transaction.type === "expense" ? "text-destructive" : transaction.type === "income" ? "text-green-500" : "text-blue-500"
-          }
-        >
-          <Text variant="p" className="text-xl font-semibold">
+        <View>
+          <Text
+            variant="p"
+            className={`text-xl font-semibold ${
+              transaction.type === "expense"
+                ? "text-expense"
+                : transaction.type === "income"
+                ? "text-income"
+                : "text-primary"
+            }`}
+            style={{ fontVariant: ["tabular-nums"] }}
+          >
             {isHidden ? "********" : (
               <>
                 {transaction.type === "expense" ? "-" : transaction.type === "income" ? "+" : ""}

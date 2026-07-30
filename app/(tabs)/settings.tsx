@@ -55,7 +55,7 @@ export default function Settings() {
 
         {/* Configuration */}
         <SectionTitle title="Configuration" />
-        <View className="mx-4 mb-6 overflow-hidden border rounded-2xl border-border bg-card">
+        <View className="mx-4 mb-6 overflow-hidden border rounded-2xl border-white/5 bg-card">
           <Link href="/wallets" asChild>
             <Pressable
               className="flex-row items-center justify-between px-4 py-4"
@@ -81,7 +81,7 @@ export default function Settings() {
 
         {/* Danger Zone */}
         {/* <SectionTitle title="Danger Zone" /> */}
-        <View className="mx-4 mb-8 overflow-hidden border rounded-2xl border-destructive/30 bg-card">
+        <View className="mx-4 mb-8 overflow-hidden border rounded-2xl border-white/5 bg-card">
           <Pressable
             className="flex-row items-center justify-between px-4 py-4"
             accessibilityRole="button"

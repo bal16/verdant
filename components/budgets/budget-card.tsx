@@ -29,7 +29,9 @@ export const BudgetCard = ({ budget, onPress }: BudgetCardProps) => {
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center flex-1 gap-3">
           <View className="p-3 rounded-xl bg-primary/10">
-            <Ionicons name={budget.icon} size={24} className="text-primary" />
+            <Text className="text-primary">
+              <Ionicons name={budget.icon} size={24} color="currentColor" />
+            </Text>
           </View>
 
           <View className="flex-1 pr-2">
@@ -40,13 +42,21 @@ export const BudgetCard = ({ budget, onPress }: BudgetCardProps) => {
             >
               {budget.name}
             </Text>
-            <Text variant="small" className="font-semibold text-muted-foreground mt-0.5">
+            <Text 
+              variant="small" 
+              className="font-semibold text-muted-foreground mt-0.5"
+              style={{ fontVariant: ["tabular-nums"] }}
+            >
               {formatCurrency(budget.spent)} / {formatCurrency(budget.total)}
             </Text>
           </View>
         </View>
         <View className="items-end justify-center">
-          <Text variant="p" className="text-lg font-bold">
+          <Text 
+            variant="p" 
+            className="text-lg font-bold"
+            style={{ fontVariant: ["tabular-nums"] }}
+          >
             {spentPercentage.toFixed(0)}%
           </Text>
           <Text variant="small" className="text-muted-foreground">
@@ -60,19 +70,25 @@ export const BudgetCard = ({ budget, onPress }: BudgetCardProps) => {
           value={Math.min(spentPercentage, 100)}
           indicatorClassName={
             spentPercentageCategory === "Low"
-              ? "bg-green-500"
+              ? "bg-primary"
               : spentPercentageCategory === "Medium"
-                ? "bg-yellow-500"
-                : "bg-red-500"
+                ? "bg-amber-500"
+                : "bg-expense"
           }
         />
         <View className="flex-row justify-end mt-2">
           {isOverbudget ? (
-            <Text className="text-xs font-medium text-red-500">
+            <Text 
+              className="text-xs font-medium text-expense"
+              style={{ fontVariant: ["tabular-nums"] }}
+            >
               Overbudget: {formatCurrency(Math.abs(remaining))}
             </Text>
           ) : (
-            <Text className="text-xs font-medium text-muted-foreground">
+            <Text 
+              className="text-xs font-medium text-muted-foreground"
+              style={{ fontVariant: ["tabular-nums"] }}
+            >
               Remaining: {formatCurrency(remaining)}
             </Text>
           )}

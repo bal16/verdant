@@ -110,7 +110,10 @@ export default function Analytics() {
               className="absolute items-center justify-center"
               pointerEvents="none"
             >
-              <Text className="text-xl font-bold text-center">
+              <Text 
+                className="text-xl font-bold text-center"
+                style={{ fontVariant: ["tabular-nums"] }}
+              >
                 {formatCurrency(monthlyExpense)}
               </Text>
               <Text className="text-sm text-center text-muted-foreground">

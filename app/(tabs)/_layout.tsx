@@ -10,6 +10,7 @@ import { useTransactionStore } from "@/store/useTransactionStore";
 import { useEffect } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
+import * as Haptics from "expo-haptics";
 
 const TabsLayout = () => {
   const { t } = useTranslation();
@@ -91,10 +92,11 @@ const TabsLayout = () => {
               listeners={
                 tab.name === "quick-add"
                   ? {
-                      tabPress: (e) => {
-                        e.preventDefault();
-                        router.push("/add-transaction");
-                      },
+                    tabPress: (e) => {
+                      e.preventDefault();
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      router.push("/add-transaction");
+                    },
                     }
                   : undefined
               }
@@ -102,11 +104,11 @@ const TabsLayout = () => {
                 title: tab.title,
                 tabBarIcon: ({ color, size, focused }) =>
                   tab.name === "quick-add" ? (
-                    <View className="absolute items-center justify-center overflow-visible size-[4.5rem] bottom-0.5  bg-background rounded-full">
+                    <View className="absolute items-center justify-center size-[3.5rem] bottom-2 bg-primary rounded-full shadow-lg">
                       <Ionicons
-                        name={tab.icon}
-                        size={size * 2.5}
-                        color={primaryColor}
+                        name="add"
+                        size={size * 1.5}
+                        color="#ffffff"
                       />
                     </View>
                   ) : (

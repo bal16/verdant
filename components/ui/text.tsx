@@ -29,8 +29,12 @@ export interface TextProps
   className?: string;
 }
 
-export function Text({ variant, className, ...props }: TextProps) {
+export function Text({ variant, className, style, ...props }: TextProps) {
   return (
-    <RNText className={cn(textVariants({ variant }), className)} {...props} />
+    <RNText
+      className={cn(textVariants({ variant }), className)}
+      style={[{ fontFamily: "PlusJakartaSans" }, style]}
+      {...props}
+    />
   );
 }

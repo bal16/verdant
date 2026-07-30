@@ -1,6 +1,7 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { Pressable, View } from "react-native";
+import { Pressable } from "react-native";
 import { Text } from "./ui/text";
+import * as Haptics from "expo-haptics";
 
 type NumpadProps = {
   name: string;
@@ -24,21 +25,36 @@ export const numpadKeys = [
 ];
 
 export const Numpad = ({ name, onPress, onLongPress }: NumpadProps) => {
+  const handlePress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    onPress(name);
+  };
+
+  const handleLongPress = () => {
+    if (onLongPress) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      onLongPress();
+    }
+  };
+
   return (
-    <View className="items-center justify-center w-[31%] h-16 m-1 bg-yellow-500 rounded-lg active:bg-muted">
-      <Pressable
-        onPress={() => onPress(name)}
-        onLongPress={onLongPress}
-        className="items-center justify-center w-full h-16 rounded-lg bg-card active:bg-muted"
-      >
-        {name === "backspace" ? (
-          <Text>
-            <Ionicons name="backspace-outline" size={28} color="currentColor" />
-          </Text>
-        ) : (
-          <Text className="text-3xl font-semibold text-foreground">{name}</Text>
-        )}
-      </Pressable>
-    </View>
+    <Pressable
+      onPress={handlePress}
+      onLongPress={handleLongPress}
+      className="items-center justify-center w-[31%] h-16 m-1 rounded-2xl bg-card border border-border active:scale-95 active:bg-muted"
+    >
+      {name === "backspace" ? (
+        <Text>
+          <Ionicons name="backspace-outline" size={28} color="currentColor" />
+        </Text>
+      ) : (
+        <Text
+          className="text-2xl font-semibold text-foreground"
+          style={{ fontVariant: ["tabular-nums"] }}
+        >
+          {name}
+        </Text>
+      )}
+    </Pressable>
   );
 };

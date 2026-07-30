@@ -45,7 +45,7 @@ export const SyncCard = () => {
 
   return (
     <View
-      className="flex p-4 mx-4 mb-6 border rounded-2xl border-border bg-card"
+      className="flex p-4 mx-4 mb-6 border rounded-2xl border-white/5 bg-card"
       accessible={true}
     >
       <View className="flex-row items-center">

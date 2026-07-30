@@ -42,7 +42,6 @@ import {
 } from "@/components/ui/collapsible";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
 import { Text } from "@/components/ui/text";
 
 type TransactionType = "expense" | "income" | "transfer";
@@ -216,19 +215,36 @@ export default function AddTransactionScreen() {
             <Text variant="h3" className="mr-2 font-semibold">
               {initialTransaction ? "Edit" : "New"}
             </Text>
-            <View className="self-start">
-              <Select
-                value={transactionType}
-                onValueChange={(val) =>
-                  handleTypeChange(val as TransactionType)
-                }
-                options={[
-                  { label: "Expense", value: "expense" },
-                  { label: "Income", value: "income" },
-                  { label: "Transfer", value: "transfer" },
-                ]}
-                className="px-1 bg-transparent border-0 h-9 w-28"
-              />
+            <View className="flex-row p-1 bg-muted/50 rounded-xl">
+              {[
+                { label: "Expense", value: "expense" },
+                { label: "Income", value: "income" },
+                { label: "Transfer", value: "transfer" },
+              ].map((type) => (
+                <Pressable
+                  key={type.value}
+                  onPress={() => handleTypeChange(type.value as TransactionType)}
+                  className={`px-3 py-1.5 rounded-lg ${
+                    transactionType === type.value
+                      ? transactionType === "expense"
+                        ? "bg-expense"
+                        : transactionType === "income"
+                        ? "bg-income"
+                        : "bg-primary"
+                      : "bg-transparent"
+                  }`}
+                >
+                  <Text
+                    className={`text-sm font-medium ${
+                      transactionType === type.value
+                        ? "text-white"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    {type.label}
+                  </Text>
+                </Pressable>
+              ))}
             </View>
           </View>
           <View className="flex-row items-center space-x-2">
@@ -262,16 +278,34 @@ export default function AddTransactionScreen() {
             {/* Amount Display */}
             <View className="items-center py-6 border-b border-border">
               <View className="flex-row items-baseline space-x-2">
-                <Text className="text-2xl font-semibold text-muted-foreground">
+                <Text className={`text-2xl font-semibold ${
+                    transactionType === "expense"
+                      ? "text-expense"
+                      : transactionType === "income"
+                      ? "text-income"
+                      : "text-primary"
+                  }`}>
                   {currencySymbol}
                 </Text>
                 <View className="flex-row items-center space-x-1">
-                  <Text className="text-5xl font-bold tracking-tight text-foreground">
+                  <Text className={`text-5xl font-bold tracking-tight ${
+                    transactionType === "expense"
+                      ? "text-expense"
+                      : transactionType === "income"
+                      ? "text-income"
+                      : "text-primary"
+                  }`} style={{ fontVariant: ["tabular-nums"] }}>
                     {formattedNumber}
                   </Text>
                   {/* Blinking cursor */}
                   <ReanimatedBlink>
-                    <View className="w-[2px] h-10 rounded-full bg-primary" />
+                    <View className={`w-[2px] h-10 rounded-full ${
+                      transactionType === "expense"
+                        ? "bg-expense"
+                        : transactionType === "income"
+                        ? "bg-income"
+                        : "bg-primary"
+                    }`} />
                   </ReanimatedBlink>
                 </View>
               </View>
@@ -320,7 +354,7 @@ export default function AddTransactionScreen() {
                     key={wallet.id}
                     onPress={() => setSelectedWalletId(wallet.id)}
                     className={`flex-row items-center px-4 py-2 rounded-xl border ${selectedWalletId === wallet.id
-                        ? "bg-primary/10 border-primary"
+                        ? "bg-primary/15 border-primary"
                         : "bg-card border-border"
                       }`}
                   >
@@ -360,7 +394,7 @@ export default function AddTransactionScreen() {
                       key={`target-${wallet.id}`}
                       onPress={() => setTargetWalletId(wallet.id)}
                       className={`flex-row items-center px-4 py-2 rounded-xl border ${targetWalletId === wallet.id
-                          ? "bg-primary/10 border-primary"
+                          ? "bg-primary/15 border-primary"
                           : "bg-card border-border"
                         }`}
                     >
@@ -420,14 +454,14 @@ export default function AddTransactionScreen() {
                       >
                         <View
                           className={`size-14 items-center justify-center rounded-2xl border-2 ${selectedCategory === category.id
-                              ? "bg-primary border-primary"
+                              ? "bg-primary/20 border-primary"
                               : "bg-card border-transparent"
                             }`}
                         >
                           <Text
                             className={
                               selectedCategory === category.id
-                                ? "text-primary-foreground"
+                                ? "text-primary"
                                 : "text-muted-foreground"
                             }
                           >
@@ -463,14 +497,14 @@ export default function AddTransactionScreen() {
                         >
                           <View
                             className={`size-14 items-center justify-center rounded-2xl border-2 ${selectedCategory === category.id
-                                ? "bg-primary border-primary"
+                                ? "bg-primary/20 border-primary"
                                 : "bg-card border-transparent"
                               }`}
                           >
                             <Text
                               className={
                                 selectedCategory === category.id
-                                  ? "text-primary-foreground"
+                                  ? "text-primary"
                                   : "text-muted-foreground"
                               }
                             >
@@ -500,7 +534,7 @@ export default function AddTransactionScreen() {
         </View>
 
         {/* Numpad & Save Button */}
-        <View className="px-1 pt-1 bg-muted/30">
+        <View className="px-1 pt-1 bg-card/60">
           <View className="flex-row flex-wrap items-center justify-center">
             {numpadKeys.map((key) => (
               <Numpad
@@ -515,7 +549,7 @@ export default function AddTransactionScreen() {
           <View className="p-4 pb-8 bg-card">
             <Button
               size="lg"
-              className="w-full h-14"
+              className="w-full h-14 active:scale-[0.98]"
               textClassName="text-lg font-semibold"
               disabled={!isValid}
               onPress={handleSave}

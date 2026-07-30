@@ -62,7 +62,7 @@ export const PreferencesSection = () => {
 
   return (
     <>
-      <View className="mx-4 mb-6 overflow-hidden border rounded-2xl border-border bg-card">
+      <View className="mx-4 mb-6 overflow-hidden border rounded-2xl border-white/5 bg-card">
         <DarkModeToggle />
         <Separator />
         

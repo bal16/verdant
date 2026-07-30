@@ -12,6 +12,13 @@ import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import migrations from "../drizzle/migrations";
 import "../global.css";
+import {
+  useFonts,
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+} from "@expo-google-fonts/plus-jakarta-sans";
 
 // Mencegah SplashScreen menutup otomatis secara prematur
 SplashScreen.preventAutoHideAsync();
@@ -20,6 +27,12 @@ export default function RootLayout() {
   // @ts-expect-error
   const { success, error } = useMigrations(db, migrations);
   const [isReady, setIsReady] = useState(false);
+  const [fontsLoaded] = useFonts({
+    PlusJakartaSans: PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+  });
 
   useDrizzleStudio(expoDb);
 
@@ -67,7 +80,7 @@ export default function RootLayout() {
   }
 
   // Jika database belum siap, biarkan SplashScreen Native yang tampil (menghindari merender UI prematur)
-  if (!success || !isReady) {
+  if (!success || !isReady || !fontsLoaded) {
     return null;
   }
 
