@@ -16,12 +16,12 @@ import { Text } from "@/components/ui/text";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
 import React, { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, View } from "react-native";
 
-import { Link } from "expo-router";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import * as Haptics from "expo-haptics";
+import { Link } from "expo-router";
 
 export default function Settings() {
   const [deleteRecordsOpen, setDeleteRecordsOpen] = useState(false);
@@ -41,7 +41,7 @@ export default function Settings() {
     <View className="flex-1 pt-1 bg-background">
       <View className="items-center px-6 pt-2 pb-6">
         <Text variant="h3" className="font-bold">
-          {t('settings')}
+          {t("settings")}
         </Text>
       </View>
 
@@ -65,11 +65,11 @@ export default function Settings() {
               onPressIn={() => Haptics.selectionAsync()}
             >
               <View className="flex-row items-center flex-1">
-                <View className="p-2 rounded-xl bg-muted/40 mr-3">
+                <View className="p-2 mr-3 rounded-xl bg-muted/40">
                   <Ionicons name="wallet-outline" size={20} color="white" />
                 </View>
                 <Text className="text-base font-medium">
-                  {t('manage_wallets')}
+                  {t("manage_wallets")}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
@@ -81,7 +81,6 @@ export default function Settings() {
         <SectionTitle title="Preferences" />
         <PreferencesSection />
 
-
         {/* Danger Zone */}
         {/* <SectionTitle title="Danger Zone" /> */}
         <View className="mx-4 mb-8 overflow-hidden border rounded-2xl border-white/5 bg-card">
@@ -90,16 +89,18 @@ export default function Settings() {
             accessibilityRole="button"
             accessible={true}
             onPress={() => {
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+              Haptics.notificationAsync(
+                Haptics.NotificationFeedbackType.Warning,
+              );
               setDeleteRecordsOpen(true);
             }}
           >
             <View className="flex-row items-center flex-1">
-              <View className="p-2 rounded-xl bg-destructive/20 mr-3">
+              <View className="p-2 mr-3 rounded-xl bg-destructive/20">
                 <Ionicons name="trash-outline" size={20} color="#ef4444" />
               </View>
               <Text className="text-sm font-medium text-destructive">
-                {t('delete_all_records')}
+                {t("delete_all_records")}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color="#ef4444" />
@@ -115,7 +116,7 @@ export default function Settings() {
       <AlertDialog open={deleteRecordsOpen} onOpenChange={setDeleteRecordsOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('delete_all_records')}</AlertDialogTitle>
+            <AlertDialogTitle>{t("delete_all_records")}</AlertDialogTitle>
             <AlertDialogDescription>
               This will permanently delete all transaction history and reset
               wallet balances. Are you sure?
@@ -144,7 +145,7 @@ const SectionTitle = ({ title }: { title: string }) => {
   return (
     <Text
       variant="small"
-      className="px-6 mb-2 font-semibold tracking-widest uppercase text-muted-foreground"
+      className="px-6 mb-4 font-semibold tracking-widest uppercase text-muted-foreground"
     >
       {title}
     </Text>
