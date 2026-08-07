@@ -8,6 +8,7 @@ import {
   type ITransaction,
   updateTransaction as updateTransactionService,
 } from "@/services/transaction.service";
+import { EventBus } from "@/lib/event-bus";
 
 export interface TransactionFilters {
   walletId?: string;
@@ -110,3 +111,8 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
     });
   },
 }));
+
+EventBus.on("sync:completed", () => {
+  useTransactionStore.getState().fetchTransactions();
+  useTransactionStore.getState().fetchDashboardTransactions();
+});

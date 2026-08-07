@@ -7,6 +7,7 @@ import {
   type IWallet,
   updateWallet as updateWalletService,
 } from "@/services/wallet.service";
+import { EventBus } from "@/lib/event-bus";
 
 interface WalletState {
   wallets: IWallet[];
@@ -53,3 +54,5 @@ export const useWalletStore = create<WalletState>((set, get) => ({
     get().fetchWallets();
   },
 }));
+
+EventBus.on("sync:completed", () => useWalletStore.getState().fetchWallets());

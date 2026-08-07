@@ -7,6 +7,7 @@ import {
   type IBudget,
   updateBudget as updateBudgetService,
 } from "@/services/budget.service";
+import { EventBus } from "@/lib/event-bus";
 
 interface BudgetState {
   budgets: IBudget[];
@@ -43,3 +44,5 @@ export const useBudgetStore = create<BudgetState>((set) => ({
     }));
   },
 }));
+
+EventBus.on("sync:completed", () => useBudgetStore.getState().fetchBudgets());

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { getCategories, type ICategory } from "@/services/category.service";
+import { EventBus } from "@/lib/event-bus";
 
 interface CategoryState {
   categories: ICategory[];
@@ -25,3 +26,5 @@ export const useCategoryStore = create<CategoryState>((set, get) => ({
     set({ categories });
   },
 }));
+
+EventBus.on("sync:completed", () => useCategoryStore.getState().fetchCategories());
