@@ -13,6 +13,8 @@ import { Switch } from "../ui/switch";
 import { Text } from "../ui/text";
 import { useTheme } from "../ui/theme-provider";
 
+type Currency = "IDR" | "USD" | "EUR";
+
 const DarkModeToggle = () => {
   const { resolvedTheme, toggleTheme } = useTheme();
   const { t } = useTranslation();
@@ -51,10 +53,14 @@ const DarkModeToggle = () => {
 };
 
 export const PreferencesSection = () => {
-  const { language, setLanguage, displayCurrency, setDisplayCurrency, setExchangeRate } =
-    useSettingsStore();
+  const language = useSettingsStore((s) => s.language);
+  const setLanguage = useSettingsStore((s) => s.setLanguage);
+  const displayCurrency = useSettingsStore((s) => s.displayCurrency);
+  const setDisplayCurrency = useSettingsStore((s) => s.setDisplayCurrency);
+  const setExchangeRate = useSettingsStore((s) => s.setExchangeRate);
+  const lastRateUpdatedAt = useSettingsStore((s) => s.lastRateUpdatedAt);
   const { t } = useTranslation();
-  const [loadingCurrency, setLoadingCurrency] = useState(false);
+  const [loadingCurrency, setLoadingCurrency] = useState<Currency | null>(null);
 
   const languageSheetRef = useRef<BottomSheetModal>(null);
   const currencySheetRef = useRef<BottomSheetModal>(null);
@@ -62,13 +68,23 @@ export const PreferencesSection = () => {
   const primaryColor = useThemeColor("--primary");
 
   const handleCurrencyChange = async (val: string) => {
-    const curr = val as "IDR" | "USD" | "EUR";
+    const curr = val as Currency;
+    if (curr === displayCurrency) return;
     currencySheetRef.current?.dismiss();
-    setLoadingCurrency(true);
-    const rate = await fetchExchangeRate(curr);
-    setExchangeRate(rate);
-    setDisplayCurrency(curr);
-    setLoadingCurrency(false);
+    setLoadingCurrency(curr);
+    try {
+      const rate = await fetchExchangeRate(curr);
+      setExchangeRate(rate, Date.now());
+      setDisplayCurrency(curr);
+    } catch (e) {
+      const stale = lastRateUpdatedAt ? new Date(lastRateUpdatedAt).toLocaleDateString() : null;
+      console.error(
+        t("currency_update_failed") + (stale ? ` — using last rate from ${stale}` : ""),
+        e,
+      );
+    } finally {
+      setLoadingCurrency(null);
+    }
   };
 
   const handleLanguageChange = (val: "en" | "id") => {
@@ -118,15 +134,22 @@ export const PreferencesSection = () => {
             <View className="p-2 rounded-xl bg-muted/40 mr-3">
               <Ionicons name="cash-outline" size={20} color="white" />
             </View>
-            <Text variant="p" className="font-medium">
-              {t("currency")}
-              {loadingCurrency && (
-                <Text variant="small" className="text-muted-foreground ml-2">
-                  {" "}
-                  (Updating...)
+            <View>
+              <Text variant="p" className="font-medium">
+                {t("currency")}
+                {loadingCurrency && (
+                  <Text variant="small" className="text-muted-foreground ml-2">
+                    {" "}
+                    (Updating...)
+                  </Text>
+                )}
+              </Text>
+              {lastRateUpdatedAt && (
+                <Text variant="small" className="text-muted-foreground mt-0.5">
+                  Last updated: {new Date(lastRateUpdatedAt).toLocaleDateString()}
                 </Text>
               )}
-            </Text>
+            </View>
           </View>
           <View className="flex-row items-center space-x-2">
             <Text className="text-muted-foreground">{displayCurrency}</Text>
@@ -165,15 +188,24 @@ export const PreferencesSection = () => {
           {["IDR", "USD", "EUR"].map((curr, idx) => (
             <Pressable
               key={curr}
-              className={`flex-row justify-between items-center py-4 active:bg-muted px-2 ${idx < 2 ? "border-b border-border" : ""}`}
+              disabled={loadingCurrency === curr}
+              className={`flex-row justify-between items-center py-4 active:bg-muted px-2 ${idx < 2 ? "border-b border-border" : ""} ${loadingCurrency === curr ? "opacity-50" : ""}`}
               onPress={() => handleCurrencyChange(curr)}
             >
-              <Text className="text-lg">{curr}</Text>
+              <Text className="text-lg">
+                {curr}
+                {loadingCurrency === curr ? " (Updating...)" : ""}
+              </Text>
               {displayCurrency === curr && (
                 <Ionicons name="checkmark" size={20} color={primaryColor} />
               )}
             </Pressable>
           ))}
+          {lastRateUpdatedAt && (
+            <Text variant="small" className="text-muted-foreground mt-3 text-center">
+              Last updated: {new Date(lastRateUpdatedAt).toLocaleDateString()}
+            </Text>
+          )}
         </View>
       </BottomSheet>
     </>
