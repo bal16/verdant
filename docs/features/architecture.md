@@ -126,6 +126,7 @@ classDiagram
         +string language
         +string displayCurrency
         +number exchangeRate
+        +number lastRateUpdatedAt
         +boolean isAppLockEnabled
     }
     
