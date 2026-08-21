@@ -117,7 +117,7 @@ classDiagram
         }
         class SecureStore {
             <<expo-secure-store>>
-            +@app_pin
+            +@app_pin_hash
         }
     }
     

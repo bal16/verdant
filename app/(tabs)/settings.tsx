@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 import { PreferencesSection } from "@/components/settings/preferences-section";
+import { SecuritySection } from "@/components/settings/security-section";
 import { SyncCard } from "@/components/settings/sync-card";
 import { UserCard } from "@/components/settings/user-card";
 import {
@@ -74,6 +75,10 @@ export default function Settings() {
         {/* Preferences */}
         <SectionTitle title="Preferences" />
         <PreferencesSection />
+
+        {/* Security */}
+        <SectionTitle title="Security" />
+        <SecuritySection />
 
         {/* Danger Zone */}
         {/* <SectionTitle title="Danger Zone" /> */}
