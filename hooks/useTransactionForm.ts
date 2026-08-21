@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { createTransactionSchema } from "@/db/validation";
+import { getLocale, getSymbol } from "@/lib/currency-utils";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
@@ -132,13 +133,16 @@ export function useTransactionForm() {
   };
 
   // --- Formatted Currency ---
-  const convertedAmount = Number(amount) * exchangeRate;
-  const formattedNumber = new Intl.NumberFormat("id-ID", {
+  const convertedAmount =
+    displayCurrency === "IDR"
+      ? Math.round(Number(amount) * exchangeRate)
+      : Math.round(Number(amount) * exchangeRate * 100) / 100;
+  const formattedNumber = new Intl.NumberFormat(getLocale(displayCurrency), {
     minimumFractionDigits: displayCurrency === "IDR" ? 0 : 2,
     maximumFractionDigits: displayCurrency === "IDR" ? 0 : 2,
   }).format(convertedAmount);
 
-  const currencySymbol = displayCurrency === "USD" ? "$" : displayCurrency === "EUR" ? "€" : "Rp";
+  const currencySymbol = getSymbol(displayCurrency);
 
   return {
     state: {
