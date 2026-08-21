@@ -10,9 +10,11 @@ interface SettingsState {
   displayCurrency: Currency;
   exchangeRate: number;
   lastRateUpdatedAt: number | null;
+  isAppLockEnabled: boolean;
   setLanguage: (lang: Language) => void;
   setDisplayCurrency: (currency: Currency) => void;
   setExchangeRate: (rate: number, timestamp?: number) => void;
+  setIsAppLockEnabled: (v: boolean) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -22,10 +24,12 @@ export const useSettingsStore = create<SettingsState>()(
       displayCurrency: "IDR",
       exchangeRate: 1.0,
       lastRateUpdatedAt: null,
+      isAppLockEnabled: false,
       setLanguage: (lang) => set({ language: lang }),
       setDisplayCurrency: (curr) => set({ displayCurrency: curr }),
       setExchangeRate: (rate, timestamp) =>
         set({ exchangeRate: rate, lastRateUpdatedAt: timestamp ?? Date.now() }),
+      setIsAppLockEnabled: (v) => set({ isAppLockEnabled: v }),
     }),
     {
       name: "settings-storage",
