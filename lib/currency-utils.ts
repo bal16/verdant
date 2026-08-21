@@ -1,46 +1,67 @@
 import { useCallback } from "react";
 import { useSettingsStore } from "@/store/useSettingsStore";
 
-export const fetchExchangeRate = async (targetCurrency: string): Promise<number> => {
-  if (targetCurrency === "IDR") return 1.0;
+type Currency = "IDR" | "USD" | "EUR";
+
+export const getLocale = (c: Currency): string => (c === "IDR" ? "id-ID" : "en-US");
+export const getSymbol = (c: Currency): string => (c === "USD" ? "$" : c === "EUR" ? "€" : "Rp");
+
+const fetchWithTimeout = async (url: string, ms = 5000): Promise<Response> => {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), ms);
   try {
-    const res = await fetch("https://api.exchangerate-api.com/v4/latest/IDR");
-    const data = await res.json();
-    return data.rates[targetCurrency] || 1.0;
-  } catch (error) {
-    console.error("Failed to fetch exchange rate", error);
-    return useSettingsStore.getState().exchangeRate;
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(id);
   }
 };
 
+export const fetchExchangeRate = async (targetCurrency: Currency): Promise<number> => {
+  if (targetCurrency === "IDR") return 1.0;
+  const urls = [
+    `https://api.frankfurter.app/latest?from=IDR`,
+    `https://api.exchangerate.host/latest?base=IDR`,
+  ];
+  let lastError: unknown;
+  for (const url of urls) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetchWithTimeout(url, 5000);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const rate = data.rates?.[targetCurrency];
+        if (typeof rate === "number" && isFinite(rate) && rate > 0) return rate;
+        throw new Error(`Missing rate for ${targetCurrency}`);
+      } catch (e) {
+        lastError = e;
+      }
+    }
+  }
+  console.error("Failed to fetch exchange rate", lastError);
+  throw new Error("currency_update_failed");
+};
+
+export const formatCurrencyPure = (amount: number, currency: Currency, rate: number): string => {
+  const converted =
+    currency === "IDR" ? Math.round(amount * rate) : Math.round(amount * rate * 100) / 100;
+  const formattedNumber = new Intl.NumberFormat(getLocale(currency), {
+    minimumFractionDigits: currency === "IDR" ? 0 : 2,
+    maximumFractionDigits: currency === "IDR" ? 0 : 2,
+  }).format(converted);
+  return `${getSymbol(currency)}${formattedNumber}`;
+};
+
+// Deprecated compat — prefer useCurrencyFormatter or formatCurrencyPure
 export const formatCurrency = (amount: number): string => {
   const { displayCurrency, exchangeRate } = useSettingsStore.getState();
-  const convertedAmount = amount * exchangeRate;
-
-  const formattedNumber = new Intl.NumberFormat("id-ID", {
-    minimumFractionDigits: displayCurrency === "IDR" ? 0 : 2,
-    maximumFractionDigits: displayCurrency === "IDR" ? 0 : 2,
-  }).format(convertedAmount);
-
-  const symbol = displayCurrency === "USD" ? "$" : displayCurrency === "EUR" ? "€" : "Rp";
-  return `${symbol}${formattedNumber}`;
+  return formatCurrencyPure(amount, displayCurrency as Currency, exchangeRate);
 };
 
 export const useCurrencyFormatter = () => {
-  const displayCurrency = useSettingsStore((state) => state.displayCurrency);
+  const displayCurrency = useSettingsStore((state) => state.displayCurrency) as Currency;
   const exchangeRate = useSettingsStore((state) => state.exchangeRate);
-
   return useCallback(
-    (amount: number): string => {
-      const convertedAmount = amount * exchangeRate;
-      const formattedNumber = new Intl.NumberFormat("id-ID", {
-        minimumFractionDigits: displayCurrency === "IDR" ? 0 : 2,
-        maximumFractionDigits: displayCurrency === "IDR" ? 0 : 2,
-      }).format(convertedAmount);
-
-      const symbol = displayCurrency === "USD" ? "$" : displayCurrency === "EUR" ? "€" : "Rp";
-      return `${symbol}${formattedNumber}`;
-    },
+    (amount: number): string => formatCurrencyPure(amount, displayCurrency, exchangeRate),
     [displayCurrency, exchangeRate],
   );
 };
