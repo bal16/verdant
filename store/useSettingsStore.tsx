@@ -9,9 +9,10 @@ interface SettingsState {
   language: Language;
   displayCurrency: Currency;
   exchangeRate: number;
+  lastRateUpdatedAt: number | null;
   setLanguage: (lang: Language) => void;
   setDisplayCurrency: (currency: Currency) => void;
-  setExchangeRate: (rate: number) => void;
+  setExchangeRate: (rate: number, timestamp?: number) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -20,9 +21,11 @@ export const useSettingsStore = create<SettingsState>()(
       language: "en",
       displayCurrency: "IDR",
       exchangeRate: 1.0,
+      lastRateUpdatedAt: null,
       setLanguage: (lang) => set({ language: lang }),
       setDisplayCurrency: (curr) => set({ displayCurrency: curr }),
-      setExchangeRate: (rate) => set({ exchangeRate: rate }),
+      setExchangeRate: (rate, timestamp) =>
+        set({ exchangeRate: rate, lastRateUpdatedAt: timestamp ?? Date.now() }),
     }),
     {
       name: "settings-storage",
