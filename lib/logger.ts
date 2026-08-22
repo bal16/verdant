@@ -4,10 +4,15 @@ type LogContext = Record<string, unknown> & { err?: unknown; cause?: unknown };
 const ORDER: Record<Level, number> = { debug: 0, info: 1, warn: 2, error: 3 };
 
 function getLevel(): Level {
-  const env = (process.env.EXPO_PUBLIC_LOG_LEVEL as Level | undefined)?.toLowerCase() as
-    | Level
-    | undefined;
-  if (env && ORDER[env] !== undefined) return env;
+  try {
+    // @ts-ignore - process may be undefined in Hermes release
+    const raw =
+      typeof process !== "undefined"
+        ? (process as unknown as { env?: Record<string, string> })?.env?.EXPO_PUBLIC_LOG_LEVEL
+        : undefined;
+    const env = (raw as Level | undefined)?.toLowerCase() as Level | undefined;
+    if (env && ORDER[env] !== undefined) return env;
+  } catch {}
   // development: debug, preview/production via eas.json env, fallback __DEV__?debug:warn
   return (__DEV__ ? "debug" : "warn") as Level;
 }
