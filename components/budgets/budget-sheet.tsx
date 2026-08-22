@@ -1,4 +1,4 @@
-import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
+import { BottomSheetModal, useBottomSheetModal } from "@gorhom/bottom-sheet";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { forwardRef, useEffect, useMemo, useState } from "react";
@@ -165,127 +165,129 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
           reset();
         }}
       >
-        <View className="flex-row items-center justify-between px-4 pt-2 pb-3 border-b border-border">
-          <Text variant="h3" className="font-semibold">
-            {editingBudget ? "Edit Budget" : "New Budget"}
-          </Text>
-          <View className="flex-row items-center space-x-2">
-            {editingBudget && (
-              <Pressable
-                onPress={() => setDeleteAlertOpen(true)}
-                className="p-2 rounded-full active:bg-muted"
-              >
-                <Text className="text-destructive">
-                  <Ionicons name="trash-outline" size={24} color="currentColor" />
-                </Text>
+        <View className="flex-row items-center justify-between px-4 pt-2 pb-3">
+          <View className="flex-row items-center justify-between px-4 pt-2 pb-3 border-b border-border">
+            <Text variant="h3" className="font-semibold">
+              {editingBudget ? "Edit Budget" : "New Budget"}
+            </Text>
+            <View className="flex-row items-center space-x-2">
+              {editingBudget && (
+                <Pressable
+                  onPress={() => setDeleteAlertOpen(true)}
+                  className="p-2 rounded-full active:bg-muted"
+                >
+                  <Text className="text-destructive">
+                    <Ionicons name="trash-outline" size={24} color="currentColor" />
+                  </Text>
+                </Pressable>
+              )}
+              <Pressable onPress={() => dismiss()} className="p-2 rounded-full active:bg-muted">
+                <Ionicons name="close" size={24} color={foregroundColor} />
               </Pressable>
-            )}
-            <Pressable onPress={() => dismiss()} className="p-2 rounded-full active:bg-muted">
-              <Ionicons name="close" size={24} color={foregroundColor} />
-            </Pressable>
+            </View>
           </View>
-        </View>
 
-        <BottomSheetScrollView className="flex-1 px-4 py-4" keyboardShouldPersistTaps="handled">
-          {deleteError ? (
-            <View className="p-3 mb-4 border rounded-lg bg-destructive/10 border-destructive/20">
-              <Text className="text-sm font-medium text-destructive">{deleteError}</Text>
+          <View className="flex-1 px-4 py-4">
+            {deleteError ? (
+              <View className="p-3 mb-4 border rounded-lg bg-destructive/10 border-destructive/20">
+                <Text className="text-sm font-medium text-destructive">{deleteError}</Text>
+              </View>
+            ) : null}
+
+            {availableCategories.length === 0 && !editingBudget ? (
+              <View className="items-center justify-center py-10">
+                <Text className="text-center text-muted-foreground">
+                  All your expense categories already have active budgets.
+                </Text>
+              </View>
+            ) : (
+              <View className="pb-8 space-y-6">
+                {/* Category Field */}
+                <View className="z-50 space-y-2">
+                  <Text className="text-sm font-medium">Category</Text>
+                  <Controller
+                    control={control}
+                    name="categoryId"
+                    render={({ field: { onChange, value } }) => (
+                      <Select
+                        value={value || availableCategories[0]?.value}
+                        onValueChange={onChange}
+                        options={availableCategories}
+                        className="w-full h-12 bg-card border-border"
+                      />
+                    )}
+                  />
+                  {errors.categoryId && (
+                    <Text className="text-xs text-destructive">{errors.categoryId.message}</Text>
+                  )}
+                  {editingBudget && (
+                    <Text className="mt-1 text-xs text-muted-foreground">
+                      Note: A category can only have one active budget.
+                    </Text>
+                  )}
+                </View>
+
+                {/* Amount Field */}
+                <View className="space-y-2 -z-10">
+                  <Text className="text-sm font-medium">Limit Amount</Text>
+                  <Controller
+                    control={control}
+                    name="amount"
+                    render={({ field: { onChange, value } }) => (
+                      <Input
+                        placeholder="0"
+                        keyboardType="numeric"
+                        onChangeText={(val) => {
+                          const num = parseInt(val.replace(/\D/g, ""), 10);
+                          onChange(isNaN(num) ? 0 : num);
+                        }}
+                        value={value === 0 ? "" : value.toLocaleString("id-ID")}
+                        className="w-full h-12 px-4 bg-card border-border"
+                        leadingIcon={<Text className="mr-2 text-muted-foreground">Rp</Text>}
+                      />
+                    )}
+                  />
+                  {errors.amount && (
+                    <Text className="text-xs text-destructive">{errors.amount.message}</Text>
+                  )}
+                </View>
+
+                {/* Period Field */}
+                <View className="space-y-2 -z-20">
+                  <Text className="text-sm font-medium">Period</Text>
+                  <Controller
+                    control={control}
+                    name="period"
+                    render={({ field: { onChange, value } }) => (
+                      <Select
+                        value={value || "monthly"}
+                        onValueChange={onChange}
+                        options={PERIODS}
+                        className="w-full h-12 bg-card border-border"
+                      />
+                    )}
+                  />
+                  {errors.period && (
+                    <Text className="text-xs text-destructive">{errors.period.message}</Text>
+                  )}
+                </View>
+              </View>
+            )}
+          </View>
+
+          {availableCategories.length > 0 || editingBudget ? (
+            <View className="p-4 border-t border-border bg-card">
+              <Button
+                size="lg"
+                className="w-full h-14"
+                textClassName="text-lg font-semibold text-primary-foreground"
+                onPress={handleSubmit(onSubmit)}
+              >
+                {editingBudget ? "Update Budget" : "Create Budget"}
+              </Button>
             </View>
           ) : null}
-
-          {availableCategories.length === 0 && !editingBudget ? (
-            <View className="items-center justify-center py-10">
-              <Text className="text-center text-muted-foreground">
-                All your expense categories already have active budgets.
-              </Text>
-            </View>
-          ) : (
-            <View className="pb-8 space-y-6">
-              {/* Category Field */}
-              <View className="z-50 space-y-2">
-                <Text className="text-sm font-medium">Category</Text>
-                <Controller
-                  control={control}
-                  name="categoryId"
-                  render={({ field: { onChange, value } }) => (
-                    <Select
-                      value={value || availableCategories[0]?.value}
-                      onValueChange={onChange}
-                      options={availableCategories}
-                      className="w-full h-12 bg-card border-border"
-                    />
-                  )}
-                />
-                {errors.categoryId && (
-                  <Text className="text-xs text-destructive">{errors.categoryId.message}</Text>
-                )}
-                {editingBudget && (
-                  <Text className="mt-1 text-xs text-muted-foreground">
-                    Note: A category can only have one active budget.
-                  </Text>
-                )}
-              </View>
-
-              {/* Amount Field */}
-              <View className="space-y-2 -z-10">
-                <Text className="text-sm font-medium">Limit Amount</Text>
-                <Controller
-                  control={control}
-                  name="amount"
-                  render={({ field: { onChange, value } }) => (
-                    <Input
-                      placeholder="0"
-                      keyboardType="numeric"
-                      onChangeText={(val) => {
-                        const num = parseInt(val.replace(/\D/g, ""), 10);
-                        onChange(isNaN(num) ? 0 : num);
-                      }}
-                      value={value === 0 ? "" : value.toLocaleString("id-ID")}
-                      className="w-full h-12 px-4 bg-card border-border"
-                      leadingIcon={<Text className="mr-2 text-muted-foreground">Rp</Text>}
-                    />
-                  )}
-                />
-                {errors.amount && (
-                  <Text className="text-xs text-destructive">{errors.amount.message}</Text>
-                )}
-              </View>
-
-              {/* Period Field */}
-              <View className="space-y-2 -z-20">
-                <Text className="text-sm font-medium">Period</Text>
-                <Controller
-                  control={control}
-                  name="period"
-                  render={({ field: { onChange, value } }) => (
-                    <Select
-                      value={value || "monthly"}
-                      onValueChange={onChange}
-                      options={PERIODS}
-                      className="w-full h-12 bg-card border-border"
-                    />
-                  )}
-                />
-                {errors.period && (
-                  <Text className="text-xs text-destructive">{errors.period.message}</Text>
-                )}
-              </View>
-            </View>
-          )}
-        </BottomSheetScrollView>
-
-        {availableCategories.length > 0 || editingBudget ? (
-          <View className="p-4 border-t border-border bg-card">
-            <Button
-              size="lg"
-              className="w-full h-14"
-              textClassName="text-lg font-semibold text-primary-foreground"
-              onPress={handleSubmit(onSubmit)}
-            >
-              {editingBudget ? "Update Budget" : "Create Budget"}
-            </Button>
-          </View>
-        ) : null}
+        </View>
       </BottomSheet>
 
       <AlertDialog open={deleteAlertOpen} onOpenChange={setDeleteAlertOpen}>

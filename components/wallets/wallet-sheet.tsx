@@ -1,4 +1,4 @@
-import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
+import { BottomSheetModal, useBottomSheetModal } from "@gorhom/bottom-sheet";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import * as Haptics from "expo-haptics";
@@ -125,7 +125,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
           reset();
         }}
       >
-        <View className="flex-row items-center justify-between px-4 pt-2 pb-3 border-b border-border">
+        <View className="flex-row items-center justify-between px-4 pt-2 pb-3">
           <Text variant="h3" className="font-semibold">
             {editingWallet ? "Edit Wallet" : "New Wallet"}
           </Text>
@@ -154,17 +154,16 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
             </Pressable>
           </View>
         </View>
-
-        <BottomSheetScrollView className="flex-1 px-4 py-4" keyboardShouldPersistTaps="handled">
+        <View className="flex-1 px-4 py-4">
           {deleteError ? (
             <View className="p-3 mb-4 border rounded-lg bg-destructive/10 border-destructive/20">
               <Text className="text-sm font-medium text-destructive">{deleteError}</Text>
             </View>
           ) : null}
 
-          <View className="pb-8 space-y-6">
+          <View className="gap-5 pb-8 space-y-6">
             {/* Name Field */}
-            <View className="space-y-2">
+            <View className="gap-3">
               <Text className="text-sm font-medium">Name</Text>
               <Controller
                 control={control}
@@ -185,7 +184,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
             </View>
 
             {/* Initial Balance Field */}
-            <View className="space-y-2">
+            <View className="gap-3">
               <Text className="text-sm font-medium">Balance</Text>
               <Controller
                 control={control}
@@ -217,7 +216,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
             </View>
 
             {/* Type Field */}
-            <View className="z-50 space-y-2">
+            <View className="z-50 gap-3">
               <Text className="text-sm font-medium">Type</Text>
               <Controller
                 control={control}
@@ -237,7 +236,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
             </View>
 
             {/* Icon Field */}
-            <View className="space-y-2 -z-10">
+            <View className="gap-3 -z-10">
               <Text className="mb-1 text-sm font-medium">Icon</Text>
               <Controller
                 control={control}
@@ -272,17 +271,16 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
               )}
             </View>
           </View>
-        </BottomSheetScrollView>
-
-        <View className="p-4 border-t border-border bg-card">
-          <Button
-            size="lg"
-            className="w-full h-14"
-            textClassName="text-lg font-semibold text-primary-foreground"
-            onPress={handleSubmit(onSubmit)}
-          >
-            {editingWallet ? "Update Wallet" : "Create Wallet"}
-          </Button>
+          <View className="p-4 border-t border-border bg-card">
+            <Button
+              size="lg"
+              className="w-full h-14"
+              textClassName="text-lg font-semibold text-primary-foreground"
+              onPress={handleSubmit(onSubmit)}
+            >
+              {editingWallet ? "Update Wallet" : "Create Wallet"}
+            </Button>
+          </View>
         </View>
       </BottomSheet>
 
