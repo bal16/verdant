@@ -3,7 +3,10 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import { db } from "@/db/client";
 import { Transactions } from "@/db/schema";
+import { createLogger } from "@/lib/logger";
 import { SyncModule } from "./sync.module";
+
+const logger = createLogger("SyncFileAdapter");
 
 export const SyncFileAdapter = {
   async exportTransactionsCSV() {
@@ -33,7 +36,7 @@ export const SyncFileAdapter = {
         throw new Error("Sharing is not available on this device");
       }
     } catch (error) {
-      console.error("Failed to export CSV:", error);
+      logger.error("Failed to export CSV", { err: error, cause: error });
       throw error;
     }
   },
@@ -55,7 +58,7 @@ export const SyncFileAdapter = {
         throw new Error("Sharing is not available on this device");
       }
     } catch (error) {
-      console.error("Failed to export JSON:", error);
+      logger.error("Failed to export JSON", { err: error, cause: error });
       throw error;
     }
   },
@@ -84,7 +87,7 @@ export const SyncFileAdapter = {
       await SyncModule.importData(parsedData);
       return true;
     } catch (error) {
-      console.error("Failed to import JSON:", error);
+      logger.error("Failed to import JSON", { err: error, cause: error });
       throw error;
     }
   },

@@ -1,8 +1,11 @@
 import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { count } from "drizzle-orm";
 import type { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
+import { createLogger } from "@/lib/logger";
 import type { IWallet } from "@/services/wallet.service";
 import { Wallets } from "../schema";
+
+const logger = createLogger("SeedWallet");
 
 type WalletSeed = Pick<IWallet, "id" | "name" | "type" | "balance"> & {
   icon: IoniconsIconName;
@@ -37,7 +40,7 @@ export const seedWallets = async (db: ExpoSQLiteDatabase) => {
   const hasWallets = walletCheck[0]?.value > 0;
 
   if (!hasWallets) {
-    console.log("Seeding default wallets...");
+    logger.info("Seeding default wallets...");
     await db.insert(Wallets).values(defaultWallets);
   }
 };

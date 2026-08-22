@@ -6,12 +6,15 @@ import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { useThemeColor } from "@/lib/colors";
 import { fetchExchangeRate } from "@/lib/currency-utils";
+import { createLogger } from "@/lib/logger";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { BottomSheet } from "../ui/bottom-sheet";
 import { Separator } from "../ui/separator";
 import { Switch } from "../ui/switch";
 import { Text } from "../ui/text";
 import { useTheme } from "../ui/theme-provider";
+
+const logger = createLogger("PreferencesSection");
 
 type Currency = "IDR" | "USD" | "EUR";
 
@@ -78,9 +81,12 @@ export const PreferencesSection = () => {
       setDisplayCurrency(curr);
     } catch (e) {
       const stale = lastRateUpdatedAt ? new Date(lastRateUpdatedAt).toLocaleDateString() : null;
-      console.error(
+      logger.error(
         t("currency_update_failed") + (stale ? ` — using last rate from ${stale}` : ""),
-        e,
+        {
+          err: e,
+          cause: e,
+        },
       );
     } finally {
       setLoadingCurrency(null);

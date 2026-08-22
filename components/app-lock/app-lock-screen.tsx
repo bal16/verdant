@@ -5,6 +5,9 @@ import { useTranslation } from "react-i18next";
 import { Pressable, TextInput, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { useAppLock } from "@/hooks/useAppLock";
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("AppLockScreen");
 
 type AppLockScreenProps = {
   onUnlock?: () => void;
@@ -30,9 +33,13 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
   useEffect(() => {
     if (isBiometricAvailable) {
       void (async () => {
-        const ok = await authenticateWithBiometrics();
-        if (ok) {
-          onUnlock?.();
+        try {
+          const ok = await authenticateWithBiometrics();
+          if (ok) {
+            onUnlock?.();
+          }
+        } catch (err) {
+          logger.warn("Auto biometric unlock failed", { err, cause: err });
         }
       })();
     }
@@ -64,10 +71,16 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
 
   const handleBiometrics = async () => {
     Haptics.selectionAsync();
-    const ok = await authenticateWithBiometrics();
-    if (ok) {
-      onUnlock?.();
-    } else {
+    try {
+      const ok = await authenticateWithBiometrics();
+      if (ok) {
+        onUnlock?.();
+      } else {
+        logger.warn("Biometrics failed — try PIN");
+        setError(t("biometrics_failed", "Biometrics failed — try PIN"));
+      }
+    } catch (err) {
+      logger.error("Biometric authentication error", { err, cause: err });
       setError(t("biometrics_failed", "Biometrics failed — try PIN"));
     }
   };
@@ -98,9 +111,20 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
   };
 
   const handleSubmit = async () => {
-    if (isCooldown) return;
+    if (isCooldown) {
+      logger.warn("Submit blocked by cooldown");
+      return;
+    }
     if (pin.length !== 4) return;
-    const ok = await verifyPinAndUnlock(pin);
+    let ok = false;
+    try {
+      ok = await verifyPinAndUnlock(pin);
+    } catch (err) {
+      logger.error("Failed to verify PIN on submit", { err, cause: err });
+      setError(t("biometrics_failed", "Biometrics failed — try PIN"));
+      setPin("");
+      return;
+    }
     if (ok) {
       setPin("");
       setError("");

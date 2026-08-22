@@ -3,6 +3,9 @@ import { and, eq, gte, lte, sum } from "drizzle-orm";
 import { db } from "@/db/client";
 import { Budgets, Categories, Tombstones, Transactions } from "@/db/schema";
 import type { CreateBudgetInput } from "@/db/validation";
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("BudgetService");
 
 export type IBudget = {
   id: string;
@@ -87,7 +90,7 @@ export const getBudgets = (): IBudget[] => {
       };
     });
   } catch (error) {
-    console.error("Gagal menghitung kalkulasi budget:", error);
+    logger.error("Failed to fetch budgets", { err: error, cause: error });
     throw error;
   }
 };
@@ -114,8 +117,8 @@ export const createBudget = (data: CreateBudgetInput): IBudget => {
 
     return getBudgetById(id);
   } catch (error) {
-    console.error("Error creating budget:", error);
-    throw new Error("Failed to create budget");
+    logger.error("Failed to create budget", { err: error, cause: error });
+    throw new Error("Failed to create budget", { cause: error });
   }
 };
 
@@ -133,8 +136,8 @@ export const updateBudget = (id: string, data: Partial<CreateBudgetInput>): IBud
     }
     return getBudgetById(id);
   } catch (error) {
-    console.error("Error updating budget:", error);
-    throw new Error("Failed to update budget");
+    logger.error("Failed to update budget", { err: error, cause: error });
+    throw new Error("Failed to update budget", { cause: error });
   }
 };
 
@@ -145,8 +148,8 @@ export const deleteBudget = (id: string) => {
       tx.insert(Tombstones).values({ id, tableName: "budgets" }).run();
     });
   } catch (error) {
-    console.error("Error deleting budget:", error);
-    throw new Error("Failed to delete budget");
+    logger.error("Failed to delete budget", { err: error, cause: error });
+    throw new Error("Failed to delete budget", { cause: error });
   }
 };
 
@@ -212,7 +215,7 @@ const getBudgetById = (id: string): IBudget => {
       updatedAt: result.updatedAt,
     };
   } catch (error) {
-    console.error("Error fetching budget by ID:", error);
-    throw new Error("Failed to fetch budget");
+    logger.error("Failed to fetch budget by ID", { err: error, cause: error });
+    throw new Error("Failed to fetch budget", { cause: error });
   }
 };

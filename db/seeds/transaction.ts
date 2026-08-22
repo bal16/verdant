@@ -1,10 +1,13 @@
 import { createId } from "@paralleldrive/cuid2";
 import { count, eq } from "drizzle-orm";
 import type { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
+import { createLogger } from "@/lib/logger";
 import type { ITransaction } from "@/services/transaction.service";
 import { Transactions, Wallets } from "../schema";
 import { defaultCategories } from "./category";
 import { defaultWallets } from "./wallet";
+
+const logger = createLogger("SeedTransaction");
 
 type TransactionSeed = Omit<ITransaction, "wallet" | "category">;
 
@@ -219,7 +222,7 @@ export const seedTransactions = async (db: ExpoSQLiteDatabase) => {
   const hasTransactions = transactionCheck[0]?.value > 0;
 
   if (!hasTransactions) {
-    console.log("Seeding default transactions...");
+    logger.info("Seeding default transactions...");
     await db.insert(Transactions).values(defaultTransactions);
 
     for (const transaction of defaultTransactions) {

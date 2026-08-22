@@ -1,9 +1,12 @@
 import { createId } from "@paralleldrive/cuid2";
 import { count } from "drizzle-orm";
 import type { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
+import { createLogger } from "@/lib/logger";
 import type { IBudget } from "@/services/budget.service";
 import { Budgets } from "../schema";
 import { defaultCategories } from "./category";
+
+const logger = createLogger("SeedBudget");
 
 type BudgetSeed = Omit<IBudget, "category">;
 
@@ -49,7 +52,7 @@ export const seedBudgets = async (db: ExpoSQLiteDatabase) => {
   const hasBudgets = budgetCheck[0]?.value > 0;
 
   if (!hasBudgets) {
-    console.log("Seeding default budgets...");
+    logger.info("Seeding default budgets...");
     await db.insert(Budgets).values(defaultBudgets);
   }
 };

@@ -1,12 +1,15 @@
+import { createLogger } from "@/lib/logger";
 import type { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
 import { seedBudgets } from "./seeds/budget";
 import { seedCategories } from "./seeds/category";
 import { seedTransactions } from "./seeds/transaction";
 import { seedWallets } from "./seeds/wallet";
 
+const logger = createLogger("Seed");
+
 export async function seedDatabase(db: ExpoSQLiteDatabase) {
   try {
-    console.log("Checking if database seeding is required...");
+    logger.info("Checking if database seeding is required...");
 
     await seedWallets(db);
 
@@ -16,8 +19,8 @@ export async function seedDatabase(db: ExpoSQLiteDatabase) {
 
     await seedBudgets(db);
 
-    console.log("Database verification/seeding completed successfully.");
+    logger.info("Database verification/seeding completed successfully.");
   } catch (error) {
-    console.error("Error during database seeding:", error);
+    logger.error("Error during database seeding", { err: error, cause: error });
   }
 }

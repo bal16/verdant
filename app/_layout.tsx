@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { AppState, Platform, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AppLockScreen } from "@/components/app-lock/app-lock-screen";
+import { createLogger } from "@/lib/logger";
 import { hasPin } from "@/services/secure-pin";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import migrations from "../drizzle/migrations";
@@ -22,6 +23,9 @@ import {
   PlusJakartaSans_700Bold,
   useFonts,
 } from "@expo-google-fonts/plus-jakarta-sans";
+
+const logger = createLogger("RootLayout");
+const appLockLogger = createLogger("AppLockGate");
 
 // Mencegah SplashScreen menutup otomatis secara prematur
 SplashScreen.preventAutoHideAsync();
@@ -49,8 +53,11 @@ function AppLockGate({ children }: { children: React.ReactNode }) {
         } else {
           setIsLocked(false);
         }
-      } catch {
-        // SecureStore unavailable → auto-disable on web/native failure
+      } catch (err) {
+        appLockLogger.warn("SecureStore unavailable — auto-disable app lock", {
+          err,
+          cause: err,
+        });
         if (mounted && isEnabled) setIsAppLockEnabled(false);
         if (mounted) setIsLocked(false);
       }
@@ -68,8 +75,8 @@ function AppLockGate({ children }: { children: React.ReactNode }) {
         try {
           const exists = await hasPin();
           if (exists) setIsLocked(true);
-        } catch {
-          // ignore
+        } catch (err) {
+          appLockLogger.warn("Failed to check PIN on app active", { err, cause: err });
         }
       }
     });
@@ -91,7 +98,8 @@ export default function RootLayout() {
   // @ts-expect-error
   const { success, error } = useMigrations(db, migrations);
   const [isReady, setIsReady] = useState(false);
-  const [fontsLoaded] = useFonts({
+  const [hasTimedOut, setHasTimedOut] = useState(false);
+  const [fontsLoaded, fontsError] = useFonts({
     PlusJakartaSans: PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,
     PlusJakartaSans_600SemiBold,
@@ -100,28 +108,62 @@ export default function RootLayout() {
 
   useDrizzleStudio(expoDb);
 
+  // Debug log untuk diagnosa splash stuck
+  useEffect(() => {
+    logger.debug("Splash status", {
+      success,
+      error: error?.message,
+      fontsLoaded,
+      fontsError: fontsError?.message,
+      isReady,
+      hasTimedOut,
+    });
+  }, [success, error, fontsLoaded, fontsError, isReady, hasTimedOut]);
+
+  // Fallback: jangan biarkan splash stuck lebih dari 3s - hide segera saat fonts siap
+  useEffect(() => {
+    if (fontsLoaded) {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [fontsLoaded]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      logger.warn("Splash fallback hide after 5s", { success, fontsLoaded });
+      SplashScreen.hideAsync().catch(() => {});
+      setHasTimedOut(true);
+      if (!isReady) setIsReady(true);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [success, fontsLoaded, isReady]);
+
   useEffect(() => {
     async function initializeApp() {
       if (success) {
         try {
           await seedDatabase(db);
         } catch (e) {
-          console.error("Gagal melakukan seeding database:", e);
+          logger.error("Gagal melakukan seeding database", { err: e, cause: e });
         } finally {
           setIsReady(true);
           // Sembunyikan splash screen hanya ketika migrasi dan seeding selesai
-          await SplashScreen.hideAsync();
+          await SplashScreen.hideAsync().catch(() => {});
         }
+      }
+      if (fontsError) {
+        logger.error("Fonts failed to load", { err: fontsError, cause: fontsError });
+        await SplashScreen.hideAsync().catch(() => {});
       }
     }
 
     initializeApp();
-  }, [success]);
+  }, [success, fontsError]);
 
   // Sembunyikan splash screen jika terjadi error migrasi
   useEffect(() => {
     if (error) {
-      SplashScreen.hideAsync();
+      logger.error("Splash migration error", { err: error, cause: error });
+      SplashScreen.hideAsync().catch(() => {});
     }
   }, [error]);
 
@@ -147,9 +189,26 @@ export default function RootLayout() {
     );
   }
 
-  // Jika database belum siap, biarkan SplashScreen Native yang tampil (menghindari merender UI prematur)
-  if (!success || !isReady || !fontsLoaded) {
+  // Jika fonts belum siap, tahan splash. DB pending tidak block UI setelah timeout.
+  if (!fontsLoaded && !hasTimedOut) {
     return null;
+  }
+  // Tampilkan loading DB jika masih migrasi, tapi jangan null (biar splash sudah hide)
+  if (!success && !hasTimedOut && !error) {
+    return (
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <View
+          style={{
+            flex: 1,
+            justifyContent: "center",
+            alignItems: "center",
+            backgroundColor: "#09090b",
+          }}
+        >
+          <Text style={{ color: "#fff" }}>Loading database...</Text>
+        </View>
+      </GestureHandlerRootView>
+    );
   }
 
   // Render utama setelah semuanya siap

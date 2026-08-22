@@ -3,7 +3,10 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { Tombstones, Transactions, Wallets } from "@/db/schema";
 import type { CreateWalletInput } from "@/db/validation";
+import { createLogger } from "@/lib/logger";
 import type { ITransaction } from "./transaction.service";
+
+const logger = createLogger("WalletService");
 
 export type IWallet = {
   id: string;
@@ -35,8 +38,8 @@ export const getWallets = (): IWallet[] => {
       transactions: [],
     }));
   } catch (error) {
-    console.error("Error fetching wallets:", error);
-    throw new Error("Failed to fetch wallets");
+    logger.error("Failed to fetch wallets", { err: error, cause: error });
+    throw new Error("Failed to fetch wallets", { cause: error });
   }
 };
 
@@ -58,7 +61,7 @@ export const deleteWallet = (id: string): void => {
       tx.insert(Tombstones).values({ id, tableName: "wallets" }).run();
     });
   } catch (error) {
-    console.error("Error deleting wallet:", error);
+    logger.error("Failed to delete wallet", { err: error, cause: error });
     throw error;
   }
 };
@@ -86,8 +89,8 @@ export const createWallet = (data: CreateWalletInput): IWallet => {
       updatedAt,
     };
   } catch (error) {
-    console.error("Error creating wallet:", error);
-    throw new Error("Failed to create wallet");
+    logger.error("Failed to create wallet", { err: error, cause: error });
+    throw new Error("Failed to create wallet", { cause: error });
   }
 };
 
@@ -105,7 +108,7 @@ export const updateWallet = (id: string, data: Partial<CreateWalletInput>): IWal
     }
     return updated;
   } catch (error) {
-    console.error("Error updating wallet:", error);
-    throw new Error("Failed to update wallet");
+    logger.error("Failed to update wallet", { err: error, cause: error });
+    throw new Error("Failed to update wallet", { cause: error });
   }
 };

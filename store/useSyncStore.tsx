@@ -1,11 +1,16 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("SyncStore");
 
 interface SyncState {
   isSyncing: boolean;
   lastSyncedAt: string | null;
+  error: string | null;
   triggerMockSync: () => Promise<void>;
+  setError: (error: string | null) => void;
 }
 
 export const useSyncStore = create<SyncState>()(
@@ -13,15 +18,22 @@ export const useSyncStore = create<SyncState>()(
     (set) => ({
       isSyncing: false,
       lastSyncedAt: null,
+      error: null,
+      setError: (error) => set({ error }),
 
       triggerMockSync: async () => {
-        set({ isSyncing: true });
-        await new Promise((resolve) => setTimeout(resolve, 1500));
+        try {
+          set({ isSyncing: true, error: null });
+          await new Promise((resolve) => setTimeout(resolve, 1500));
 
-        set({
-          isSyncing: false,
-          lastSyncedAt: new Date().toISOString(),
-        });
+          set({
+            isSyncing: false,
+            lastSyncedAt: new Date().toISOString(),
+          });
+        } catch (error) {
+          logger.error("Failed to trigger mock sync", { err: error, cause: error });
+          set({ isSyncing: false, error: (error as Error).message });
+        }
       },
     }),
     {

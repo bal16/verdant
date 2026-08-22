@@ -1,7 +1,10 @@
 import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { Categories, Transactions } from "@/db/schema";
+import { createLogger } from "@/lib/logger";
 import type { ITransaction } from "./transaction.service";
+
+const logger = createLogger("CategoryService");
 
 export type ICategory = {
   id: string;
@@ -51,7 +54,7 @@ export const getCategories = (startDate?: Date, endDate?: Date): ICategory[] => 
       totalTransactions: Number(row.totalTransactions),
     }));
   } catch (error) {
-    console.error("Error fetching categories:", error);
-    throw new Error("Failed to fetch categories");
+    logger.error("Failed to fetch categories", { err: error, cause: error });
+    throw new Error("Failed to fetch categories", { cause: error });
   }
 };

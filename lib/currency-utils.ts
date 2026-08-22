@@ -1,5 +1,8 @@
 import { useCallback } from "react";
+import { createLogger } from "@/lib/logger";
 import { useSettingsStore } from "@/store/useSettingsStore";
+
+const logger = createLogger("CurrencyUtils");
 
 type Currency = "IDR" | "USD" | "EUR";
 
@@ -37,8 +40,8 @@ export const fetchExchangeRate = async (targetCurrency: Currency): Promise<numbe
       }
     }
   }
-  console.error("Failed to fetch exchange rate", lastError);
-  throw new Error("currency_update_failed");
+  logger.error("Failed to fetch exchange rate", { err: lastError, cause: lastError });
+  throw new Error("currency_update_failed", { cause: lastError });
 };
 
 export const formatCurrencyPure = (amount: number, currency: Currency, rate: number): string => {

@@ -3,5 +3,10 @@ module.exports = function (api) {
   return {
     presets: [["babel-preset-expo", { jsxImportSource: "nativewind" }]],
     plugins: ["react-native-reanimated/plugin", ["inline-import", { extensions: [".sql"] }]],
+    env: {
+      production: {
+        plugins: [["transform-remove-console", { exclude: ["error", "warn"] }]],
+      },
+    },
   };
 };

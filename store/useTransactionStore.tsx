@@ -1,4 +1,6 @@
 import { create } from "zustand";
+import { EventBus } from "@/lib/event-bus";
+import { createLogger } from "@/lib/logger";
 import {
   type CreateTransactionInput,
   createTransaction,
@@ -8,7 +10,8 @@ import {
   type ITransaction,
   updateTransaction as updateTransactionService,
 } from "@/services/transaction.service";
-import { EventBus } from "@/lib/event-bus";
+
+const logger = createLogger("TransactionStore");
 
 export interface TransactionFilters {
   walletId?: string;
@@ -35,6 +38,8 @@ interface TransactionState {
   filters: TransactionFilters;
   setFilters: (filters: TransactionFilters) => void;
   lastUpdated: number;
+  error: string | null;
+  setError: (error: string | null) => void;
 }
 
 export const useTransactionStore = create<TransactionState>((set, get) => ({
@@ -55,60 +60,101 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
     get().fetchTransactions();
   },
   fetchTransactions: () => {
-    const { currentMonth, filters } = get();
-    const { data, nextCursor } = getTransactions(20, undefined, currentMonth, filters);
-    set({ transactions: data, cursor: nextCursor, hasMore: !!nextCursor });
+    try {
+      const { currentMonth, filters } = get();
+      const { data, nextCursor } = getTransactions(20, undefined, currentMonth, filters);
+      set({ transactions: data, cursor: nextCursor, hasMore: !!nextCursor, error: null });
+    } catch (error) {
+      logger.error("Failed to fetch transactions", { err: error, cause: error });
+      set({ error: (error as Error).message });
+    }
   },
   fetchDashboardTransactions: () => {
-    const { data } = getTransactions(10, undefined, new Date(), {});
-    set({ dashboardTransactions: data });
+    try {
+      const { data } = getTransactions(10, undefined, new Date(), {});
+      set({ dashboardTransactions: data, error: null });
+    } catch (error) {
+      logger.error("Failed to fetch dashboard transactions", { err: error, cause: error });
+      set({ error: (error as Error).message });
+    }
   },
   loadMoreTransactions: () => {
     const state = get();
     if (!state.hasMore || !state.cursor) return;
 
-    const { data, nextCursor } = getTransactions(
-      20,
-      state.cursor,
-      state.currentMonth,
-      state.filters,
-    );
-    set({
-      transactions: [...state.transactions, ...data],
-      cursor: nextCursor,
-      hasMore: !!nextCursor,
-    });
+    try {
+      const { data, nextCursor } = getTransactions(
+        20,
+        state.cursor,
+        state.currentMonth,
+        state.filters,
+      );
+      set({
+        transactions: [...state.transactions, ...data],
+        cursor: nextCursor,
+        hasMore: !!nextCursor,
+        error: null,
+      });
+    } catch (error) {
+      logger.error("Failed to load more transactions", { err: error, cause: error });
+      set({ error: (error as Error).message });
+    }
   },
   lastUpdated: Date.now(),
+  error: null,
+  setError: (error) => set({ error }),
   addTransaction: (transaction) => {
-    createTransaction(transaction);
-    set({ lastUpdated: Date.now() });
-    get().fetchTransactions();
-    get().fetchDashboardTransactions();
+    try {
+      createTransaction(transaction);
+      set({ lastUpdated: Date.now(), error: null });
+      get().fetchTransactions();
+      get().fetchDashboardTransactions();
+    } catch (error) {
+      logger.error("Failed to add transaction", { err: error, cause: error });
+      set({ error: (error as Error).message });
+    }
   },
   updateTransaction: (id, data) => {
-    const updated = updateTransactionService(id, data);
-    set((state) => ({
-      lastUpdated: Date.now(),
-      transactions: state.transactions.map((t) => (t.id === id ? updated : t)),
-      dashboardTransactions: state.dashboardTransactions.map((t) => (t.id === id ? updated : t)),
-    }));
+    try {
+      const updated = updateTransactionService(id, data);
+      set((state) => ({
+        lastUpdated: Date.now(),
+        error: null,
+        transactions: state.transactions.map((t) => (t.id === id ? updated : t)),
+        dashboardTransactions: state.dashboardTransactions.map((t) => (t.id === id ? updated : t)),
+      }));
+    } catch (error) {
+      logger.error("Failed to update transaction", { err: error, cause: error });
+      set({ error: (error as Error).message });
+    }
   },
   deleteTransaction: (id) => {
-    deleteTransactionService(id);
-    set((state) => ({
-      lastUpdated: Date.now(),
-      transactions: state.transactions.filter((t) => t.id !== id),
-      dashboardTransactions: state.dashboardTransactions.filter((t) => t.id !== id),
-    }));
+    try {
+      deleteTransactionService(id);
+      set((state) => ({
+        lastUpdated: Date.now(),
+        error: null,
+        transactions: state.transactions.filter((t) => t.id !== id),
+        dashboardTransactions: state.dashboardTransactions.filter((t) => t.id !== id),
+      }));
+    } catch (error) {
+      logger.error("Failed to delete transaction", { err: error, cause: error });
+      set({ error: (error as Error).message });
+    }
   },
   deleteAllTransactions: () => {
-    deleteAllTransactionsService();
-    set({
-      lastUpdated: Date.now(),
-      transactions: [],
-      dashboardTransactions: [],
-    });
+    try {
+      deleteAllTransactionsService();
+      set({
+        lastUpdated: Date.now(),
+        error: null,
+        transactions: [],
+        dashboardTransactions: [],
+      });
+    } catch (error) {
+      logger.error("Failed to delete all transactions", { err: error, cause: error });
+      set({ error: (error as Error).message });
+    }
   },
 }));
 

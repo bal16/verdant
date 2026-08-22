@@ -3,9 +3,12 @@ import { and, desc, eq, gte, lt, lte, or } from "drizzle-orm";
 import { db } from "@/db/client";
 import { Categories, Tombstones, Transactions, Wallets } from "@/db/schema";
 import type { CreateTransactionInput } from "@/db/validation";
+import { createLogger } from "@/lib/logger";
 import type { ICategory } from "./category.service";
 import { LedgerService } from "./ledger.service";
 import type { IWallet } from "./wallet.service";
+
+const logger = createLogger("TransactionService");
 
 export type ITransaction = {
   id: string;
@@ -165,8 +168,8 @@ export const getTransactions = (
 
     return { data: formattedData, nextCursor };
   } catch (error) {
-    console.error("Error fetching transactions:", error);
-    throw new Error("Failed to fetch transactions");
+    logger.error("Failed to fetch transactions", { err: error, cause: error });
+    throw new Error("Failed to fetch transactions", { cause: error });
   }
 };
 
@@ -269,8 +272,8 @@ export const getTransactionsByMonth = (month: Date, walletId?: string): ITransac
         : null,
     }));
   } catch (error) {
-    console.error("Error fetching transactions by month:", error);
-    throw new Error("Failed to fetch transactions by month");
+    logger.error("Failed to fetch transactions by month", { err: error, cause: error });
+    throw new Error("Failed to fetch transactions by month", { cause: error });
   }
 };
 
@@ -296,8 +299,8 @@ export const createTransaction = (data: CreateTransactionInput): ITransaction =>
 
     return getTransactionById(id);
   } catch (error) {
-    console.error("Error creating transaction:", error);
-    throw new Error("Failed to create transaction");
+    logger.error("Failed to create transaction", { err: error, cause: error });
+    throw new Error("Failed to create transaction", { cause: error });
   }
 };
 
@@ -341,8 +344,8 @@ export const updateTransaction = (
 
     return getTransactionById(id);
   } catch (error) {
-    console.error("Error updating transaction:", error);
-    throw new Error("Failed to update transaction");
+    logger.error("Failed to update transaction", { err: error, cause: error });
+    throw new Error("Failed to update transaction", { cause: error });
   }
 };
 
@@ -357,8 +360,8 @@ export const deleteTransaction = (id: ITransaction["id"]) => {
       LedgerService.revertMovement(tx, oldTx);
     });
   } catch (error) {
-    console.error("Error deleting transaction:", error);
-    throw new Error("Failed to delete transaction");
+    logger.error("Failed to delete transaction", { err: error, cause: error });
+    throw new Error("Failed to delete transaction", { cause: error });
   }
 };
 
@@ -379,8 +382,8 @@ export const deleteAllTransactions = () => {
       LedgerService.resetAllBalances(tx);
     });
   } catch (error) {
-    console.error("Error deleting all transactions:", error);
-    throw new Error("Failed to delete all transactions");
+    logger.error("Failed to delete all transactions", { err: error, cause: error });
+    throw new Error("Failed to delete all transactions", { cause: error });
   }
 };
 
@@ -464,7 +467,7 @@ const getTransactionById = (id: ITransaction["id"]): ITransaction => {
         : null,
     };
   } catch (error) {
-    console.error("Error fetching transaction by id:", error);
-    throw new Error("Failed to fetch transaction by id");
+    logger.error("Failed to fetch transaction by id", { err: error, cause: error });
+    throw new Error("Failed to fetch transaction by id", { cause: error });
   }
 };
