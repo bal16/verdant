@@ -1,43 +1,63 @@
 # EAS Build Local - CachyOS Hybrid (Toolchain ext4 + Project NTFS)
 
-`eas.json` berisi profile `development` (dev-client), `preview` (APK sideload `eas.json:12`), `production` (AAB Play Store).
+`eas.json` berisi 3 profile:
 
-### 1. Install EAS CLI
+- `development`: dev-client (`expo-dev-client`), APK debug ~221MB, untuk hot reload + dev tools via Metro
+- `preview`: APK release standalone ~93MB, log level `info`, untuk test sideload
+- `production`: APK release ~121MB, log level `warn` (hanya warn/error), untuk test prod sebelum AAB Play Store
+
+## 1. Install EAS CLI
 
 ```bash
 pnpm add -g eas-cli # atau npm install -g eas-cli
 # sudah terinstall: eas-cli/21.4.0
 ```
 
-### 2. Login
+## 2. Login
 
 ```bash
 eas login # kamu sudah login
 ```
 
-### 3. Jalankan Local Build
+## 3. Jalankan Local Build
+
+**Dev build** (hot reload + dev menu, butuh `pnpm dev` jalan):
 
 ```bash
-eas build --platform android --profile preview --local      # APK testing
-eas build --platform android --profile production --local   # AAB Play Store
+eas build --platform android --profile development --local   # APK ~221MB debug
+# install lalu: pnpm dev -> buka app di Pixel -> auto connect Metro
+```
+
+**Preview build** (standalone APK testing, tanpa Metro):
+
+```bash
+eas build --platform android --profile preview --local       # APK ~93MB, log info
+```
+
+**Production build** (APK prod test; ganti ke `buildType: "app-bundle"` + `distribution: "store"` di `eas.json` untuk AAB Play Store):
+
+```bash
+eas build --platform android --profile production --local    # APK ~121MB, log warn only
 # iOS hanya di macOS + Xcode
 eas build --platform ios --profile production --local
 ```
 
+> **Penting:** Jangan pakai `expo start --dev-client` dengan APK preview/prod — hanya dev build yang connect ke Metro. Preview/prod = standalone, install langsung via `adb install`.
+
 ---
 
-### Persyaratan Sistem - CachyOS (Hybrid)
+## Persyaratan Sistem - CachyOS (Hybrid)
 
 Toolchain di `ext4` `/home/bal/App/android` (jangan di `/mnt/d` NTFS), project di `/mnt/d/Bal/Collage/Project/money-tracker`.
 
-```
+```txt
 Filesystem: / (ext4) 22G Avail - untuk ~/.gradle cache
             /mnt/d (ntfs3) 29G Avail - untuk android/app/build
 Toolchain:  jdks 308M + Sdk ~2.5GB setelah lengkap
 Cache build: ~/.gradle 3-5GB + android/build 1.5-2.5GB -> 15GB cukup, 20GB aman
 ```
 
-#### 1. Java 17 Portable (via curl, isolated dari Java 26 sistem)
+### 1. Java 17 Portable (via curl, isolated dari Java 26 sistem)
 
 Sistem punya `java-26-openjdk` default, EAS/RN 0.81 butuh **Java 17**. Pakai portable agar tidak konflik:
 
@@ -48,9 +68,9 @@ tar xzf openjdk-17.0.2_linux-x64_bin.tar.gz -C ~/App/android/jdks
 ~/App/android/jdks/jdk-17.0.2/bin/java -version # harus 17.0.2
 ```
 
-Jangan ekstrak ke `/mnt/d` NTFS - akan hilang `+x` permission. `eas.json` sudah di-fix hapus `env.JAVA_HOME: /mnt/d/...` dan pakai env dari shell (`eas.json:17` sekarang `"production": {}`).
+Jangan ekstrak ke `/mnt/d` NTFS - akan hilang `+x` permission. `eas.json` sudah bersih dari `env.JAVA_HOME` WSL path — `JAVA_HOME` disupply via `source ~/App/android/env.sh`.
 
-#### 2. Android SDK Portable (via curl, tanpa yay/AUR)
+### 2. Android SDK Portable (via curl, tanpa yay/AUR)
 
 ```bash
 mkdir -p ~/App/android/Sdk/cmdline-tools
@@ -66,7 +86,7 @@ yes | ~/App/android/Sdk/cmdline-tools/latest/bin/sdkmanager --licenses
 
 Jangan taruh SDK di `/mnt/d` NTFS atau `/opt/android-sdk` - pakai `~/App/android/Sdk` di ext4.
 
-#### 3. Env Local (source saat butuh, tidak permanen di `~/.zshrc`)
+### 3. Env Local (source saat butuh, tidak permanen di `~/.zshrc`)
 
 Toolchain di `~/App/android` (`ext4`) agar tidak ganggu `java-26-openjdk` default sistem. Buat file `~/App/android/env.sh`:
 
@@ -89,14 +109,14 @@ sdkmanager --version # 12.0
 
 > Tidak ditaruh di `~/.zshrc`/`~/.bashrc` agar `java -version` default tetap `26.0.2` saat tidak build. File `env.sh` sudah ada dan tested `env.sh:1`.
 
-#### 4. Fix NTFS Project
+### 4. Fix NTFS Project
 
 ```bash
 chmod +x /mnt/d/Bal/Collage/Project/money-tracker/android/gradlew # NTFS hilang +x
 # cache tetap di ~/.gradle (ext4) untuk performa, jangan pindah ke /mnt/d/.gradle
 ```
 
-#### 5. Credentials Remote (EAS Managed)
+### 5. Credentials Remote (EAS Managed)
 
 ```bash
 eas credentials # Android > com.spendsense.app > EAS managed > generate new
@@ -104,7 +124,7 @@ eas credentials # Android > com.spendsense.app > EAS managed > generate new
 rm /mnt/d/Bal/Collage/Project/money-tracker/my-upload-key.keystore
 ```
 
-### Jalankan Build
+## Jalankan Build
 
 ```bash
 source ~/App/android/env.sh # wajib tiap terminal baru
@@ -112,18 +132,38 @@ export TMPDIR=/home/bal/tmp && mkdir -p $TMPDIR # penting: jangan pakai tmpfs /t
 cd /mnt/d/Bal/Collage/Project/money-tracker
 pnpm install
 eas doctor
-eas build --platform android --profile preview --local      # APK ~92.8MB, ~18 menit pertama
-eas build --platform android --profile production --local   # AAB
+
+# Pilih salah satu:
+eas build --platform android --profile development --local # dev ~221MB, ~12m dengan cache
+eas build --platform android --profile preview --local     # preview ~93MB, ~11m dengan cache
+eas build --platform android --profile production --local  # prod ~121MB, ~14m dengan cache
+```
+
+**Strategi cache:**
+
+- JS-only fix (`.ts`/`.tsx`): `rm -rf node_modules/.cache/metro /home/bal/tmp/bal` lalu build **tanpa** `--clear-cache` (~11-14 menit, reuse `~/.gradle`)
+- Native/config change (`app.json`, `babel.config.js`, deps): `--clear-cache` (~18 menit cold)
+- Verify fix masuk bundle sebelum install: `unzip -p build-*.apk assets/index.android.bundle | grep -q "app_pin_hash" && echo FIX_INCLUDED`
+
+**Organize artifact ke `builds/`:**
+
+```bash
+mkdir -p builds
+mv build-<timestamp>.apk builds/spendsense-dev.apk     # development profile
+mv build-<timestamp>.apk builds/spendsense-preview.apk # preview profile
+mv build-<timestamp>.apk builds/spendsense-prod.apk    # production profile
 ```
 
 **Status terakhir (22 Aug 2026, CachyOS - BUILD SUCCESS):**
 
 - `~/App/android/jdks/jdk-17.0.2:17.0.2` ✓
 - `~/App/android/Sdk: cmdline-tools 12.0, platform-tools 37.0.1, platforms;android-35, build-tools;35.0.0, ndk;26.3.11579264` ✓ (`sdkmanager --list_installed`)
-- `eas.json:17` `"production": {}` (hapus `JAVA_HOME:/mnt/d/...`)
-- `android/gradlew` `+x` fixed untuk NTFS
-- `eas build --platform android --profile preview --local --non-interactive` **BUILD SUCCESSFUL in 18m 29s, 613 tasks** `TMPDIR=/home/bal/tmp` (ext4, bukan `tmpfs /tmp` 3.8G)
-- Artifact: `/mnt/d/Bal/Collage/Project/money-tracker/build-1787379070659.apk` **92.8 MB** ( `app-release.apk` ), `BUILD_EXIT_CODE:0`, keystore remote `FOFRDLtFSe` (Expo server)
-- Cache: `/` `110G 94G 10G 91%` setelah build (`~4GB` Gradle cache di `~/.gradle`), `15GB cukup, 20GB aman` validated
+- `eas.json:20` `"production": { distribution: internal, buildType: apk, EXPO_PUBLIC_LOG_LEVEL: warn }` (APK test, bukan AAB)
+- `expo-dev-client@~6.0.21` installed untuk development profile (SDK 54 compatible; `57.x` fail `OptimizedRecord`)
+- Preview APK `spendsense-preview.apk 93M` ✓ (`app_pin_hash` + `hasTimedOut` + `index.tsx` redirect verified via `unzip grep`)
+- Dev APK `spendsense-dev.apk 222M` ✓ (BUILD SUCCESSFUL in 12m, 538 tasks, dev-client connect Metro)
+- Prod APK `spendsense-prod.apk 121M` ✓ (BUILD SUCCESSFUL in 14m 9s, 881 tasks, logcat bersih: no Invalid key/Unmatched/FATAL)
+- Semua artifact diorganize di `builds/` folder, project root bersih
+- Cache: `/` `110G 97G 7G 94%` — perlu cleanup berkala (`~/.gradle 9.7G`, `~/.cache 6.5G`) jika Avail <5G
 
-Hapus `*.tar.gz`/`*.zip` di `~/App/android` (`326M`) dan `build-*.apk` lama jika sudah di-share untuk reclaim space.
+Hapus `*.tar.gz`/`*.zip` di `~/App/android` (`326M`) dan APK lama di `builds/` yang sudah tidak dipakai untuk reclaim space.
