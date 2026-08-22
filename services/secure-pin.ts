@@ -2,7 +2,7 @@ import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import { z } from "zod";
 
-const PIN_KEY = "@app_pin_hash";
+const PIN_KEY = "app_pin_hash";
 const pinSchema = z.string().regex(/^\d{4}$/, "PIN must be 4 digits");
 
 const hashPin = async (pin: string): Promise<string> => {
