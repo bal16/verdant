@@ -14,11 +14,7 @@
         "buildType": "apk"
       }
     },
-    "production": {
-      "env": {
-        "JAVA_HOME": "/mnt/d/Bal/Collage/Project/money-tracker/jdk-17.0.2"
-      }
-    }
+    "production": {}
   },
   "submit": {
     "production": {}
