@@ -13,12 +13,14 @@ interface SettingsState {
   exchangeRate: number;
   lastRateUpdatedAt: number | null;
   isAppLockEnabled: boolean;
+  hasCompletedOnboarding: boolean;
   _hasHydrated: boolean;
   setTheme: (theme: ThemeMode) => void;
   setLanguage: (lang: Language) => void;
   setDisplayCurrency: (currency: Currency) => void;
   setExchangeRate: (rate: number, timestamp?: number) => void;
   setIsAppLockEnabled: (v: boolean) => void;
+  setHasCompletedOnboarding: (v: boolean) => void;
   setHasHydrated: (v: boolean) => void;
 }
 
@@ -31,6 +33,7 @@ export const useSettingsStore = create<SettingsState>()(
       exchangeRate: 1.0,
       lastRateUpdatedAt: null,
       isAppLockEnabled: false,
+      hasCompletedOnboarding: false,
       _hasHydrated: false,
       setTheme: (theme) => set({ theme }),
       setLanguage: (lang) => set({ language: lang }),
@@ -38,6 +41,7 @@ export const useSettingsStore = create<SettingsState>()(
       setExchangeRate: (rate, timestamp) =>
         set({ exchangeRate: rate, lastRateUpdatedAt: timestamp ?? Date.now() }),
       setIsAppLockEnabled: (v) => set({ isAppLockEnabled: v }),
+      setHasCompletedOnboarding: (v) => set({ hasCompletedOnboarding: v }),
       setHasHydrated: (v) => set({ _hasHydrated: v }),
     }),
     {
@@ -50,6 +54,7 @@ export const useSettingsStore = create<SettingsState>()(
         exchangeRate: state.exchangeRate,
         lastRateUpdatedAt: state.lastRateUpdatedAt,
         isAppLockEnabled: state.isAppLockEnabled,
+        hasCompletedOnboarding: state.hasCompletedOnboarding,
       }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);
