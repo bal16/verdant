@@ -1,5 +1,5 @@
 import { createId } from "@paralleldrive/cuid2";
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import { db } from "@/db/client";
 import { Tombstones, Transactions, Wallets } from "@/db/schema";
 import type { CreateWalletInput } from "@/db/validation";
@@ -48,7 +48,7 @@ export const deleteWallet = (id: string): void => {
     const existingTransactions = db
       .select()
       .from(Transactions)
-      .where(eq(Transactions.walletId, id))
+      .where(or(eq(Transactions.walletId, id), eq(Transactions.targetWalletId, id)))
       .limit(1)
       .all();
 
