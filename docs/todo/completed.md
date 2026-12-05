@@ -15,5 +15,7 @@
 - [x] **[Settings]** **[Issue 8]** Settings screen (Local Profile, Light/Dark/System Theme via `ThemeProvider`, Delete All Records with confirmation)
 - [x] **[Settings]** **[Issue 9]** Localization (`en`/`id` via `react-i18next`) & Virtual Display Currency (`IDR`/`USD`/`EUR`)
 - [x] **[Settings]** Local True Sync (JSON Export/Import) & CSV Export
-- [x] **[Security]** **[Issue 12]** App Lock (Biometrics + SHA-256 hashed 4-digit PIN in `expo-secure-store`)
+- [x] **[Security]** **[Issue 12]** App Lock (Biometrics + SHA-256 hashed 4-digit PIN in `expo-secure-store`, persistent cooldown, `background → active` guard, overlay mount)
+- [x] **[Onboarding]** 5-step first-run Onboarding Wizard with Skip button, hydration & existing-user bypass gate, offline-safe currency fetch, Display Currency → IDR conversion, localized presets, & Demo Data balance safeguard
+- [x] **[Core Flows]** **[Issue 13]** SQLite WAL/busy_timeout/foreign_keys, transfer wallet delete guard, 2-way tombstone True Sync + balance recalculation, Analytics expense-only filter, Virtual Currency form conversion + offline alert, persistent Theme, & i18n relative dates
 - [x] **[Docs]** Cross-documentation audit & alignment (2026-12-05)
