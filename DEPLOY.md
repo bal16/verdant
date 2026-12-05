@@ -9,7 +9,7 @@
 ## 1. Install EAS CLI
 
 ```bash
-pnpm add -g eas-cli # atau npm install -g eas-cli
+pnpm add -g eas-cli
 # sudah terinstall: eas-cli/21.4.0
 ```
 
@@ -48,7 +48,7 @@ eas build --platform ios --profile production --local
 
 ## Persyaratan Sistem - CachyOS (Hybrid)
 
-Toolchain di `ext4` `/home/bal/App/android` (jangan di `/mnt/d` NTFS), project di `/mnt/d/Bal/Collage/Project/money-tracker`.
+Toolchain di `ext4` `/home/bal/App/android` (jangan di `/mnt/d` NTFS). Sesuaikan path project dengan lokasi workspace aktif (saat ini `/home/bal/workspace/project/money-tracker`, atau `/mnt/d/Bal/Collage/Project/money-tracker` pada setup NTFS lama).
 
 ```txt
 Filesystem: / (ext4) 22G Avail - untuk ~/.gradle cache
@@ -109,10 +109,10 @@ sdkmanager --version # 12.0
 
 > Tidak ditaruh di `~/.zshrc`/`~/.bashrc` agar `java -version` default tetap `26.0.2` saat tidak build. File `env.sh` sudah ada dan tested `env.sh:1`.
 
-### 4. Fix NTFS Project
+### 4. Fix Permission (khusus jika project berada di partisi NTFS)
 
 ```bash
-chmod +x /mnt/d/Bal/Collage/Project/money-tracker/android/gradlew # NTFS hilang +x
+chmod +x <PROJECT_DIR>/android/gradlew # NTFS hilang +x (tidak perlu jika project sudah di ext4)
 # cache tetap di ~/.gradle (ext4) untuk performa, jangan pindah ke /mnt/d/.gradle
 ```
 
@@ -121,7 +121,7 @@ chmod +x /mnt/d/Bal/Collage/Project/money-tracker/android/gradlew # NTFS hilang 
 ```bash
 eas credentials # Android > com.spendsense.app > EAS managed > generate new
 # Setelah remote sukses, hapus lokal (sudah gitignored):
-rm /mnt/d/Bal/Collage/Project/money-tracker/my-upload-key.keystore
+rm <PROJECT_DIR>/my-upload-key.keystore
 ```
 
 ## Jalankan Build
@@ -129,7 +129,7 @@ rm /mnt/d/Bal/Collage/Project/money-tracker/my-upload-key.keystore
 ```bash
 source ~/App/android/env.sh # wajib tiap terminal baru
 export TMPDIR=/home/bal/tmp && mkdir -p $TMPDIR # penting: jangan pakai tmpfs /tmp (3.8G Avail), pakai ext4
-cd /mnt/d/Bal/Collage/Project/money-tracker
+cd /home/bal/workspace/project/money-tracker
 pnpm install
 eas doctor
 

@@ -1,5 +1,7 @@
 # Product Requirements Document: SpendSense
 
+> **Canonical Source of Truth (v1.0 Core):** This PRD is the authoritative product scope for SpendSense v1.0. Cloud Sync / Google Auth is scheduled for **v1.1**, while expanded modules evaluated in [GAP-vs-spec-2026-09-15.md](./GAP-vs-spec-2026-09-15.md) (Savings Goals/Celengan, Receipt OCR, Daily Reminders, PDF export) are scoped to **v1.1+ / Future Releases**.
+
 ## Product Overview
 
 **Product Vision:** To provide a fast, offline-first, and privacy-focused personal finance tracker that empowers users to effortlessly manage their money without the friction of complex setups.
@@ -21,99 +23,120 @@
 - **Demographics:** 26 years old, Graphic Designer, high technical proficiency.
 - **Goals:** Wants to track daily spending to ensure they stay within their monthly limits.
 - **Pain Points:** Existing apps are too slow, require internet, or force them to create an account before tracking.
-- **User Journey:** Opens the app daily, uses the quick-add sheet to log coffee and lunch expenses, checks the dashboard to see remaining balances.
+- **User Journey:** Opens the app daily, uses quick-add to log coffee and lunch expenses, checks the dashboard to see remaining balances.
 
 ### Persona 2: Sarah (The Privacy-Focused Gen-Z)
 
 - **Demographics:** 21 years old, University Student, mobile-first user.
 - **Goals:** Keep track of pocket money and e-wallet balances across multiple apps (Ovo, GoPay, Cash).
 - **Pain Points:** Distrusts apps that store financial data on the cloud.
-- **User Journey:** Sets up 3 different wallets, records income from parents, tracks daily transport and food, occasionally reviews the analytics page.
+- **User Journey:** Sets up 3 different wallets during onboarding, records income and wallet-to-wallet transfers, tracks daily transport and food, occasionally reviews the analytics page.
 
 ## Feature Requirements
 
 | Feature | Description | User Stories | Priority | Acceptance Criteria | Dependencies |
-| --------- | ------------- | ------------- | ---------- | --------------------- | -------------- |
-| **Local DB Storage** | Offline-first database | As a user, I want my data saved locally so I can use the app without internet. | Must | Data persists across app restarts using SQLite. | None |
-| **Transaction Management** | CRUD for income & expenses | As a user, I want to add, edit, and delete my transactions. | Must | Add transaction sheet supports income/expense toggle, notes, and wallet picker. Can edit/delete from list. | Local DB Storage |
-| **Wallets Management** | CRUD for wallets | As a user, I want to create and manage multiple wallets. | Must | Can add new wallets, see total balances across all wallets, and balances update automatically based on transactions. | Local DB Storage |
-| **Budgets** | Budget limits by category (e.g., daily, weekly, monthly) | As a user, I want to set spending limits so I don't overspend. | Must | Can set limits per category for a specific period and view a progress bar. | Local DB Storage |
-| **Analytics Dashboard** | Visual charts of spending trends | As a user, I want to see my spending habits visually. | Must | Includes a chart showing spending over time. | Transaction Management |
-| **Cloud Sync & Google Auth** | Backup and sync data across devices | As a user, I want to back up my data safely. | Should | Can authenticate with Google and sync SQLite data to the cloud. | Auth Provider |
+| --- | --- | --- | --- | --- | --- |
+| **Local DB Storage** | Offline-first relational database | As a user, I want my data saved locally so I can use the app without internet. | Must (v1.0) | Data persists across app restarts using SQLite (`PRAGMA foreign_keys = ON`, `WAL`). | None |
+| **Onboarding Wizard** | First-run setup wizard | As a new user, I want to configure my language, currency, wallets, and categories on first launch. | Must (v1.0) | 5-step setup wizard with AsyncStorage hydration guard, existing-user bypass migration, and optional demo data seeding. | Local DB Storage |
+| **Transaction Management** | CRUD for income, expenses, and wallet transfers | As a user, I want to add, edit, and delete income, expenses, and transfers between wallets. | Must (v1.0) | Quick-add modal supports income/expense/transfer toggle, custom numpad (in active display currency), notes, date picker, and wallet picker (source + target for transfers). Atomic balance mutation on create/edit/delete. | Local DB Storage, Wallets Management |
+| **Wallets Management** | CRUD for wallets | As a user, I want to create and manage multiple wallets. | Must (v1.0) | Can add/edit/delete wallets (deletion blocked if transactions exist), view total balance in `UnifiedBalanceCard`, and filter dashboard transactions by wallet chip. | Local DB Storage |
+| **Budgets** | Spending limits by expense category (`daily`, `weekly`, `monthly`) | As a user, I want to set flexible spending limits so I don't overspend. | Must (v1.0) | Can set limits per expense category for a specific period (`daily`, `weekly`, `monthly`) and view color-coded progress bars (excludes `income` and `transfer`). | Local DB Storage |
+| **Analytics Dashboard** | Visual charts of monthly spending trends | As a user, I want to see my spending habits visually by month. | Must (v1.0) | Pie chart + per-category breakdown filtered strictly to `expense` transactions using a `MonthPicker` modal, plus `Budgets` sub-segment. | Transaction Management |
+| **i18n & Virtual Currency** | Multi-language (`en`/`id`) & display currency (`IDR`/`USD`/`EUR`) | As a user, I want to use the app in my language and preferred display currency. | Must (v1.0) | Instant `en`/`id` switching; virtual currency backed by IDR integer DB anchor; input accepts active display currency and reverse-converts to IDR on save; currency switch blocked offline. | Settings Store |
+| **App Lock Security** | On-device Biometrics + 4-digit PIN gate | As a privacy-focused user, I want to lock my financial records on device. | Must (v1.0) | Biometrics-first + SHA-256 hashed 4-digit PIN stored in `expo-secure-store` (`app_pin_hash`), overlay lock (preserving navigation stack), 5 attempts / 30s persistent cooldown. | Settings Store |
+| **Local True Sync & CSV Export** | Offline JSON LWW merge & CSV spreadsheet export | As a user, I want to back up, export, and merge my data locally without cloud accounts. | Must (v1.0) | Export/Import JSON with LWW (`updated_at`), two-way `tombstones` sync, FK-safe import order, and atomic post-merge wallet balance recalculation; export transactions to CSV. | Local DB Storage |
+| **Cloud Sync & Google Auth** | Backup and sync data across devices via cloud | As a user, I want to back up my data safely to the cloud. | Should (v1.1) | Authenticate with Google and sync SQLite data automatically to cloud storage. | Auth Provider, Local True Sync |
 
 ## User Flows
 
-### Flow 1: Quick Add Transaction
+### Flow 1: First-Run Onboarding
 
-1. User taps the "+" quick-add tab button from anywhere in the app.
-2. Bottom sheet slides up.
-3. User toggles Income/Expense (if needed) and selects a category.
-4. User enters the amount using the custom numpad and adds an optional note.
-5. User selects a wallet from a horizontal scrollable list of wallet chips.
-6. User taps "Save". The transaction is committed and the selected wallet's balance is automatically updated at the database level.
-   - *Alternative path:* User closes the sheet by swiping down (cancels action).
-   - *Error state:* If amount is 0, show an error toast.
+1. App boots, completes Drizzle migrations, fonts, and Zustand AsyncStorage hydration (`_hasHydrated`).
+2. If existing SQLite wallets/transactions already exist, `hasCompletedOnboarding` auto-migrates to `true` and navigates to `/(tabs)/dashboard`.
+3. Otherwise, app redirects to `/onboarding`:
+   - Step 1: Select Language (`en`/`id`) and Display Currency (`IDR`/`USD`/`EUR`). Switching to `USD`/`EUR` fetches live exchange rate (if offline, switch is blocked and stays on `IDR`; can be changed later in Settings).
+   - Step 2: Customize Wallets (name, type, icon, initial balance in active Display Currency; minimum 1 wallet).
+   - Step 3: Customize Categories (localized presets matching Step 1 language; minimum 1 expense & 1 income).
+   - Step 4: Optional Demo Data toggle (default OFF).
+   - Step 5: Summary & Finalize — reverse-converts initial balances to IDR integers, writes wallets/categories (and optional demo data mapped to configured wallets/categories) in one atomic transaction, sets `hasCompletedOnboarding: true`, and redirects to `/(tabs)/dashboard`.
 
-### Flow 2: Managing Budgets
+### Flow 2: Quick Add / Edit Transaction
+
+1. User taps the "+" quick-add tab button from anywhere in the app to open the Transaction Modal (`app/add-transaction.tsx`).
+2. User toggles `Expense` / `Income` / `Transfer`.
+   - For `Expense` / `Income`: selects a matching category and source wallet.
+   - For `Transfer`: selects source wallet (`wallet_id`) and target wallet (`target_wallet_id`, distinct from source).
+3. User enters the amount in the active **Display Currency** using the custom numpad, picks a date (default today), and adds an optional note.
+4. User taps "Save". The app reverse-converts the amount to a whole **IDR integer** (`Math.round(displayAmount / exchangeRate)`), commits the transaction, and atomically updates the affected wallet balance(s) in SQLite.
+   - *Alternative path:* User dismisses the modal (cancels action).
+   - *Error state:* If amount `<= 0` (or transfer source equals target), show validation feedback and block save.
+
+### Flow 3: Managing Budgets
 
 1. User navigates to the "Analytics" tab and switches to the "Budgets" segment.
 2. User taps "+ Create New Budget".
-3. User selects a category and enters a limit amount for the chosen period.
+3. User selects an expense category, chooses a period (`daily`, `weekly`, `monthly`), and enters a limit amount (in active Display Currency, saved as IDR integer).
 4. User taps "Save".
-5. Budget card appears with a progress bar indicating current spending vs limit.
+5. Budget card appears with a color-coded progress bar (`<=50%` Green, `51–79%` Yellow, `>=80%` Red) calculating expense totals dynamically.
 
-### Flow 3: Managing Wallets
+### Flow 4: Managing Wallets
 
 1. User navigates to the "Settings" tab and taps "Manage Wallets".
 2. User views the list of current wallets and their balances.
-3. User taps the "+" button to open the Wallet Sheet.
-4. User enters a name, initial balance, type, and selects an icon, then taps "Save".
+3. User taps the "+" button to open the Wallet Form bottom sheet.
+4. User enters a name, initial balance, type (`cash` | `bank` | `e-wallet`), and selects an icon, then taps "Save".
 5. Alternatively, user taps an existing wallet to edit its details or delete it. Deletion is blocked if the wallet has transaction history.
+
+### Flow 5: App Lock
+
+1. User enables App Lock in Settings → Security (if no PIN exists, prompted to set & confirm a 4-digit PIN first; PIN is SHA-256 hashed and stored in `expo-secure-store` under `app_pin_hash`).
+2. On cold start or returning from `background` → `active` (ignoring `inactive` → `active` biometric prompts), `<AppLockGate>` renders `<AppLockScreen>` as a full-screen overlay above `<Stack>` without unmounting navigation state.
+3. Biometrics prompts automatically if available; otherwise user unlocks via 4-digit PIN (5 failed attempts trigger a 30-second persistent cooldown).
 
 ## Non-Functional Requirements
 
 ### Performance
 
 - **Load Time:** App should start and show the dashboard in < 2 seconds.
-- **Concurrent Users:** N/A (offline first, single user per device).
+- **Concurrent Users:** N/A (offline-first, single user per device).
 - **Response Time:** Writing a transaction to SQLite and updating UI should be < 100ms.
 
 ### Security
 
-- **Authentication:** Local-only initially. Google Auth for v1.1.
+- **Authentication:** Local App Lock (Biometrics + hashed PIN in `expo-secure-store`) in v1.0. Google Auth for v1.1.
 - **Authorization:** N/A (single user app).
-- **Data Protection:** Data remains on-device. No telemetry on financial data.
+- **Data Protection:** Financial data remains on-device in SQLite. PIN hashes are never stored in AsyncStorage or SQLite. No telemetry on financial data.
 
 ### Compatibility
 
 - **Devices:** iOS and Android mobile phones.
-- **Browsers:** N/A (React Native App).
+- **Browsers:** N/A (React Native mobile app; SecureStore/App Lock auto-disabled on web).
 - **Screen Sizes:** Optimized for standard mobile screen sizes (iPhone SE up to Pro Max, standard Androids).
 
 ### Accessibility
 
 - **Compliance Level:** WCAG 2.1 AA (Target).
-- **Specific Requirements:** High contrast mode support, dynamic text sizing, VoiceOver/TalkBack support for transaction values.
+- **Specific Requirements:** Light/Dark/System theme contrast compliance, dynamic text sizing, VoiceOver/TalkBack labels for transaction values and App Lock inputs.
 
 ## Technical Specifications
 
 ### Frontend
 
-- **Technology Stack:** Expo SDK 54, React Native 0.81, Zustand for state.
-- **Design System:** NativeWind (TailwindCSS) with custom UI primitives.
+- **Technology Stack:** Expo SDK 54, React Native 0.81, Expo Router v6, Zustand v5 for state.
+- **Design System:** NativeWind v4 (TailwindCSS) with custom UI primitives supporting Obsidian & Emerald Dark Luxury + Light/System themes.
 - **Responsive Design:** Mobile-first layout using SafeArea insets.
 
-### Backend
+### Backend & Local Storage
 
-- **Technology Stack:** Local SQLite via `expo-sqlite`. No backend API for v1.0.
-- **API Requirements:** N/A for MVP. (v1.1 will require a sync API).
-- **Database:** Drizzle ORM managing `wallets`, `categories`, `transactions`, and `budgets` tables.
+- **Technology Stack:** Local SQLite via `expo-sqlite` v16. No backend API for v1.0 (only public read-only exchange rate API for Virtual Currency).
+- **API Requirements:** Frankfurter API (`api.frankfurter.app`, fallback `api.exchangerate.host`) for currency rates. Cloud Sync API scoped to v1.1.
+- **Database:** Drizzle ORM managing 5 tables: `wallets`, `categories`, `transactions`, `budgets`, and `tombstones`.
 
 ### Infrastructure
 
 - **Hosting:** App stores (Google Play, Apple App Store) via Expo EAS.
 - **Scaling:** N/A (client-side processing).
-- **CI/CD:** GitHub Actions with Expo EAS Build for automated testing and APK/IPA generation.
+- **CI/CD:** GitHub Actions with Expo EAS Build for automated checks and APK/AAB/IPA generation.
 
 ## Analytics & Monitoring
 
@@ -124,23 +147,24 @@
 
 ## Release Planning
 
-### MVP (v1.0)
+### MVP (v1.0 — Core Offline-First)
 
-- **Features:** Income/Expense tracking, Wallet CRUD, Balance calculation, Budgets, Analytics, Edit/Delete transactions.
-- **Timeline:** TBD
-- **Success Criteria:** App runs flawlessly offline without crashes. Users can fully manage their personal finances.
+- **Features:** Onboarding Wizard, Income/Expense/Transfer tracking, Wallet CRUD & Dashboard filtering, Flexible Budgets (`daily`/`weekly`/`monthly`), Monthly Analytics (`MonthPicker`), i18n (`en`/`id`) & Virtual Currency (`IDR`/`USD`/`EUR`), App Lock (Biometrics + SecureStore PIN), Light/Dark/System themes, Local True Sync (JSON LWW + 2-way Tombstones), Export CSV.
+- **Timeline:** Active release target.
+- **Success Criteria:** App runs flawlessly offline without crashes or balance drift. Users can fully manage their personal finances locally.
 
 ### Future Releases
 
-- **v1.1:** Cloud Sync (mock -> real implementation) and Google Auth integration.
-- **v1.2:** Cross-device budget sharing, export to CSV/PDF.
+- **v1.1:** Cloud Sync (Google Drive / backend API) & Google Auth integration, plus optional local daily reminders.
+- **v1.2+:** Savings Goals / Celengan (sinking funds), Semi-auto Receipt OCR, 6-month trend reports, cross-device budget sharing, PDF export, SQLCipher DB encryption.
 
 ## Open Questions & Assumptions
 
-- **Question 1:** What cloud provider will be used for Sync in v1.1 (Supabase, Firebase, custom backend)?
-- **Resolved:** We will support multiple currencies (IDR, USD, EUR) via a Virtual Conversion mechanism, anchored permanently to a single Base Currency (IDR) in the SQLite database to avoid floating point precision loss and destructive updates.
-- **Assumption 1:** Users are willing to trust local storage without immediate cloud backups.
-- **Assumption 2:** The current DB schema is flexible enough to handle future sync logic (e.g., via `synced_at` column).
+- **Question 1 (v1.1):** What cloud provider will be used for Cloud Sync in v1.1 (Google Drive `appDataFolder`, Supabase, or custom backend)?
+- **Resolved — Currency Model:** Support multiple display currencies (`IDR`, `USD`, `EUR`) via Virtual Conversion anchored permanently to whole **IDR integers** (not cents) in SQLite. Form inputs accept the active Display Currency and reverse-convert to IDR on save.
+- **Resolved — MVP Scope vs 2026-09-15 Audit:** Confirmed v1.0 stays on Core Offline-First scope; Celengan, OCR, Reminders, and Cloud Backup remain in v1.1+ (see [GAP-vs-spec-2026-09-15.md](./GAP-vs-spec-2026-09-15.md)).
+- **Assumption 1:** Users are willing to trust local storage + manual JSON/CSV backup in v1.0 without immediate cloud backups.
+- **Assumption 2:** The 5-table schema (`updated_at`, `synced_at`, `tombstones`) provides the foundation for v1.1 Cloud Sync.
 
 ## Appendix
 
@@ -154,14 +178,8 @@
 - **Finding 1:** Speed of entry is the most critical factor for expense trackers.
 - **Finding 2:** Gen-Z users highly value aesthetic, dark-mode ready interfaces.
 
-### AI Conversation Insights
-
-- **Conversation 1:** Discussed project naming; "SpendSense" selected over DompetKu or PocketTrack.
-- **Conversation 2:** Confirmed MVP scope; all core features (Income/Expense, Budgets, Analytics) in v1.0, Google Auth & Cloud Sync pushed to v1.1.
-- **AI-Generated Edge Cases:** Handled the need for wallet balance updates upon transaction creation/deletion.
-- **AI-Suggested Improvements:** Implementing actual calculations for `totalBalance` and replacing hardcoded UI mocks.
-
 ### Glossary
 
-- **Offline-First:** An architecture where the app works fully locally and syncs to a server in the background (if enabled).
-- **Zustand:** A small, fast, and scalable barebones state-management solution for React.
+- **Offline-First:** An architecture where the app works fully locally and syncs optionally when online.
+- **Zustand:** A small, fast, and scalable state-management solution for React.
+- **Virtual Conversion:** Presenting IDR-anchored database amounts in another currency using a cached exchange rate without mutating stored base values.

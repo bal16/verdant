@@ -8,7 +8,7 @@
 ## Tech Stack
 
 | Layer | Technology |
-| ------- | ----------- |
+| --- | --- |
 | Framework | Expo SDK 54 / React Native 0.81 |
 | Navigation | Expo Router v6 (file-based) |
 | Database | `expo-sqlite` v16 (synchronous API) |
@@ -21,35 +21,42 @@
 | Bottom Sheets | `@gorhom/bottom-sheet` v5 |
 | Animations | `react-native-reanimated` v4 |
 | Gestures | `react-native-gesture-handler` |
+| Localization | `i18next` + `react-i18next` (`en`, `id`) |
 | ID Generation | `@paralleldrive/cuid2` (Generated in Service Layer) |
-| Persistent Cache | `@react-native-async-storage/async-storage` (for settings/sync state) |
-| Secure Storage | `expo-secure-store` (for Custom PIN encryption) |
+| Persistent Cache | `@react-native-async-storage/async-storage` (settings & sync state) |
+| Secure Storage | `expo-secure-store` + `expo-crypto` (SHA-256 hashed PIN) |
+| Biometrics | `expo-local-authentication` |
 | Dev Tools | `expo-drizzle-studio-plugin` (in-app DB inspector) |
 
 ## Project Structure
 
 ```text
 money-tracker/
-├── app/                        # Expo Router screens
-├── components/                 # UI components
-├── db/                         # SQLite + Drizzle setup & schemas
-├── services/                   # Pure DB access functions
+├── app/                        # Expo Router screens & modals
+├── components/                 # UI components & design system primitives
+├── db/                         # SQLite + Drizzle setup, schemas & seeds
+├── hooks/                      # Custom React hooks (forms, app lock, etc.)
+├── lib/                        # Utilities (i18n, currency, date formatting)
+├── services/                   # Pure DB access, ledger, sync & secure PIN services
 ├── store/                      # Zustand stores
-├── drizzle/                    # Migrations
-└── global.css                  # Tailwind base styles
+├── drizzle/                    # SQLite migrations
+└── global.css                  # Tailwind base styles & Light/Dark theme tokens
 ```
 
 ## Database Setup
 
-`db/client.ts` opens a **synchronous** SQLite database file `db.db`
-and wraps it with Drizzle ORM.
-*Note: WAL mode and foreign key enforcement are commented out currently. (TODO)*
+`db/client.ts` opens a **synchronous** SQLite database file `db.db` and wraps it with Drizzle ORM.
+
+> **Database Integrity Requirement:** `PRAGMA journal_mode = WAL;`, `PRAGMA busy_timeout = 5000;`, and `PRAGMA foreign_keys = ON;` **must** be executed synchronously (`execSync`) upon opening `db.db` before Drizzle/migrations run. `busy_timeout` prevents transient `SQLITE_BUSY` locks, and foreign-key enforcement is mandatory for `ON DELETE CASCADE` / `RESTRICT` rules to take effect in SQLite.
+
+All monetary columns (`wallets.balance`, `wallets.initial_balance`, `transactions.amount`, `budgets.amount`) are stored as **whole IDR integers** (not cents/decimals).
 
 ```mermaid
 erDiagram
-    WALLETS ||--o{ TRANSACTIONS : "has"
-    CATEGORIES ||--o{ TRANSACTIONS : "has"
-    CATEGORIES ||--o{ BUDGETS : "has"
+    WALLETS ||--o{ TRANSACTIONS : "source (wallet_id)"
+    WALLETS ||--o{ TRANSACTIONS : "target (target_wallet_id)"
+    CATEGORIES ||--o{ TRANSACTIONS : "categorizes"
+    CATEGORIES ||--o{ BUDGETS : "limits"
 
     WALLETS {
         string id PK
@@ -57,6 +64,7 @@ erDiagram
         string type
         string icon
         integer balance
+        integer initial_balance
         integer created_at
         integer updated_at
     }
@@ -74,6 +82,7 @@ erDiagram
     TRANSACTIONS {
         string id PK
         string wallet_id FK
+        string target_wallet_id FK
         string category_id FK
         integer amount
         string type
@@ -104,23 +113,25 @@ erDiagram
 
 ## Key-Value & Secure Storage
 
-While SQLite handles heavy relational data,
-we use Key-Value stores for lightweight user preferences and security configurations.
+While SQLite handles relational financial records, lightweight preferences and security secrets are strictly separated between **AsyncStorage** (non-secret preferences) and **SecureStore** (encrypted PIN hash).
+
+> **Security Boundary:** Raw PINs are never persisted. Only the SHA-256 hash is stored in `expo-secure-store` under the key `app_pin_hash` (without `@` prefix, ensuring Android Keystore key-name compatibility in Expo SDK 54).
 
 ```mermaid
 classDiagram
     namespace Local_Storage {
         class AsyncStorage {
             <<zustand-persist>>
-            +@settings_storage
-            +@sync_storage
+            +settings-storage
+            +sync-cache
         }
         class SecureStore {
             <<expo-secure-store>>
-            +@app_pin_hash
+            +app_pin_hash
+            +app_lock_cooldown
         }
     }
-    
+
     class useSettingsStore {
         +string theme
         +string language
@@ -128,18 +139,19 @@ classDiagram
         +number exchangeRate
         +number lastRateUpdatedAt
         +boolean isAppLockEnabled
+        +boolean hasCompletedOnboarding
+        +boolean _hasHydrated
     }
-    
+
     class useSyncStore {
         +integer lastSyncedAt
     }
-    
+
     AsyncStorage "1" *-- "1" useSettingsStore : persists
     AsyncStorage "1" *-- "1" useSyncStore : persists
-    SecureStore "1" *-- "1" AppLock : encrypts Custom PIN
+    SecureStore "1" *-- "1" SecurePinService : encrypts PIN hash & cooldown
 ```
 
 ## UI Design System
 
-Found in `components/ui/`, includes primitives
-like `Text`, `Button`, `Card`, `BottomSheet`, `ThemeProvider`, etc.
+Found in `components/ui/`, including primitives like `Text`, `Button`, `Card`, `BottomSheet`, `DatePicker`/`MonthPicker`, `ThemeProvider`, etc. Supports `Light`, `Dark` (Obsidian & Emerald), and `System` modes via semantic CSS variables in `global.css`.

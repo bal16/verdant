@@ -1,50 +1,47 @@
-# Welcome to your Expo app 👋
+# SpendSense
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Fast, offline-first, privacy-focused personal finance tracker built with Expo (React Native), Drizzle ORM + SQLite, Zustand, and NativeWind.
 
-## Get started
+## Tech Stack
 
-1. Install dependencies
+- **Framework:** Expo SDK 54 / React Native 0.81 / Expo Router v6
+- **Database:** `expo-sqlite` v16 + Drizzle ORM
+- **State:** Zustand v5 (+ AsyncStorage persistence)
+- **Styling:** NativeWind v4 (Obsidian & Emerald Dark Luxury + Light/Dark/System themes)
+- **Security:** `expo-local-authentication` + `expo-secure-store` + `expo-crypto`
+- **Localization:** `i18next` + `react-i18next` (`en`, `id`)
+
+## Getting Started
+
+> **Package Manager:** This project uses `pnpm` exclusively. Do **not** use `npm` or `yarn`.
+
+1. Install dependencies:
 
    ```bash
-   npm install
+   pnpm install
    ```
 
-2. Start the app
+2. Start the development server:
 
    ```bash
-   npx expo start
+   pnpm dev
    ```
 
-In the output, you'll find options to open the app in a
+3. Quality checks (see `package.json` for all available scripts):
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+   ```bash
+   npx tsc --noEmit
+   pnpm lint
+   pnpm format:check
+   ```
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+For Android local EAS builds and deployment profiles, see [DEPLOY.md](./DEPLOY.md).
 
-## Get a fresh project
+## Documentation Map
 
-When you're ready, run:
-
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- [CONTEXT.md](./CONTEXT.md) — Domain ubiquitous language and design system rules
+- [docs/PRD.md](./docs/PRD.md) — Product Requirements Document (canonical v1.0 & roadmap source of truth)
+- [docs/features/architecture.md](./docs/features/architecture.md) — System architecture, SQLite ERD, and storage boundaries
+- [docs/features/](./docs/features/) — Feature specifications (wallets, transactions, budgets, dashboard & analytics, settings & sync)
+- [docs/adr/0001-visual-theme-obsidian-emerald.md](./docs/adr/0001-visual-theme-obsidian-emerald.md) — Visual theme ADR
+- [docs/todo/](./docs/todo/) — Project progress tracker
