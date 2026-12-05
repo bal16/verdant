@@ -19,28 +19,39 @@ export type ICategory = {
   totalTransactions?: number;
 };
 
-export const getCategories = (startDate?: Date, endDate?: Date): ICategory[] => {
+export const getCategories = (
+  startDate?: Date,
+  endDate?: Date,
+  type?: "expense" | "income",
+): ICategory[] => {
   try {
-    let joinCondition = eq(Categories.id, Transactions.categoryId);
+    const joinConditions = [
+      eq(Categories.id, Transactions.categoryId),
+      eq(Transactions.type, Categories.type),
+    ];
 
     if (startDate && endDate) {
-      joinCondition = and(
-        joinCondition,
+      joinConditions.push(
         gte(Transactions.transactionDate, startDate),
         lte(Transactions.transactionDate, endDate),
-      ) as any;
+      );
     }
 
-    const results = db
+    const query = db
       .select({
         category: Categories,
         totalAmount: sql<number>`COALESCE(SUM(${Transactions.amount}), 0)`,
         totalTransactions: sql<number>`COUNT(${Transactions.id})`,
       })
       .from(Categories)
-      .leftJoin(Transactions, joinCondition)
-      .groupBy(Categories.id)
-      .all();
+      .leftJoin(Transactions, and(...joinConditions))
+      .$dynamic();
+
+    if (type) {
+      query.where(eq(Categories.type, type));
+    }
+
+    const results = query.groupBy(Categories.id).all();
 
     return results.map((row) => ({
       id: row.category.id,

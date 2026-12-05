@@ -42,7 +42,8 @@ export default function Analytics() {
 
   // const monthName = new Date(selectedYear, selectedMonth).toLocaleString('default', { month: 'long' });
 
-  const filteredCategories = categories?.filter((c) => (c.totalAmount || 0) > 0) || [];
+  const filteredCategories =
+    categories?.filter((c) => c.type === "expense" && (c.totalAmount || 0) > 0) || [];
 
   const data = filteredCategories.map((category) => ({
     name: category.name,
@@ -113,9 +114,9 @@ export default function Analytics() {
           <FlatList
             className="w-full px-4"
             data={filteredCategories}
+            keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
               <CategoryCard
-                key={item.id}
                 category={{
                   id: item.id,
                   name: item.name,
