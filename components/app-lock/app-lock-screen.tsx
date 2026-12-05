@@ -17,59 +17,53 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
   const { t } = useTranslation();
   const {
     isBiometricAvailable,
+    isLoading,
     authenticateWithBiometrics,
     verifyPinAndUnlock,
     isCooldown,
-    cooldownUntil,
+    remainingSeconds,
     attempts,
   } = useAppLock();
 
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
-  const [countdown, setCountdown] = useState(0);
   const inputRef = useRef<TextInput>(null);
+  const hasAutoPromptedRef = useRef(false);
+  const onUnlockRef = useRef(onUnlock);
+  onUnlockRef.current = onUnlock;
 
-  // Auto biometrics on mount if available
+  // Auto biometrics on mount after initial biometric & cooldown state finishes loading
   useEffect(() => {
-    if (isBiometricAvailable) {
-      void (async () => {
-        try {
-          const ok = await authenticateWithBiometrics();
-          if (ok) {
-            onUnlock?.();
-          }
-        } catch (err) {
-          logger.warn("Auto biometric unlock failed", { err, cause: err });
+    if (isLoading || hasAutoPromptedRef.current) return;
+    hasAutoPromptedRef.current = true;
+    if (!isBiometricAvailable || isCooldown) return;
+
+    let mounted = true;
+    void (async () => {
+      try {
+        const ok = await authenticateWithBiometrics();
+        if (ok && mounted) {
+          onUnlockRef.current?.();
         }
-      })();
-    }
-  }, [isBiometricAvailable, authenticateWithBiometrics, onUnlock]);
+      } catch (err) {
+        logger.warn("Auto biometric unlock failed", { err, cause: err });
+      }
+    })();
 
-  // Cooldown countdown ticker
-  useEffect(() => {
-    if (!isCooldown || !cooldownUntil) {
-      setCountdown(0);
-      return;
-    }
-
-    const tick = () => {
-      const remaining = Math.ceil((cooldownUntil - Date.now()) / 1000);
-      setCountdown(remaining > 0 ? remaining : 0);
+    return () => {
+      mounted = false;
     };
+  }, [isLoading, isBiometricAvailable, isCooldown, authenticateWithBiometrics]);
 
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, [isCooldown, cooldownUntil]);
-
-  // Clear error when pin changes
+  // Clear error when pin changes or cooldown starts
   useEffect(() => {
-    if (error && pin.length > 0) {
+    if (error && (pin.length > 0 || isCooldown)) {
       setError("");
     }
-  }, [pin, error]);
+  }, [pin, error, isCooldown]);
 
   const handleBiometrics = async () => {
+    if (isLoading || isCooldown) return;
     Haptics.selectionAsync();
     try {
       const ok = await authenticateWithBiometrics();
@@ -106,6 +100,7 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
   };
 
   const handlePinChange = (value: string) => {
+    if (isCooldown) return;
     const digits = value.replace(/\D/g, "").slice(0, 4);
     setPin(digits);
   };
@@ -131,27 +126,14 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
       onUnlock?.();
       return;
     }
-    // Failure: cooldown may have just started inside hook
-    const nowCooldown = cooldownUntil !== null && Date.now() < cooldownUntil;
-    // Use next frame cooldown value OR fallback to updated hook value via countdown
-    if (nowCooldown || isCooldown) {
+    // Failure: if cooldown was triggered, the live cooldown banner displays remainingSeconds
+    const remaining = Math.max(0, 5 - (attempts + 1));
+    if (remaining > 0) {
       setError(
-        t("cooldown_message", "Try again in {{seconds}}s").replace("{{seconds}}", String(30)),
+        t("attempts_remaining", "{{count}} attempts left").replace("{{count}}", String(remaining)),
       );
     } else {
-      const remaining = Math.max(0, 5 - (attempts + 1));
-      if (remaining > 0) {
-        setError(
-          t("attempts_remaining", "{{count}} attempts left").replace(
-            "{{count}}",
-            String(remaining),
-          ),
-        );
-      } else {
-        setError(
-          t("cooldown_message", "Try again in {{seconds}}s").replace("{{seconds}}", String(30)),
-        );
-      }
+      setError("");
     }
     setPin("");
   };
@@ -210,7 +192,7 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
           {isBiometricAvailable && (
             <Pressable
               onPress={handleBiometrics}
-              disabled={isCooldown}
+              disabled={isCooldown || isLoading}
               accessibilityRole="button"
               accessibilityLabel={t("use_biometrics", "Use Biometrics")}
               accessibilityHint="Authenticate with biometrics"
@@ -279,7 +261,7 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
           />
 
           {/* Error */}
-          {error ? (
+          {error && !isCooldown ? (
             <Text
               variant="small"
               className="mt-3 text-center font-medium text-destructive"
@@ -300,7 +282,7 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
           ) : null}
 
           {/* Cooldown banner */}
-          {isCooldown && cooldownUntil ? (
+          {isCooldown ? (
             <View
               className="mt-4 flex-row items-center justify-center rounded-xl border border-destructive/20 bg-destructive/10 px-4 py-3"
               accessibilityLiveRegion="polite"
@@ -310,9 +292,7 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
               <Text variant="small" className="ml-2 font-medium text-destructive">
                 {t("cooldown_message", "Try again in {{seconds}}s").replace(
                   "{{seconds}}",
-                  String(
-                    countdown > 0 ? countdown : Math.ceil((cooldownUntil - Date.now()) / 1000),
-                  ),
+                  String(remainingSeconds),
                 )}
               </Text>
             </View>

@@ -7,8 +7,8 @@ import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 import { useDrizzleStudio } from "expo-drizzle-studio-plugin";
 import { SplashScreen, Stack } from "expo-router";
-import { useEffect, useState } from "react";
-import { AppState, Platform, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState, type AppStateStatus, Platform, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AppLockScreen } from "@/components/app-lock/app-lock-screen";
 import { createLogger } from "@/lib/logger";
@@ -32,17 +32,22 @@ SplashScreen.preventAutoHideAsync();
 
 function AppLockGate({ children }: { children: React.ReactNode }) {
   const isEnabled = useSettingsStore((s) => s.isAppLockEnabled);
+  const hasHydrated = useSettingsStore((s) => s._hasHydrated);
   const setIsAppLockEnabled = useSettingsStore((s) => s.setIsAppLockEnabled);
   const [isLocked, setIsLocked] = useState(false);
+  const coldStartCheckedRef = useRef(false);
+  const prevStateRef = useRef<AppStateStatus>(AppState.currentState);
 
-  // Migration + cold start: if enabled but no PIN, disable; if enabled + has PIN, lock
+  // Migration + cold start: run once after settings store hydrates so enabling lock in Settings won't immediately lock
   useEffect(() => {
     if (Platform.OS === "web") return;
-    let mounted = true;
+    if (!hasHydrated || coldStartCheckedRef.current) return;
+    let cancelled = false;
     (async () => {
       try {
         const exists = await hasPin();
-        if (!mounted) return;
+        if (cancelled) return;
+        coldStartCheckedRef.current = true;
         if (isEnabled && !exists) {
           setIsAppLockEnabled(false);
           setIsLocked(false);
@@ -54,24 +59,28 @@ function AppLockGate({ children }: { children: React.ReactNode }) {
           setIsLocked(false);
         }
       } catch (err) {
+        if (cancelled) return;
+        coldStartCheckedRef.current = true;
         appLockLogger.warn("SecureStore unavailable — auto-disable app lock", {
           err,
           cause: err,
         });
-        if (mounted && isEnabled) setIsAppLockEnabled(false);
-        if (mounted) setIsLocked(false);
+        if (isEnabled) setIsAppLockEnabled(false);
+        setIsLocked(false);
       }
     })();
     return () => {
-      mounted = false;
+      cancelled = true;
     };
-  }, [isEnabled, setIsAppLockEnabled]);
+  }, [hasHydrated, isEnabled, setIsAppLockEnabled]);
 
-  // Background → active locks again if enabled + has PIN
+  // Background → active locks again if enabled + has PIN (ignores inactive → active from OS biometric dialogs)
   useEffect(() => {
     if (Platform.OS === "web") return;
     const sub = AppState.addEventListener("change", async (next) => {
-      if (next === "active" && isEnabled) {
+      const prev = prevStateRef.current;
+      prevStateRef.current = next;
+      if (prev === "background" && next === "active" && isEnabled) {
         try {
           const exists = await hasPin();
           if (exists) setIsLocked(true);
@@ -83,15 +92,16 @@ function AppLockGate({ children }: { children: React.ReactNode }) {
     return () => sub.remove();
   }, [isEnabled]);
 
-  if (isLocked) {
-    return (
-      <View style={{ flex: 1 }}>
-        {children}
-        <AppLockScreen onUnlock={() => setIsLocked(false)} />
-      </View>
-    );
-  }
-  return <>{children}</>;
+  const handleUnlock = useCallback(() => {
+    setIsLocked(false);
+  }, []);
+
+  return (
+    <View style={{ flex: 1 }}>
+      {children}
+      {isLocked && <AppLockScreen onUnlock={handleUnlock} />}
+    </View>
+  );
 }
 
 export default function RootLayout() {
