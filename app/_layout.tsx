@@ -1,7 +1,7 @@
 import { SafeArea } from "@/components/ui/safe-area";
 import { ThemeProvider } from "@/components/ui/theme-provider";
 import { db, expoDb } from "@/db/client";
-import { seedDatabase } from "@/db/seed";
+
 import "@/lib/i18n";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
@@ -150,15 +150,8 @@ export default function RootLayout() {
   useEffect(() => {
     async function initializeApp() {
       if (success) {
-        try {
-          await seedDatabase(db);
-        } catch (e) {
-          logger.error("Gagal melakukan seeding database", { err: e, cause: e });
-        } finally {
-          setIsReady(true);
-          // Sembunyikan splash screen hanya ketika migrasi dan seeding selesai
-          await SplashScreen.hideAsync().catch(() => {});
-        }
+        setIsReady(true);
+        await SplashScreen.hideAsync().catch(() => {});
       }
       if (fontsError) {
         logger.error("Fonts failed to load", { err: fontsError, cause: fontsError });
@@ -229,6 +222,10 @@ export default function RootLayout() {
           <SafeArea variant="default">
             <AppLockGate>
               <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen
+                  name="onboarding"
+                  options={{ headerShown: false, gestureEnabled: false }}
+                />
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="wallets" options={{ presentation: "modal" }} />
                 <Stack.Screen name="add-transaction" options={{ presentation: "modal" }} />
