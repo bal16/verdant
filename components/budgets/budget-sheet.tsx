@@ -4,6 +4,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { forwardRef, useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Pressable, View } from "react-native";
+import { z } from "zod";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,8 +22,19 @@ import { Select } from "@/components/ui/select";
 import { Text } from "@/components/ui/text";
 import { type CreateBudgetInput, createBudgetSchema } from "@/db/validation";
 import { useThemeColor } from "@/lib/colors";
+import {
+  convertDisplayToIdr,
+  convertIdrToDisplay,
+  getSymbol,
+  sanitizeCurrencyInput,
+} from "@/lib/currency-utils";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import { useCategoryStore } from "@/store/useCategoryStore";
+import { useSettingsStore } from "@/store/useSettingsStore";
+
+const budgetFormSchema = createBudgetSchema.extend({
+  amount: z.number().finite().positive({ error: "Budget amount must be greater than 0" }),
+});
 
 const PERIODS = [
   { label: "Daily", value: "daily" },
@@ -71,10 +83,14 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
   const categories = useCategoryStore((state) => state.categories);
   const fetchCategories = useCategoryStore((state) => state.fetchCategories);
 
+  const displayCurrency = useSettingsStore((state) => state.displayCurrency);
+  const exchangeRate = useSettingsStore((state) => state.exchangeRate);
+
   const foregroundColor = useThemeColor("--foreground");
 
   const [deleteError, setDeleteError] = useState("");
   const [deleteAlertOpen, setDeleteAlertOpen] = useState(false);
+  const [amountText, setAmountText] = useState("");
 
   const availableCategories = useMemo(() => {
     // Only expense categories
@@ -95,9 +111,10 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
     control,
     handleSubmit,
     reset,
+    setError,
     formState: { errors },
   } = useForm<CreateBudgetInput>({
-    resolver: zodResolver(createBudgetSchema),
+    resolver: zodResolver(budgetFormSchema),
     defaultValues: {
       categoryId: "",
       amount: 0,
@@ -111,25 +128,48 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
 
   useEffect(() => {
     if (editingBudget) {
+      const displayAmount = convertIdrToDisplay(
+        editingBudget.amount,
+        displayCurrency,
+        exchangeRate,
+      );
       reset({
         categoryId: editingBudget.categoryId,
-        amount: editingBudget.amount,
+        amount: displayAmount,
         period: editingBudget.period as any,
       });
+      setAmountText(String(displayAmount));
     } else {
       reset({
         categoryId: availableCategories[0]?.value || "",
         amount: 0,
         period: "monthly" as any,
       });
+      setAmountText("");
     }
     setDeleteError("");
-  }, [editingBudget, reset, availableCategories]);
+  }, [editingBudget, reset, availableCategories, displayCurrency, exchangeRate]);
 
   const onSubmit = (data: CreateBudgetInput) => {
+    let amountInIdr: number;
+    try {
+      amountInIdr = convertDisplayToIdr(data.amount, displayCurrency, exchangeRate);
+    } catch (e) {
+      setError("amount", {
+        message: e instanceof Error ? e.message : "Invalid exchange rate",
+      });
+      return;
+    }
+
+    if (!Number.isInteger(amountInIdr) || amountInIdr <= 0) {
+      setError("amount", { message: "Budget amount must be greater than 0" });
+      return;
+    }
+
     const { startDate, endDate } = calculateDatesForPeriod(data.period as any);
     const budgetData = {
       ...data,
+      amount: amountInIdr,
       startDate,
       endDate,
     };
@@ -162,6 +202,7 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
         keyboardBehavior="extend"
         onDismiss={() => {
           setEditingBudget(null);
+          setAmountText("");
           reset();
         }}
       >
@@ -233,17 +274,23 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
                   <Controller
                     control={control}
                     name="amount"
-                    render={({ field: { onChange, value } }) => (
+                    render={({ field: { onChange } }) => (
                       <Input
-                        placeholder="0"
-                        keyboardType="numeric"
+                        placeholder={displayCurrency === "IDR" ? "0" : "0.00"}
+                        keyboardType="decimal-pad"
                         onChangeText={(val) => {
-                          const num = parseInt(val.replace(/\D/g, ""), 10);
-                          onChange(isNaN(num) ? 0 : num);
+                          const sanitized = sanitizeCurrencyInput(val, displayCurrency);
+                          setAmountText(sanitized);
+                          const parsed = Number.parseFloat(sanitized);
+                          onChange(Number.isFinite(parsed) ? parsed : 0);
                         }}
-                        value={value === 0 ? "" : value.toLocaleString("id-ID")}
+                        value={amountText}
                         className="w-full h-12 px-4 bg-card border-border"
-                        leadingIcon={<Text className="mr-2 text-muted-foreground">Rp</Text>}
+                        leadingIcon={
+                          <Text className="mr-2 text-muted-foreground">
+                            {getSymbol(displayCurrency)}
+                          </Text>
+                        }
                       />
                     )}
                   />

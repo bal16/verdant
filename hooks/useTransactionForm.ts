@@ -1,13 +1,31 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { createTransactionSchema } from "@/db/validation";
-import { getLocale, getSymbol } from "@/lib/currency-utils";
+import {
+  type Currency,
+  convertDisplayToIdr,
+  convertIdrToDisplay,
+  getLocale,
+  getSymbol,
+} from "@/lib/currency-utils";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
 
 export type TransactionType = "expense" | "income" | "transfer";
+
+const formatTypedAmount = (raw: string, currency: Currency): string => {
+  const locale = getLocale(currency);
+  const hasDot = raw.includes(".");
+  const [intPartRaw, fracPartRaw = ""] = raw.split(".");
+  const intNum = Number(intPartRaw || "0");
+  const formattedInt = Number.isFinite(intNum)
+    ? new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(intNum)
+    : "0";
+  if (!hasDot) return formattedInt;
+  return `${formattedInt}.${fracPartRaw}`;
+};
 
 export function useTransactionForm() {
   const router = useRouter();
@@ -41,8 +59,10 @@ export function useTransactionForm() {
   const [validationError, setValidationError] = useState<string | null>(null);
   const [deleteAlertOpen, setDeleteAlertOpen] = useState(false);
 
+  const parsedAmount = Number(amount);
   const isValid =
-    amount !== "0" &&
+    Number.isFinite(parsedAmount) &&
+    parsedAmount > 0 &&
     (transactionType === "transfer"
       ? !!selectedWalletId && !!targetWalletId && selectedWalletId !== targetWalletId
       : !!selectedCategory && !!selectedWalletId);
@@ -50,7 +70,12 @@ export function useTransactionForm() {
   // --- Lifecycle ---
   useEffect(() => {
     if (initialTransaction) {
-      setAmount(initialTransaction.amount.toString());
+      const displayAmount = convertIdrToDisplay(
+        initialTransaction.amount,
+        displayCurrency,
+        exchangeRate,
+      );
+      setAmount(displayAmount.toString());
       setTransactionType(initialTransaction.type);
       setSelectedCategory(initialTransaction.categoryId ?? "");
       setSelectedWalletId(initialTransaction.walletId);
@@ -66,7 +91,7 @@ export function useTransactionForm() {
       setTransactionType("expense");
       setTransactionDate(new Date());
     }
-  }, [initialTransaction, wallets]);
+  }, [initialTransaction, wallets, displayCurrency, exchangeRate]);
 
   useEffect(() => {
     fetchCategories();
@@ -75,13 +100,26 @@ export function useTransactionForm() {
 
   // --- Handlers ---
   const handleNumpadPress = (key: string) => {
-    if (key === "backspace") {
-      setAmount((prev) => (prev.length > 1 ? prev.slice(0, -1) : "0"));
-    } else if (amount === "0" && key !== "00") {
-      setAmount(key);
-    } else if (amount !== "0") {
-      setAmount((prev) => prev + key);
-    }
+    setAmount((prev) => {
+      if (key === "backspace") {
+        return prev.length > 1 ? prev.slice(0, -1) : "0";
+      }
+      if (key === ".") {
+        if (displayCurrency === "IDR" || prev.includes(".")) return prev;
+        return `${prev}.`;
+      }
+      if (prev.includes(".")) {
+        const [, frac = ""] = prev.split(".");
+        const remaining = 2 - frac.length;
+        if (remaining <= 0) return prev;
+        return prev + key.slice(0, remaining);
+      }
+      if (prev === "0") {
+        if (key === "00" || key === "0") return "0";
+        return key;
+      }
+      return prev + key;
+    });
   };
 
   const handleBackSpaceHold = () => setAmount("0");
@@ -97,8 +135,16 @@ export function useTransactionForm() {
   };
 
   const handleSave = () => {
+    let amountInIdr: number;
+    try {
+      amountInIdr = convertDisplayToIdr(Number(amount), displayCurrency, exchangeRate);
+    } catch (e) {
+      setValidationError(e instanceof Error ? e.message : "Invalid exchange rate");
+      return;
+    }
+
     const data = {
-      amount: Number(amount),
+      amount: amountInIdr,
       categoryId: transactionType === "transfer" ? null : selectedCategory,
       type: transactionType,
       walletId: selectedWalletId,
@@ -133,14 +179,7 @@ export function useTransactionForm() {
   };
 
   // --- Formatted Currency ---
-  const convertedAmount =
-    displayCurrency === "IDR"
-      ? Math.round(Number(amount) * exchangeRate)
-      : Math.round(Number(amount) * exchangeRate * 100) / 100;
-  const formattedNumber = new Intl.NumberFormat(getLocale(displayCurrency), {
-    minimumFractionDigits: displayCurrency === "IDR" ? 0 : 2,
-    maximumFractionDigits: displayCurrency === "IDR" ? 0 : 2,
-  }).format(convertedAmount);
+  const formattedNumber = formatTypedAmount(amount, displayCurrency);
 
   const currencySymbol = getSymbol(displayCurrency);
 

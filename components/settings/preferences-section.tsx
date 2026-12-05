@@ -3,11 +3,11 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import * as Haptics from "expo-haptics";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { useThemeColor } from "@/lib/colors";
 import { fetchExchangeRate } from "@/lib/currency-utils";
 import { createLogger } from "@/lib/logger";
-import { useSettingsStore } from "@/store/useSettingsStore";
+import { type Currency, useSettingsStore } from "@/store/useSettingsStore";
 import { BottomSheet } from "../ui/bottom-sheet";
 import { Separator } from "../ui/separator";
 import { Switch } from "../ui/switch";
@@ -15,8 +15,6 @@ import { Text } from "../ui/text";
 import { useTheme } from "../ui/theme-provider";
 
 const logger = createLogger("PreferencesSection");
-
-type Currency = "IDR" | "USD" | "EUR";
 
 const DarkModeToggle = () => {
   const { resolvedTheme, toggleTheme } = useTheme();
@@ -88,6 +86,7 @@ export const PreferencesSection = () => {
           cause: e,
         },
       );
+      Alert.alert(t("currency"), t("currency_update_failed") + (stale ? `\n(${stale})` : ""));
     } finally {
       setLoadingCurrency(null);
     }

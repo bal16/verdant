@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics";
 import { forwardRef, useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Pressable, View } from "react-native";
+import { z } from "zod";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +23,18 @@ import { Select } from "@/components/ui/select";
 import { Text } from "@/components/ui/text";
 import { type CreateWalletInput, createWalletSchema } from "@/db/validation";
 import { useThemeColor } from "@/lib/colors";
+import {
+  convertDisplayToIdr,
+  convertIdrToDisplay,
+  getSymbol,
+  sanitizeCurrencyInput,
+} from "@/lib/currency-utils";
+import { useSettingsStore } from "@/store/useSettingsStore";
 import { useWalletStore } from "@/store/useWalletStore";
+
+const walletFormSchema = createWalletSchema.extend({
+  balance: z.number().finite(),
+});
 
 const ICONS: IoniconsIconName[] = [
   "wallet-outline",
@@ -51,20 +63,25 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
   const updateWallet = useWalletStore((state) => state.updateWallet);
   const deleteWallet = useWalletStore((state) => state.deleteWallet);
 
+  const displayCurrency = useSettingsStore((state) => state.displayCurrency);
+  const exchangeRate = useSettingsStore((state) => state.exchangeRate);
+
   const foregroundColor = useThemeColor("--foreground");
   const primaryColor = useThemeColor("--primary");
   const mutedColor = useThemeColor("--muted-foreground");
 
   const [deleteError, setDeleteError] = useState("");
   const [deleteAlertOpen, setDeleteAlertOpen] = useState(false);
+  const [balanceText, setBalanceText] = useState("");
 
   const {
     control,
     handleSubmit,
     reset,
+    setError,
     formState: { errors },
   } = useForm<CreateWalletInput>({
-    resolver: zodResolver(createWalletSchema),
+    resolver: zodResolver(walletFormSchema),
     defaultValues: {
       name: "",
       type: "cash",
@@ -75,12 +92,18 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
 
   useEffect(() => {
     if (editingWallet) {
+      const displayBalance = convertIdrToDisplay(
+        editingWallet.balance,
+        displayCurrency,
+        exchangeRate,
+      );
       reset({
         name: editingWallet.name,
         type: editingWallet.type,
         icon: editingWallet.icon,
-        balance: editingWallet.balance,
+        balance: displayBalance,
       });
+      setBalanceText(String(displayBalance));
     } else {
       reset({
         name: "",
@@ -88,16 +111,33 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
         icon: "wallet-outline",
         balance: 0,
       });
+      setBalanceText("");
     }
     setDeleteError("");
-  }, [editingWallet, reset]);
+  }, [editingWallet, reset, displayCurrency, exchangeRate]);
 
   const onSubmit = (data: CreateWalletInput) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (editingWallet) {
-      updateWallet(editingWallet.id, data);
+      updateWallet(editingWallet.id, {
+        name: data.name,
+        type: data.type,
+        icon: data.icon,
+      });
     } else {
-      createWallet(data);
+      let balanceInIdr: number;
+      try {
+        balanceInIdr = convertDisplayToIdr(data.balance, displayCurrency, exchangeRate);
+      } catch (e) {
+        setError("balance", {
+          message: e instanceof Error ? e.message : "Invalid exchange rate",
+        });
+        return;
+      }
+      createWallet({
+        ...data,
+        balance: balanceInIdr,
+      });
     }
     dismiss();
   };
@@ -122,6 +162,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
         snapPoints={["85%"]}
         onDismiss={() => {
           setEditingWallet(null);
+          setBalanceText("");
           reset();
         }}
       >
@@ -189,18 +230,24 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
               <Controller
                 control={control}
                 name="balance"
-                render={({ field: { onChange, value } }) => (
+                render={({ field: { onChange } }) => (
                   <Input
-                    placeholder="0"
-                    keyboardType="numeric"
+                    placeholder={displayCurrency === "IDR" ? "0" : "0.00"}
+                    keyboardType="decimal-pad"
                     onChangeText={(val) => {
-                      const num = parseInt(val.replace(/\D/g, ""), 10);
-                      onChange(isNaN(num) ? 0 : num);
+                      const sanitized = sanitizeCurrencyInput(val, displayCurrency);
+                      setBalanceText(sanitized);
+                      const parsed = Number.parseFloat(sanitized);
+                      onChange(Number.isFinite(parsed) ? parsed : 0);
                     }}
-                    value={value === 0 ? "" : value.toLocaleString("id-ID")}
+                    value={balanceText}
                     editable={!editingWallet}
                     className={`w-full h-12 px-4 border-white/10 ${editingWallet ? "bg-white/5 opacity-50 text-muted-foreground" : "bg-white/5"}`}
-                    leadingIcon={<Text className="mr-2 text-muted-foreground">Rp</Text>}
+                    leadingIcon={
+                      <Text className="mr-2 text-muted-foreground">
+                        {getSymbol(displayCurrency)}
+                      </Text>
+                    }
                   />
                 )}
               />

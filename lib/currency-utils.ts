@@ -1,13 +1,45 @@
 import { useCallback } from "react";
 import { createLogger } from "@/lib/logger";
-import { useSettingsStore } from "@/store/useSettingsStore";
+import { type Currency, useSettingsStore } from "@/store/useSettingsStore";
 
 const logger = createLogger("CurrencyUtils");
 
-type Currency = "IDR" | "USD" | "EUR";
+export type { Currency };
 
 export const getLocale = (c: Currency): string => (c === "IDR" ? "id-ID" : "en-US");
 export const getSymbol = (c: Currency): string => (c === "USD" ? "$" : c === "EUR" ? "€" : "Rp");
+
+export const convertIdrToDisplay = (
+  idrAmount: number,
+  currency: Currency,
+  rate: number,
+): number => {
+  if (currency === "IDR") return Math.round(idrAmount);
+  return Math.round(idrAmount * rate * 100) / 100;
+};
+
+export const convertDisplayToIdr = (
+  displayAmount: number,
+  currency: Currency,
+  rate: number,
+): number => {
+  if (currency === "IDR") return Math.round(displayAmount);
+  if (!Number.isFinite(rate) || rate <= 0) {
+    throw new Error(`Invalid exchange rate for ${currency}: ${rate}`);
+  }
+  return Math.round(displayAmount / rate);
+};
+
+export const sanitizeCurrencyInput = (raw: string, currency: Currency): string => {
+  if (currency === "IDR") {
+    return raw.replace(/\D/g, "");
+  }
+  const normalized = raw.replace(/,/g, ".").replace(/[^0-9.]/g, "");
+  const [intPart = "", ...rest] = normalized.split(".");
+  if (rest.length === 0) return intPart;
+  const fracPart = rest.join("").slice(0, 2);
+  return `${intPart}.${fracPart}`;
+};
 
 const fetchWithTimeout = async (url: string, ms = 5000): Promise<Response> => {
   const controller = new AbortController();
@@ -45,8 +77,7 @@ export const fetchExchangeRate = async (targetCurrency: Currency): Promise<numbe
 };
 
 export const formatCurrencyPure = (amount: number, currency: Currency, rate: number): string => {
-  const converted =
-    currency === "IDR" ? Math.round(amount * rate) : Math.round(amount * rate * 100) / 100;
+  const converted = convertIdrToDisplay(amount, currency, rate);
   const formattedNumber = new Intl.NumberFormat(getLocale(currency), {
     minimumFractionDigits: currency === "IDR" ? 0 : 2,
     maximumFractionDigits: currency === "IDR" ? 0 : 2,
