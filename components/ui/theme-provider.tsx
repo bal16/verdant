@@ -1,9 +1,11 @@
-import { useSegments } from "expo-router"; // <-- TAMBAHKAN INI
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useSegments } from "expo-router";
+import type React from "react";
+import { createContext, useCallback, useContext, useEffect } from "react";
 import { Appearance, useColorScheme as useNativeColorScheme, View } from "react-native";
 import { cn } from "@/lib/utils";
+import { type ThemeMode, useSettingsStore } from "@/store/useSettingsStore";
 
-type Theme = "light" | "dark" | "system";
+type Theme = ThemeMode;
 
 const ThemeContext = createContext<{
   theme: Theme;
@@ -43,9 +45,12 @@ export function ThemeProvider({
   className,
 }: ThemeProviderProps) {
   const systemScheme = useNativeColorScheme();
-  const [theme, setThemeState] = useState<Theme>(defaultTheme);
+  const theme = useSettingsStore((s) => s.theme);
+  const setThemeInStore = useSettingsStore((s) => s.setTheme);
 
-  const resolvedTheme: "light" | "dark" = theme === "system" ? (systemScheme ?? "light") : theme;
+  const effectiveTheme: Theme = theme ?? defaultTheme;
+  const resolvedTheme: "light" | "dark" =
+    effectiveTheme === "system" ? (systemScheme ?? "light") : effectiveTheme;
 
   const applyTheme = useCallback((resolved: "light" | "dark") => {
     if (uniwindSetTheme) {
@@ -59,28 +64,24 @@ export function ThemeProvider({
 
   const setTheme = useCallback(
     (newTheme: Theme) => {
-      setThemeState(newTheme);
+      setThemeInStore(newTheme);
       const resolved = newTheme === "system" ? (systemScheme ?? "light") : newTheme;
       applyTheme(resolved);
     },
-    [systemScheme, applyTheme],
+    [setThemeInStore, systemScheme, applyTheme],
   );
 
   const toggleTheme = useCallback(() => {
-    setThemeState((prev) => {
-      const current = prev === "system" ? (systemScheme ?? "light") : prev;
-      const next = current === "dark" ? "light" : "dark";
-      applyTheme(next);
-      return next;
-    });
-  }, [systemScheme, applyTheme]);
+    const current = effectiveTheme === "system" ? (systemScheme ?? "light") : effectiveTheme;
+    const next: Theme = current === "dark" ? "light" : "dark";
+    setThemeInStore(next);
+    applyTheme(next);
+  }, [effectiveTheme, systemScheme, setThemeInStore, applyTheme]);
 
-  // Apply initial theme
+  // Apply theme whenever resolvedTheme changes (including after AsyncStorage rehydration)
   useEffect(() => {
-    if (defaultTheme !== "system") {
-      applyTheme(defaultTheme === "dark" ? "dark" : "light");
-    }
-  }, [defaultTheme, applyTheme]);
+    applyTheme(resolvedTheme);
+  }, [resolvedTheme, applyTheme]);
 
   let isNavigationReady = false;
   try {
@@ -92,15 +93,16 @@ export function ThemeProvider({
 
   if (!isNavigationReady) {
     return (
-      <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, toggleTheme }}>
+      <ThemeContext.Provider
+        value={{ theme: effectiveTheme, resolvedTheme, setTheme, toggleTheme }}
+      >
         {children}
       </ThemeContext.Provider>
     );
   }
-  // ==========================================
 
   return (
-    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme: effectiveTheme, resolvedTheme, setTheme, toggleTheme }}>
       <View
         className={cn(resolvedTheme === "dark" ? "dark" : "", "flex-1 bg-background", className)}
       >
