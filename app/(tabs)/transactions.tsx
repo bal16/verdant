@@ -10,6 +10,7 @@ import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
 import { groupTransactionsByDate } from "@/lib/date-utils";
 import { useTransactionStore } from "@/store/useTransactionStore";
+import { useSettingsStore } from "@/store/useSettingsStore";
 
 const Transactions = () => {
   const { t } = useTranslation();
@@ -34,7 +35,15 @@ const Transactions = () => {
     }, [fetchTransactions]),
   );
 
-  const groupedTransactions = useMemo(() => groupTransactionsByDate(transactions), [transactions]);
+  const language = useSettingsStore((s) => s.language);
+  const groupedTransactions = useMemo(
+    () =>
+      groupTransactionsByDate(transactions, language, {
+        today: t("today"),
+        yesterday: t("yesterday"),
+      }),
+    [transactions, language, t],
+  );
 
   const hasActiveFilters = Object.values(filters).some((val) => !!val);
 

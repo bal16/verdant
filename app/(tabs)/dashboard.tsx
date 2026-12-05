@@ -10,6 +10,7 @@ import { Text } from "@/components/ui/text";
 import { groupTransactionsByDate } from "@/lib/date-utils";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
+import { useSettingsStore } from "@/store/useSettingsStore";
 
 export default function Dashboard() {
   const { t } = useTranslation();
@@ -40,9 +41,15 @@ export default function Dashboard() {
     );
   }, [dashboardTransactions, selectedWalletId]);
 
+  const language = useSettingsStore((s) => s.language);
+
   const groupedRecent = useMemo(
-    () => groupTransactionsByDate(displayTransactions.slice(0, 5)),
-    [displayTransactions],
+    () =>
+      groupTransactionsByDate(displayTransactions.slice(0, 5), language, {
+        today: t("today"),
+        yesterday: t("yesterday"),
+      }),
+    [displayTransactions, language, t],
   );
 
   const displayBalance = selectedWalletId

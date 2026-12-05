@@ -64,6 +64,8 @@ const resources = {
       add_your_first_transaction: "Add your first transaction using the + button.",
       income: "Income",
       expense: "Expense",
+      today: "Today",
+      yesterday: "Yesterday",
     },
   },
   id: {
@@ -127,6 +129,8 @@ const resources = {
       add_your_first_transaction: "Tambahkan transaksi pertama Anda dengan tombol +.",
       income: "Pemasukan",
       expense: "Pengeluaran",
+      today: "Hari ini",
+      yesterday: "Kemarin",
     },
   },
 };
