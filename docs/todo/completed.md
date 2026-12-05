@@ -1,27 +1,19 @@
 # Completed
 
-- [x] [Transactions] Add expense transaction
-- [x] [Transactions] Add income transaction (UI toggle)
-- [x] [Transactions] Notes input wired to state
-- [x] [Transactions] Category selection
-- [x] [Transactions] Local DB Storage
-- [x] [Wallets] Wallet list on dashboard
-- [x] [Dashboard & Analytics] Dashboard basic layout
-- [x] [Settings & Sync] Theme toggling (Light/Dark/System) via `ThemeProvider`
-- [x] **[Issue 1]** `[MVP] Bug/Feature: Otomatis Update Saldo Dompet saat Transaksi Dibuat/Dihapus` (Pemasukan/Pengeluaran harus sinkron ke saldo dompet di `transaction.service.ts`).
-- [x] **[Issue 2]** `[MVP] Tech Debt: Implementasi Zod & Drizzle-Zod untuk Validasi Data & DTO` (Ganti manual DTO dengan `z.infer`, validasi form sebelum masuk DB).
-- [x] **[Issue 3]** `[MVP] Tech Debt: Pindahkan Pembuatan ID ke Service Layer & Gunakan CUID2` (Hapus `randomUUID` dari schema, gunakan `@paralleldrive/cuid2` di service layer).
-- [x] **[Issue 3 UI]** `[MVP] UI: Fitur Edit dan Hapus Transaksi (Transaction Sheet)`
-- [x] **[Issue 4]** `[MVP] UI: Buat Fitur Pilih Dompet (Wallet Picker) di Form Transaksi`
-- [x] **[Issue 5]** `[MVP] UI: Kelompokkan Daftar Transaksi Berdasarkan Tanggal (SectionList)`
-- [x] **[Issue 6]** `[MVP] UI: Perbaikan Total Saldo & Daftar Dompet di Dashboard`
-- [x] **[Issue 7]** `[MVP] Analytics: Tambahkan Filter Bulan & Tahun untuk Laporan`
-- [x] [Transactions] Transaction editing & deletion: Services exist, but no UI triggers.
-- [x] [Wallets] Wallet picker in sheet: Build a horizontal scrollable list of wallet chips above the Category section.
-- [x] [Wallets] Total balance calculation: `BalanceCard` is static (Rp100.000.000). Needs to compute from `useWalletStore`.
-- [x] [Dashboard & Analytics] Analytics screen: Empty placeholder.
-- [x] [Dashboard & Analytics] key={index} anti-pattern: Dashboard uses array index as key instead of IDs.
-- [x] [Budgets] Budget display: UI exists but data is hardcoded array. Not connected to store.
-- [x] [Wallets] Wallet CRUD UI: Bottom sheet implemented for create, edit, and safe deletion.
-- [x] [Budgets] Budget CRUD UI: Bottom sheet implemented for create, edit, and safe deletion, including period-based date calculations.
-- [x] **[Issue 8]** `[FEATURE] UI: Lengkapi Halaman Settings (Theme, Profile, Delete Records)`
+- [x] **[Core]** Local SQLite + Drizzle ORM storage setup
+- [x] **[Transactions]** Expense, income, and wallet-to-wallet transfer tracking with notes & category selection
+- [x] **[Transactions]** **[Issue 1]** Automatic atomic wallet balance sync on transaction create/update/delete
+- [x] **[Transactions]** **[Issue 2]** Zod & Drizzle-Zod schema validation and DTO typing
+- [x] **[Transactions]** **[Issue 3]** Service-layer CUID2 ID generation (`@paralleldrive/cuid2`)
+- [x] **[Transactions]** **[Issue 3b]** Transaction edit & delete UI (`app/add-transaction.tsx`)
+- [x] **[Transactions]** **[Issue 4]** Wallet picker in transaction form
+- [x] **[Transactions]** **[Issue 5]** Date-grouped transaction list (`SectionList`) and paginated Transactions tab
+- [x] **[Wallets]** Wallet CRUD bottom sheet (create, edit, safe deletion guard) in Settings → Manage Wallets
+- [x] **[Dashboard]** **[Issue 6]** Dynamic `totalBalance` calculation, `UnifiedBalanceCard`, and interactive `WalletMiniChip` filtering (ID-based React keys)
+- [x] **[Analytics]** **[Issue 7]** Monthly Analytics screen with PieChart, category breakdown, and `MonthPicker`
+- [x] **[Budgets]** Budget CRUD bottom sheet & store-connected progress bar view inside Analytics → Budgets segment
+- [x] **[Settings]** **[Issue 8]** Settings screen (Local Profile, Light/Dark/System Theme via `ThemeProvider`, Delete All Records with confirmation)
+- [x] **[Settings]** **[Issue 9]** Localization (`en`/`id` via `react-i18next`) & Virtual Display Currency (`IDR`/`USD`/`EUR`)
+- [x] **[Settings]** Local True Sync (JSON Export/Import) & CSV Export
+- [x] **[Security]** **[Issue 12]** App Lock (Biometrics + SHA-256 hashed 4-digit PIN in `expo-secure-store`)
+- [x] **[Docs]** Cross-documentation audit & alignment (2026-12-05)
