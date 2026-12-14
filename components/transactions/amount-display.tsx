@@ -17,8 +17,7 @@ const ReanimatedBlink = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     opacity.value = withRepeat(withTiming(0.1, { duration: 500 }), -1, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [opacity]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
