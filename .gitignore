@@ -38,6 +38,9 @@ yarn-error.*
 
 app-example
 
+# asset backup (original oversized images)
+assets/images/.original/
+
 # generated native folders
 /ios
 /android
