@@ -8,7 +8,7 @@ import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 import { useDrizzleStudio } from "expo-drizzle-studio-plugin";
 import { SplashScreen, Stack } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, type AppStateStatus, Platform, Text, View } from "react-native";
+import { Appearance, AppState, type AppStateStatus, Platform, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AppLockScreen } from "@/components/app-lock/app-lock-screen";
 import { createLogger } from "@/lib/logger";
@@ -198,6 +198,7 @@ export default function RootLayout() {
   }
   // Tampilkan loading DB jika masih migrasi, tapi jangan null (biar splash sudah hide)
   if (!success && !hasTimedOut && !error) {
+    const isDarkScheme = Appearance.getColorScheme() !== "light";
     return (
       <GestureHandlerRootView style={{ flex: 1 }}>
         <View
@@ -205,10 +206,10 @@ export default function RootLayout() {
             flex: 1,
             justifyContent: "center",
             alignItems: "center",
-            backgroundColor: "#09090b",
+            backgroundColor: isDarkScheme ? "#09090b" : "#fafafa",
           }}
         >
-          <Text style={{ color: "#fff" }}>Loading database...</Text>
+          <Text style={{ color: isDarkScheme ? "#fff" : "#09090b" }}>Loading database...</Text>
         </View>
       </GestureHandlerRootView>
     );

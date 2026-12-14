@@ -118,8 +118,11 @@ export const UnifiedBalanceCard = ({
                     Haptics.selectionAsync();
                     onSelectWallet(isSelected ? null : wallet.id);
                   }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={wallet.name}
                   className={cn(
-                    "flex-row items-center gap-2 px-3 py-1.5 rounded-full border",
+                    "flex-row items-center min-h-11 gap-2 px-3 py-1.5 rounded-full border",
                     isSelected ? "bg-primary/15 border-primary" : "bg-muted/40 border-border",
                   )}
                 >
