@@ -2,12 +2,12 @@ import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { count } from "drizzle-orm";
 import type { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
 import { createLogger } from "@/lib/logger";
-import type { IWallet } from "@/services/wallet.service";
+import type { Wallet } from "@/services/wallet.service";
 import { Wallets } from "../schema";
 
 const logger = createLogger("SeedWallet");
 
-type WalletSeed = Pick<IWallet, "id" | "name" | "type" | "balance"> & {
+type WalletSeed = Pick<Wallet, "id" | "name" | "type" | "balance"> & {
   icon: IoniconsIconName;
 };
 

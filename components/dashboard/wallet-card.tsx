@@ -1,11 +1,11 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { View } from "react-native";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
-import type { IWallet } from "@/services/wallet.service";
+import type { Wallet } from "@/services/wallet.service";
 import { Text } from "../ui/text";
 
 export interface WalletCardProps {
-  wallet: IWallet;
+  wallet: Wallet;
 }
 
 export const WalletCard = ({ wallet }: WalletCardProps) => {

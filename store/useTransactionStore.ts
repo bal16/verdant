@@ -7,7 +7,7 @@ import {
   deleteAllTransactions as deleteAllTransactionsService,
   deleteTransaction as deleteTransactionService,
   getTransactions,
-  type ITransaction,
+  type Transaction,
   updateTransaction as updateTransactionService,
 } from "@/services/transaction.service";
 
@@ -20,16 +20,16 @@ export interface TransactionFilters {
 }
 
 interface TransactionState {
-  transactions: ITransaction[];
-  dashboardTransactions: ITransaction[];
+  transactions: Transaction[];
+  dashboardTransactions: Transaction[];
   fetchTransactions: () => void;
   fetchDashboardTransactions: () => void;
   addTransaction: (transaction: CreateTransactionInput) => void;
-  updateTransaction: (id: ITransaction["id"], data: Partial<CreateTransactionInput>) => void;
-  deleteTransaction: (id: ITransaction["id"]) => void;
+  updateTransaction: (id: Transaction["id"], data: Partial<CreateTransactionInput>) => void;
+  deleteTransaction: (id: Transaction["id"]) => void;
   deleteAllTransactions: () => void;
-  editingTransaction: ITransaction | null;
-  setEditingTransaction: (transaction: ITransaction | null) => void;
+  editingTransaction: Transaction | null;
+  setEditingTransaction: (transaction: Transaction | null) => void;
   hasMore: boolean;
   cursor: { transactionDate: Date; id: string } | null;
   loadMoreTransactions: () => void;

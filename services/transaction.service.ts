@@ -4,13 +4,13 @@ import { db } from "@/db/client";
 import { Categories, Tombstones, Transactions, Wallets } from "@/db/schema";
 import type { CreateTransactionInput } from "@/db/validation";
 import { createLogger } from "@/lib/logger";
-import type { ICategory } from "./category.service";
+import type { Category } from "./category.service";
 import { LedgerService } from "./ledger.service";
-import type { IWallet } from "./wallet.service";
+import type { Wallet } from "./wallet.service";
 
 const logger = createLogger("TransactionService");
 
-export type ITransaction = {
+export type Transaction = {
   id: string;
   walletId: string;
   targetWalletId: string | null;
@@ -22,8 +22,8 @@ export type ITransaction = {
   syncedAt: Date | null;
   createdAt?: Date;
   updatedAt?: Date;
-  wallet?: IWallet | null;
-  category?: ICategory | null;
+  wallet?: Wallet | null;
+  category?: Category | null;
 };
 
 export type { CreateTransactionInput };
@@ -33,7 +33,7 @@ export const getTransactions = (
   cursor?: { transactionDate: Date; id: string },
   month?: Date,
   filters?: { walletId?: string; categoryId?: string; type?: "income" | "expense" | "transfer" },
-): { data: ITransaction[]; nextCursor: { transactionDate: Date; id: string } | null } => {
+): { data: Transaction[]; nextCursor: { transactionDate: Date; id: string } | null } => {
   try {
     const conditions = [];
 
@@ -173,7 +173,7 @@ export const getTransactions = (
   }
 };
 
-export const getTransactionsByMonth = (month: Date, walletId?: string): ITransaction[] => {
+export const getTransactionsByMonth = (month: Date, walletId?: string): Transaction[] => {
   try {
     const conditions = [];
 
@@ -277,7 +277,7 @@ export const getTransactionsByMonth = (month: Date, walletId?: string): ITransac
   }
 };
 
-export const createTransaction = (data: CreateTransactionInput): ITransaction => {
+export const createTransaction = (data: CreateTransactionInput): Transaction => {
   try {
     const id = createId();
     const now = new Date();
@@ -307,7 +307,7 @@ export const createTransaction = (data: CreateTransactionInput): ITransaction =>
 export const updateTransaction = (
   id: string,
   data: Partial<CreateTransactionInput>,
-): ITransaction => {
+): Transaction => {
   try {
     const oldTx = getTransactionById(id);
 
@@ -349,7 +349,7 @@ export const updateTransaction = (
   }
 };
 
-export const deleteTransaction = (id: ITransaction["id"]) => {
+export const deleteTransaction = (id: Transaction["id"]) => {
   try {
     const oldTx = getTransactionById(id);
 
@@ -387,7 +387,7 @@ export const deleteAllTransactions = () => {
   }
 };
 
-const getTransactionById = (id: ITransaction["id"]): ITransaction => {
+const getTransactionById = (id: Transaction["id"]): Transaction => {
   try {
     const row = db
       .select({

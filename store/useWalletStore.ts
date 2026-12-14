@@ -6,20 +6,20 @@ import {
   createWallet as createWalletService,
   deleteWallet as deleteWalletService,
   getWallets,
-  type IWallet,
+  type Wallet,
   updateWallet as updateWalletService,
 } from "@/services/wallet.service";
 
 const logger = createLogger("WalletStore");
 
 interface WalletState {
-  wallets: IWallet[];
+  wallets: Wallet[];
   totalBalance: number;
   isBalanceHidden: boolean;
-  editingWallet: IWallet | null;
+  editingWallet: Wallet | null;
   error: string | null;
   toggleBalanceHidden: () => void;
-  setEditingWallet: (wallet: IWallet | null) => void;
+  setEditingWallet: (wallet: Wallet | null) => void;
   setError: (error: string | null) => void;
   fetchWallets: () => void;
   createWallet: (data: CreateWalletInput) => void;

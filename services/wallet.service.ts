@@ -4,11 +4,11 @@ import { db } from "@/db/client";
 import { Tombstones, Transactions, Wallets } from "@/db/schema";
 import type { CreateWalletInput } from "@/db/validation";
 import { createLogger } from "@/lib/logger";
-import type { ITransaction } from "./transaction.service";
+import type { Transaction } from "./transaction.service";
 
 const logger = createLogger("WalletService");
 
-export type IWallet = {
+export type Wallet = {
   id: string;
   name: string;
   type: "cash" | "bank" | "e-wallet";
@@ -18,12 +18,12 @@ export type IWallet = {
   createdAt: Date;
   updatedAt: Date;
 
-  transactions?: ITransaction[];
+  transactions?: Transaction[];
 };
 
 export type { CreateWalletInput };
 
-export const getWallets = (): IWallet[] => {
+export const getWallets = (): Wallet[] => {
   try {
     const rows = db.select().from(Wallets).all();
     return rows.map((row) => ({
@@ -66,7 +66,7 @@ export const deleteWallet = (id: string): void => {
   }
 };
 
-export const createWallet = (data: CreateWalletInput): IWallet => {
+export const createWallet = (data: CreateWalletInput): Wallet => {
   try {
     const id = createId();
     const now = new Date();
@@ -94,7 +94,7 @@ export const createWallet = (data: CreateWalletInput): IWallet => {
   }
 };
 
-export const updateWallet = (id: string, data: Partial<CreateWalletInput>): IWallet => {
+export const updateWallet = (id: string, data: Partial<CreateWalletInput>): Wallet => {
   try {
     db.update(Wallets)
       .set({ ...data, updatedAt: new Date() })

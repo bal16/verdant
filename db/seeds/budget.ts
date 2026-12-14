@@ -2,13 +2,13 @@ import { createId } from "@paralleldrive/cuid2";
 import { count } from "drizzle-orm";
 import type { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
 import { createLogger } from "@/lib/logger";
-import type { IBudget } from "@/services/budget.service";
+import type { Budget } from "@/services/budget.service";
 import { Budgets } from "../schema";
 import { defaultCategories } from "./category";
 
 const logger = createLogger("SeedBudget");
 
-type BudgetSeed = Omit<IBudget, "category">;
+type BudgetSeed = Omit<Budget, "category">;
 
 const now = new Date();
 const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);

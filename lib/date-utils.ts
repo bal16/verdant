@@ -1,4 +1,4 @@
-import type { ITransaction } from "@/services/transaction.service";
+import type { Transaction } from "@/services/transaction.service";
 
 export type RelativeDateLabels = { today: string; yesterday: string };
 
@@ -36,7 +36,7 @@ export const formatRelativeDate = (
 };
 
 export const groupTransactionsByDate = (
-  transactions: ITransaction[],
+  transactions: Transaction[],
   language: "en" | "id" = "en",
   labels?: RelativeDateLabels,
 ) => {
@@ -48,7 +48,7 @@ export const groupTransactionsByDate = (
       acc[dateStr].push(transaction);
       return acc;
     },
-    {} as Record<string, ITransaction[]>,
+    {} as Record<string, Transaction[]>,
   );
 
   return Object.entries(grouped).map(([title, data]) => ({

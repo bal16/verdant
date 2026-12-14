@@ -2,17 +2,17 @@ import { createId } from "@paralleldrive/cuid2";
 import { count, eq } from "drizzle-orm";
 import type { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
 import { createLogger } from "@/lib/logger";
-import type { ITransaction } from "@/services/transaction.service";
+import type { Transaction } from "@/services/transaction.service";
 import { Transactions, Wallets } from "../schema";
 import { defaultCategories } from "./category";
 import { defaultWallets } from "./wallet";
 
 const logger = createLogger("SeedTransaction");
 
-type TransactionSeed = Omit<ITransaction, "wallet" | "category">;
+type TransactionSeed = Omit<Transaction, "wallet" | "category">;
 
 export const defaultTransactions: TransactionSeed[] = [
-  // --- MEI 2026 ---
+  // --- MAY 2026 ---
   {
     id: createId(),
     amount: 15_000_000,
@@ -47,7 +47,7 @@ export const defaultTransactions: TransactionSeed[] = [
     targetWalletId: null,
   },
 
-  // --- JUNI 2026 ---
+  // --- JUNE 2026 ---
   {
     id: createId(),
     amount: 15_000_000,
@@ -104,7 +104,7 @@ export const defaultTransactions: TransactionSeed[] = [
     targetWalletId: null,
   },
 
-  // --- JULI 2026 (Bulan Berjalan) ---
+  // --- JULY 2026 (Current Month) ---
   {
     id: createId(),
     amount: 15_000_000,

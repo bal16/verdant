@@ -1,12 +1,12 @@
 import { create } from "zustand";
 import { EventBus } from "@/lib/event-bus";
 import { createLogger } from "@/lib/logger";
-import { getCategories, type ICategory } from "@/services/category.service";
+import { getCategories, type Category } from "@/services/category.service";
 
 const logger = createLogger("CategoryStore");
 
 interface CategoryState {
-  categories: ICategory[];
+  categories: Category[];
   selectedMonth: number;
   selectedYear: number;
   error: string | null;

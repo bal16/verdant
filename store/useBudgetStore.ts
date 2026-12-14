@@ -6,17 +6,17 @@ import {
   createBudget,
   deleteBudget as deleteBudgetService,
   getBudgets,
-  type IBudget,
+  type Budget,
   updateBudget as updateBudgetService,
 } from "@/services/budget.service";
 
 const logger = createLogger("BudgetStore");
 
 interface BudgetState {
-  budgets: IBudget[];
-  editingBudget: IBudget | null;
+  budgets: Budget[];
+  editingBudget: Budget | null;
   error: string | null;
-  setEditingBudget: (budget: IBudget | null) => void;
+  setEditingBudget: (budget: Budget | null) => void;
   setError: (error: string | null) => void;
   fetchBudgets: () => void;
   createBudget: (data: CreateBudgetInput) => void;

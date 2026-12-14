@@ -2,11 +2,11 @@ import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { Categories, Transactions } from "@/db/schema";
 import { createLogger } from "@/lib/logger";
-import type { ITransaction } from "./transaction.service";
+import type { Transaction } from "./transaction.service";
 
 const logger = createLogger("CategoryService");
 
-export type ICategory = {
+export type Category = {
   id: string;
   name: string;
   type: "income" | "expense";
@@ -14,7 +14,7 @@ export type ICategory = {
   color: string;
   createdAt: Date;
   updatedAt: Date;
-  transactions?: ITransaction[];
+  transactions?: Transaction[];
   totalAmount?: number;
   totalTransactions?: number;
 };
@@ -23,7 +23,7 @@ export const getCategories = (
   startDate?: Date,
   endDate?: Date,
   type?: "expense" | "income",
-): ICategory[] => {
+): Category[] => {
   try {
     const joinConditions = [
       eq(Categories.id, Transactions.categoryId),

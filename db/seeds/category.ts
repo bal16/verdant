@@ -3,12 +3,12 @@ import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { count } from "drizzle-orm";
 import type { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
 import { createLogger } from "@/lib/logger";
-import type { ICategory } from "@/services/category.service";
+import type { Category } from "@/services/category.service";
 import { Categories } from "../schema";
 
 const logger = createLogger("SeedCategory");
 
-type CategorySeed = Pick<ICategory, "id" | "name" | "type" | "color"> & {
+type CategorySeed = Pick<Category, "id" | "name" | "type" | "color"> & {
   icon: IoniconsIconName;
 };
 

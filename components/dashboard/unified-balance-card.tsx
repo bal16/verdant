@@ -4,16 +4,16 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useThemeColor } from "@/lib/colors";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { cn } from "@/lib/utils";
-import type { ITransaction } from "@/services/transaction.service";
-import type { IWallet } from "@/services/wallet.service";
+import type { Transaction } from "@/services/transaction.service";
+import type { Wallet } from "@/services/wallet.service";
 import { AreaChart } from "../ui/area-chart";
 import { Card, CardContent } from "../ui/card";
 import { Text } from "../ui/text";
 
 export interface UnifiedBalanceCardProps {
   balance: number;
-  transactions: ITransaction[];
-  wallets: IWallet[];
+  transactions: Transaction[];
+  wallets: Wallet[];
   selectedWalletId: string | null;
   onSelectWallet: (id: string | null) => void;
   isBalanceHidden: boolean;

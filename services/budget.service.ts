@@ -7,7 +7,7 @@ import { createLogger } from "@/lib/logger";
 
 const logger = createLogger("BudgetService");
 
-export type IBudget = {
+export type Budget = {
   id: string;
   categoryId: string;
   amount: number;
@@ -26,11 +26,11 @@ export type IBudget = {
 
 export type { CreateBudgetInput };
 
-export const getBudgets = (): IBudget[] => {
+export const getBudgets = (): Budget[] => {
   try {
     const results = db
       .select({
-        // Data Aturan Budget
+        // Budget rule data
         id: Budgets.id,
         amount: Budgets.amount, // Batas maksimal nominal budget
         period: Budgets.period,
@@ -39,19 +39,19 @@ export const getBudgets = (): IBudget[] => {
         createdAt: Budgets.createdAt,
         updatedAt: Budgets.updatedAt,
 
-        // Data Kategori (untuk UI)
+        // Category data (for UI)
         categoryId: Categories.id,
         categoryName: Categories.name,
         categoryIcon: Categories.icon,
         categoryColor: Categories.color,
 
-        // Agregasi Total Pengeluaran Aktual
+        // Aggregate total actual spending
         totalSpent: sum(Transactions.amount),
       })
       .from(Budgets)
-      // Join ke Kategori untuk ambil dekorasi UI (Ikon/Warna)
+      // Join categories to get UI decoration (icon/color)
       .leftJoin(Categories, eq(Budgets.categoryId, Categories.id))
-      // Join ke Transaksi dengan kondisi berlapis (Kategori sama, Tipe expense, Rentang tanggal pas)
+      // Join transactions with layered conditions (same category, expense type, matching date range)
       .leftJoin(
         Transactions,
         and(
@@ -95,7 +95,7 @@ export const getBudgets = (): IBudget[] => {
   }
 };
 
-export const createBudget = (data: CreateBudgetInput): IBudget => {
+export const createBudget = (data: CreateBudgetInput): Budget => {
   try {
     const id = createId();
     const now = new Date();
@@ -122,7 +122,7 @@ export const createBudget = (data: CreateBudgetInput): IBudget => {
   }
 };
 
-export const updateBudget = (id: string, data: Partial<CreateBudgetInput>): IBudget => {
+export const updateBudget = (id: string, data: Partial<CreateBudgetInput>): Budget => {
   try {
     db.update(Budgets)
       .set({ ...data, updatedAt: new Date() })
@@ -153,11 +153,11 @@ export const deleteBudget = (id: string) => {
   }
 };
 
-const getBudgetById = (id: string): IBudget => {
+const getBudgetById = (id: string): Budget => {
   try {
     const result = db
       .select({
-        // Data Aturan Budget
+        // Budget rule data
         id: Budgets.id,
         amount: Budgets.amount, // Batas maksimal nominal budget
         period: Budgets.period,
@@ -166,20 +166,20 @@ const getBudgetById = (id: string): IBudget => {
         createdAt: Budgets.createdAt,
         updatedAt: Budgets.updatedAt,
 
-        // Data Kategori (untuk UI)
+        // Category data (for UI)
         categoryId: Categories.id,
         categoryName: Categories.name,
         categoryIcon: Categories.icon,
         categoryColor: Categories.color,
 
-        // Agregasi Total Pengeluaran Aktual
+        // Aggregate total actual spending
         totalSpent: sum(Transactions.amount),
       })
       .from(Budgets)
       .where(eq(Budgets.id, id))
-      // Join ke Kategori untuk ambil dekorasi UI (Ikon/Warna)
+      // Join categories to get UI decoration (icon/color)
       .leftJoin(Categories, eq(Budgets.categoryId, Categories.id))
-      // Join ke Transaksi dengan kondisi berlapis (Kategori sama, Tipe expense, Rentang tanggal pas)
+      // Join transactions with layered conditions (same category, expense type, matching date range)
       .leftJoin(
         Transactions,
         and(
