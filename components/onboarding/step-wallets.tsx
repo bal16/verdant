@@ -156,19 +156,19 @@ export const StepWallets = ({
                 </Text>
                 <Pressable
                   onPress={() => handleOpenEdit(wallet)}
-                  hitSlop={8}
+                  hitSlop={3}
                   accessibilityRole="button"
                   accessibilityLabel={t("onboarding_edit_wallet")}
-                  className="p-2 rounded-lg active:bg-muted"
+                  className="p-2.5 rounded-lg active:bg-muted"
                 >
                   <Ionicons name="create-outline" size={18} color={mutedColor} />
                 </Pressable>
                 <Pressable
                   onPress={() => handleDelete(wallet.tempId)}
-                  hitSlop={8}
+                  hitSlop={3}
                   accessibilityRole="button"
                   accessibilityLabel={t("delete")}
-                  className={`p-2 rounded-lg active:bg-destructive/15 ${
+                  className={`p-2.5 rounded-lg active:bg-destructive/15 ${
                     wallets.length <= 1 ? "opacity-40" : ""
                   }`}
                 >

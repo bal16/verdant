@@ -104,7 +104,6 @@ export default function Settings() {
                 {t("delete_all_records")}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={16} color={destructiveColor} />
           </Pressable>
         </View>
 
@@ -139,10 +138,7 @@ export default function Settings() {
 
 const SectionTitle = ({ title }: { title: string }) => {
   return (
-    <Text
-      variant="small"
-      className="px-6 mb-4 font-semibold tracking-widest uppercase text-muted-foreground"
-    >
+    <Text variant="small" className="px-6 mb-4 font-semibold text-muted-foreground">
       {title}
     </Text>
   );

@@ -55,7 +55,7 @@ export const StepSummary = ({
       tabular: true,
     },
     {
-      icon: "sparkles-outline",
+      icon: "flask-outline",
       label: t("onboarding_summary_demo"),
       value: includeDemo ? t("onboarding_summary_yes") : t("onboarding_summary_no"),
     },

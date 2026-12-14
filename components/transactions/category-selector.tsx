@@ -37,9 +37,7 @@ export const CategorySelector = ({
     <View className="px-4 pb-6">
       <Collapsible>
         <View className="flex-row items-center justify-between mb-3">
-          <Text className="text-sm font-semibold tracking-wider uppercase text-muted-foreground">
-            Category
-          </Text>
+          <Text className="text-sm font-semibold text-muted-foreground">Category</Text>
           {collapsibleCategories.length > 0 && (
             <CollapsibleTrigger>
               <Text className="font-semibold text-primary">More</Text>
@@ -58,6 +56,9 @@ export const CategorySelector = ({
             <Pressable
               key={category.id}
               onPress={() => setSelectedCategory(category.id)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: selectedCategory === category.id }}
+              accessibilityLabel={category.name}
               className="items-center w-20 space-y-2"
             >
               <View
@@ -99,6 +100,9 @@ export const CategorySelector = ({
               <Pressable
                 key={category.id}
                 onPress={() => setSelectedCategory(category.id)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: selectedCategory === category.id }}
+                accessibilityLabel={category.name}
                 className="items-center w-20 space-y-2"
               >
                 <View

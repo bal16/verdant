@@ -57,7 +57,7 @@ export const StepWelcome = ({
 
       {/* Language Selector */}
       <View className="mb-6">
-        <Text variant="small" className="font-semibold text-muted-foreground uppercase mb-3">
+        <Text variant="small" className="font-semibold text-muted-foreground mb-3">
           {t("onboarding_select_language")}
         </Text>
         <View className="flex-row gap-3">
@@ -94,7 +94,7 @@ export const StepWelcome = ({
 
       {/* Currency Selector */}
       <View>
-        <Text variant="small" className="font-semibold text-muted-foreground uppercase mb-3">
+        <Text variant="small" className="font-semibold text-muted-foreground mb-3">
           {t("onboarding_select_currency")}
         </Text>
         <View className="flex-row gap-3">

@@ -42,7 +42,10 @@ export default function AddTransactionScreen() {
                 <Pressable
                   key={type.value}
                   onPress={() => actions.handleTypeChange(type.value as TransactionType)}
-                  className={`px-3 py-1.5 rounded-lg ${
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: state.transactionType === type.value }}
+                  accessibilityLabel={type.label}
+                  className={`min-h-11 items-center justify-center px-3 rounded-lg ${
                     state.transactionType === type.value
                       ? state.transactionType === "expense"
                         ? "bg-expense"
@@ -54,7 +57,11 @@ export default function AddTransactionScreen() {
                 >
                   <Text
                     className={`text-sm font-medium ${
-                      state.transactionType === type.value ? "text-white" : "text-muted-foreground"
+                      state.transactionType === type.value
+                        ? state.transactionType === "expense"
+                          ? "text-white"
+                          : "text-primary-foreground"
+                        : "text-muted-foreground"
                     }`}
                   >
                     {type.label}
@@ -67,7 +74,9 @@ export default function AddTransactionScreen() {
             {state.initialTransaction && (
               <Pressable
                 onPress={() => actions.setDeleteAlertOpen(true)}
-                className="p-2 rounded-full active:bg-muted"
+                accessibilityRole="button"
+                accessibilityLabel="Delete transaction"
+                className="p-2.5 rounded-full active:bg-muted"
               >
                 <Text className="text-destructive">
                   <Ionicons name="trash-outline" size={24} color="currentColor" />
@@ -76,7 +85,9 @@ export default function AddTransactionScreen() {
             )}
             <Pressable
               onPress={() => actions.dismiss()}
-              className="p-2 rounded-full active:bg-muted"
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              className="p-2.5 rounded-full active:bg-muted"
             >
               <Text className="text-muted-foreground">
                 <Ionicons name="close" size={24} color="currentColor" />

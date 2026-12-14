@@ -315,20 +315,6 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
             </View>
           ) : null}
 
-          {/* Use PIN fallback link when biometrics available */}
-          {isBiometricAvailable ? (
-            <Pressable
-              onPress={handleUsePinPress}
-              className="mt-3 items-center py-2 active:opacity-70"
-              accessibilityRole="button"
-              accessibilityLabel={t("use_pin", "Use PIN")}
-            >
-              <Text variant="small" className="font-medium tracking-wide text-primary">
-                {t("use_pin", "Use PIN")}
-              </Text>
-            </Pressable>
-          ) : null}
-
           {/* Unlock button */}
           <Pressable
             onPress={handleSubmit}

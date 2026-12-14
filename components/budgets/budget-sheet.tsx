@@ -219,14 +219,21 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
             {editingBudget && (
               <Pressable
                 onPress={() => setDeleteAlertOpen(true)}
-                className="p-2 rounded-full active:bg-muted"
+                accessibilityRole="button"
+                accessibilityLabel="Delete budget"
+                className="p-2.5 rounded-full active:bg-muted"
               >
                 <Text className="text-destructive">
                   <Ionicons name="trash-outline" size={24} color="currentColor" />
                 </Text>
               </Pressable>
             )}
-            <Pressable onPress={() => dismiss()} className="p-2 rounded-full active:bg-muted">
+            <Pressable
+              onPress={() => dismiss()}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              className="p-2.5 rounded-full active:bg-muted"
+            >
               <Ionicons name="close" size={24} color={foregroundColor} />
             </Pressable>
           </View>
@@ -254,6 +261,7 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
                   name="categoryId"
                   render={({ field: { onChange, value } }) => (
                     <Select
+                      label="Category"
                       value={value || availableCategories[0]?.value}
                       onValueChange={onChange}
                       options={availableCategories}
@@ -310,6 +318,7 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
                   name="period"
                   render={({ field: { onChange, value } }) => (
                     <Select
+                      label="Period"
                       value={value || "monthly"}
                       onValueChange={onChange}
                       options={PERIODS}

@@ -142,10 +142,10 @@ export const StepCategories = ({
 
               <Pressable
                 onPress={() => handleDelete(cat.tempId)}
-                hitSlop={8}
+                hitSlop={3}
                 accessibilityRole="button"
                 accessibilityLabel={t("delete")}
-                className={`p-2 rounded-lg active:bg-destructive/15 ${
+                className={`p-2.5 rounded-lg active:bg-destructive/15 ${
                   visibleCategories.length <= 1 ? "opacity-40" : ""
                 }`}
               >

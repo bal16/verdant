@@ -115,7 +115,7 @@ export default function WalletsScreen() {
                 >
                   {isBalanceHidden ? "********" : formatCurrency(wallet.balance)}
                 </Text>
-                <Ionicons name="chevron-forward" size={16} color={mutedColor} />
+                <Ionicons name="create-outline" size={16} color={mutedColor} />
               </View>
             </Pressable>
           ))}

@@ -182,7 +182,9 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
                   setDeleteAlertOpen(true);
                 }}
-                className="p-2 rounded-full active:bg-destructive/10 active:scale-[0.95]"
+                accessibilityRole="button"
+                accessibilityLabel="Delete wallet"
+                className="p-2.5 rounded-full active:bg-destructive/10 active:scale-[0.95]"
               >
                 <Text className="text-destructive">
                   <Ionicons name="trash-outline" size={24} color="currentColor" />
@@ -194,7 +196,9 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                 Haptics.selectionAsync();
                 dismiss();
               }}
-              className="p-2 rounded-full active:bg-muted active:scale-[0.95]"
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              className="p-2.5 rounded-full active:bg-muted active:scale-[0.95]"
             >
               <Ionicons name="close" size={24} color={foregroundColor} />
             </Pressable>
@@ -275,6 +279,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                 name="type"
                 render={({ field: { onChange, value } }) => (
                   <Select
+                    label="Wallet type"
                     value={value || "cash"}
                     onValueChange={onChange}
                     options={WALLET_TYPES}

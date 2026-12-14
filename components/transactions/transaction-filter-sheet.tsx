@@ -78,7 +78,12 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
         <Text variant="h3" className="font-semibold">
           Filter Transactions
         </Text>
-        <Pressable onPress={() => dismiss()} className="p-2 rounded-full active:bg-muted">
+        <Pressable
+          onPress={() => dismiss()}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          className="p-2.5 rounded-full active:bg-muted"
+        >
           <Ionicons name="close" size={24} color={foregroundColor} />
         </Pressable>
       </View>
@@ -88,6 +93,7 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
           <View className="z-50 space-y-2">
             <Text className="text-sm font-medium">Type</Text>
             <Select
+              label="Transaction type"
               value={localFilters.type || ""}
               onValueChange={(val) =>
                 setLocalFilters({
@@ -104,6 +110,7 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
           <View className="z-40 space-y-2">
             <Text className="text-sm font-medium">Wallet</Text>
             <Select
+              label="Wallet"
               value={localFilters.walletId || ""}
               onValueChange={(val) =>
                 setLocalFilters({ ...localFilters, walletId: val || undefined })
@@ -117,6 +124,7 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
             <View className="z-30 space-y-2">
               <Text className="text-sm font-medium">Category</Text>
               <Select
+                label="Category"
                 value={localFilters.categoryId || ""}
                 onValueChange={(val) =>
                   setLocalFilters({ ...localFilters, categoryId: val || undefined })

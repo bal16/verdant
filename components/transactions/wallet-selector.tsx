@@ -29,7 +29,7 @@ export const WalletSelector = ({
   return (
     <>
       <View className="px-4 py-4">
-        <Text className="mb-3 text-sm font-semibold tracking-wider uppercase text-muted-foreground">
+        <Text className="mb-3 text-sm font-semibold text-muted-foreground">
           {transactionType === "transfer" ? "From Wallet" : "Wallet"}
         </Text>
         <View className="flex-row flex-wrap gap-3">
@@ -37,7 +37,9 @@ export const WalletSelector = ({
             <Pressable
               key={wallet.id}
               onPress={() => setSelectedWalletId(wallet.id)}
-              className={`flex-row items-center px-4 py-2 rounded-xl border ${
+              accessibilityRole="radio"
+              accessibilityState={{ selected: selectedWalletId === wallet.id }}
+              className={`flex-row items-center min-h-11 px-4 py-2 rounded-xl border ${
                 selectedWalletId === wallet.id
                   ? "bg-primary/15 border-primary"
                   : "bg-card border-border"
@@ -64,15 +66,15 @@ export const WalletSelector = ({
 
       {transactionType === "transfer" && (
         <View className="px-4 pb-4">
-          <Text className="mb-3 text-sm font-semibold tracking-wider uppercase text-muted-foreground">
-            To Wallet
-          </Text>
+          <Text className="mb-3 text-sm font-semibold text-muted-foreground">To Wallet</Text>
           <View className="flex-row flex-wrap gap-3">
             {wallets.map((wallet) => (
               <Pressable
                 key={`target-${wallet.id}`}
                 onPress={() => setTargetWalletId(wallet.id)}
-                className={`flex-row items-center px-4 py-2 rounded-xl border ${
+                accessibilityRole="radio"
+                accessibilityState={{ selected: targetWalletId === wallet.id }}
+                className={`flex-row items-center min-h-11 px-4 py-2 rounded-xl border ${
                   targetWalletId === wallet.id
                     ? "bg-primary/15 border-primary"
                     : "bg-card border-border"

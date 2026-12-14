@@ -279,7 +279,7 @@ export const SecuritySection = () => {
                     {t("change_pin", "Change PIN")}
                   </Text>
                   <Text variant="small" className="mt-0.5 text-muted-foreground">
-                    {t("secure_hint", "Protected by Obsidian & Emerald • On-device only")}
+                    {t("change_pin_hint")}
                   </Text>
                 </View>
               </View>
@@ -299,10 +299,7 @@ export const SecuritySection = () => {
             {t("unlock_hint_pin", "Enter your 4-digit PIN to continue")}
           </Text>
 
-          <Text
-            variant="small"
-            className="mb-2 font-semibold tracking-widest text-muted-foreground"
-          >
+          <Text variant="small" className="mb-2 font-semibold text-muted-foreground">
             {t("enter_pin", "Enter PIN")}
           </Text>
           <TextInput
@@ -317,10 +314,7 @@ export const SecuritySection = () => {
             accessibilityLabel="New PIN"
           />
 
-          <Text
-            variant="small"
-            className="mb-2 mt-4 font-semibold tracking-widest text-muted-foreground"
-          >
+          <Text variant="small" className="mb-2 mt-4 font-semibold text-muted-foreground">
             {t("confirm_pin", "Confirm PIN")}
           </Text>
           <TextInput
@@ -369,10 +363,7 @@ export const SecuritySection = () => {
             {t("unlock_hint_pin", "Enter your 4-digit PIN to continue")}
           </Text>
 
-          <Text
-            variant="small"
-            className="mb-2 font-semibold tracking-widest text-muted-foreground"
-          >
+          <Text variant="small" className="mb-2 font-semibold text-muted-foreground">
             {t("old_pin", "Current PIN")}
           </Text>
           <TextInput
@@ -387,10 +378,7 @@ export const SecuritySection = () => {
             accessibilityLabel="Current PIN"
           />
 
-          <Text
-            variant="small"
-            className="mb-2 mt-4 font-semibold tracking-widest text-muted-foreground"
-          >
+          <Text variant="small" className="mb-2 mt-4 font-semibold text-muted-foreground">
             {t("new_pin", "New PIN")}
           </Text>
           <TextInput
@@ -405,10 +393,7 @@ export const SecuritySection = () => {
             accessibilityLabel="New PIN"
           />
 
-          <Text
-            variant="small"
-            className="mb-2 mt-4 font-semibold tracking-widest text-muted-foreground"
-          >
+          <Text variant="small" className="mb-2 mt-4 font-semibold text-muted-foreground">
             {t("confirm_new_pin", "Confirm New PIN")}
           </Text>
           <TextInput

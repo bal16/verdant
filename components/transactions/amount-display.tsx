@@ -1,6 +1,6 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { type ReactNode, useEffect } from "react";
-import { View } from "react-native";
+import { type ReactNode, useEffect, useState } from "react";
+import { AccessibilityInfo, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -15,14 +15,38 @@ import { useThemeColor } from "@/lib/colors";
 
 const ReanimatedBlink = ({ children }: { children: ReactNode }) => {
   const opacity = useSharedValue(1);
+  const [isReducedMotionEnabled, setIsReducedMotionEnabled] = useState(false);
 
   useEffect(() => {
+    let isMounted = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (isMounted) setIsReducedMotionEnabled(enabled);
+    });
+    const subscription = AccessibilityInfo.addEventListener(
+      "reduceMotionChanged",
+      setIsReducedMotionEnabled,
+    );
+    return () => {
+      isMounted = false;
+      subscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isReducedMotionEnabled) {
+      opacity.value = 1;
+      return;
+    }
     opacity.value = withRepeat(withTiming(0.1, { duration: 500 }), -1, true);
-  }, [opacity]);
+  }, [opacity, isReducedMotionEnabled]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
   }));
+
+  if (isReducedMotionEnabled) {
+    return <View>{children}</View>;
+  }
 
   return <Animated.View style={animatedStyle}>{children}</Animated.View>;
 };
@@ -110,6 +134,7 @@ export const AmountDisplay = ({
         <Input
           value={notes}
           onChangeText={setNotes}
+          accessibilityLabel="Note"
           placeholder="Note..."
           placeholderTextColor={mutedColor}
           returnKeyType="done"

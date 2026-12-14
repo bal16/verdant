@@ -66,7 +66,12 @@ export default function Dashboard() {
 
   return (
     <View className="flex flex-1 px-3 bg-background text-foreground">
-      <View className="pt-3 mb-2">
+      <View className="px-2 pt-3 pb-1">
+        <Text variant="h3" className="font-bold">
+          {t("tab_dashboard")}
+        </Text>
+      </View>
+      <View className="mb-2">
         <UnifiedBalanceCard
           balance={displayBalance}
           transactions={displayTransactions}
@@ -110,9 +115,7 @@ export default function Dashboard() {
           />
         )}
         renderSectionHeader={({ section: { title } }) => (
-          <Text className="mt-6 mb-3 ml-1 text-xs uppercase tracking-widest font-semibold text-muted-foreground">
-            {title}
-          </Text>
+          <Text className="mt-6 mb-3 ml-1 text-sm font-medium text-muted-foreground">{title}</Text>
         )}
         ListEmptyComponent={
           hasLoadError ? (

@@ -123,7 +123,8 @@ export const CategoryEditModal = ({ visible, type, onClose, onSave }: CategoryEd
                 onClose();
               }}
               accessibilityRole="button"
-              className="p-1.5 rounded-full active:bg-muted"
+              accessibilityLabel="Close"
+              className="p-2.5 rounded-full active:bg-muted"
             >
               <Ionicons name="close" size={22} color={foregroundColor} />
             </Pressable>

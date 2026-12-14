@@ -56,7 +56,7 @@ export const StepDemoData = ({
       >
         <View className="flex-row items-center gap-3.5 flex-1 mr-3">
           <View className="w-11 h-11 rounded-xl bg-primary/15 items-center justify-center">
-            <Ionicons name="sparkles-outline" size={22} color={primaryColor} />
+            <Ionicons name="flask-outline" size={22} color={primaryColor} />
           </View>
           <View className="flex-1">
             <Text variant="p" className="font-semibold leading-5">

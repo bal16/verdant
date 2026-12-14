@@ -329,7 +329,7 @@ export default function OnboardingScreen() {
               disabled={isSubmitting || loadingCurrency !== null}
               hitSlop={8}
               accessibilityRole="button"
-              className={`px-2 py-1 rounded-lg active:bg-muted ${
+              className={`min-h-11 items-center justify-center px-3 rounded-lg active:bg-muted ${
                 isSubmitting || loadingCurrency !== null ? "opacity-40" : ""
               }`}
             >
