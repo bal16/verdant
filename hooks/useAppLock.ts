@@ -14,7 +14,7 @@ const logger = createLogger("AppLock");
 const MAX_ATTEMPTS = 5;
 const COOLDOWN_DURATION_MS = 30_000;
 
-export const useAppLock = () => {
+export function useAppLock() {
   const [isLocked, setIsLocked] = useState(true);
   const [attempts, setAttempts] = useState(0);
   const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
@@ -204,4 +204,4 @@ export const useAppLock = () => {
     verifyPinAndUnlock,
     resetAttempts,
   };
-};
+}
