@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, Platform, Pressable, TextInput, View } from "react-native";
 import { z } from "zod";
 import { useThemeColor } from "@/lib/colors";
-import { deletePin, hasPin, setPin, verifyPin } from "@/services/secure-pin";
+import { deletePin, hasPin, setPin, verifyPin } from "@/services/secure-pin.service";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { BottomSheet } from "../ui/bottom-sheet";
 import { Separator } from "../ui/separator";

@@ -7,7 +7,7 @@ import {
   getCooldownState,
   setCooldownState,
   verifyPin,
-} from "@/services/secure-pin";
+} from "@/services/secure-pin.service";
 
 const logger = createLogger("AppLock");
 

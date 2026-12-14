@@ -12,7 +12,7 @@ import { AppState, type AppStateStatus, Platform, Text, View } from "react-nativ
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AppLockScreen } from "@/components/app-lock/app-lock-screen";
 import { createLogger } from "@/lib/logger";
-import { hasPin } from "@/services/secure-pin";
+import { hasPin } from "@/services/secure-pin.service";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import migrations from "../drizzle/migrations";
 import "../global.css";
