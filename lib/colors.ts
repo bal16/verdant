@@ -1,6 +1,6 @@
 import { useUnstableNativeVariable } from "nativewind";
 
-// 1. Dictionary tipe data berdasarkan variabel CSS kamu
+// 1. Dictionary of data types based on your CSS variables
 export type ThemeVars =
   | "--background"
   | "--foreground"
@@ -21,25 +21,25 @@ export type ThemeVars =
   | "--ring";
 
 /**
- * Custom Hook untuk mengambil variabel CSS NativeWind/Tailwind v4
- * dan mengubahnya langsung menjadi format warna HSL string yang valid untuk React Native.
- * * @param variableName Nama variabel CSS (contoh: '--primary')
- * @returns string format 'hsl(H, S, L)' atau warna mentah jika bukan HSL
+ * Custom hook to read a NativeWind/Tailwind v4 CSS variable and convert it
+ * directly into a valid HSL color string for React Native.
+ * @param variableName CSS variable name (example: '--primary')
+ * @returns string in 'hsl(H, S, L)' format, or the raw color if not HSL
  */
-export function useThemeColor(variableName: ThemeVars): string {
+export const useThemeColor = (variableName: ThemeVars): string => {
   const rawValue = useUnstableNativeVariable(variableName);
 
   if (!rawValue) {
-    return "transparent"; // Fallback jika variabel tidak ditemukan
+    return "transparent"; // Fallback when the variable is not found
   }
 
-  // Jika NativeWind mengembalikan array [H, S, L] (seperti [240, "5.9%", "10%"])
+  // If NativeWind returns an array [H, S, L] (for example [240, "5.9%", "10%"])
   if (Array.isArray(rawValue)) {
     const [h, s, l] = rawValue as [number, string, string];
     return `hsl(${h}, ${s}, ${l})`;
   }
 
-  // Jika NativeWind mengembalikan string berjarak spasi "240 5.9% 10%"
+  // If NativeWind returns a space-separated "240 5.9% 10%" string
   if (typeof rawValue === "string" && (rawValue as string).includes(" ")) {
     const parts = (rawValue as string).trim().split(/\s+/);
     if (parts.length === 3) {
@@ -47,6 +47,6 @@ export function useThemeColor(variableName: ThemeVars): string {
     }
   }
 
-  // Jika ternyata sudah berformat string valid (hex/rgb/hsl string)
+  // If it is already a valid string format (hex/rgb/hsl string)
   return rawValue as string;
-}
+};

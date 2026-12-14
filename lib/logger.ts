@@ -32,7 +32,7 @@ function formatArgs(level: Level, scope: string, msg: string, ctx?: LogContext):
   return [prefix, msg];
 }
 
-export function createLogger(scope: string) {
+export const createLogger = (scope: string) => {
   return {
     debug: (msg: string, ctx?: LogContext) => {
       if (!shouldLog("debug")) return;
@@ -52,7 +52,7 @@ export function createLogger(scope: string) {
       console.error(...formatArgs("error", scope, msg, ctx));
     },
   };
-}
+};
 
 // Default app logger
 export const logger = createLogger("App");
