@@ -1,11 +1,12 @@
 import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { forwardRef, useEffect, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Text } from "@/components/ui/text";
+import { useBottomSheetBackHandler } from "@/hooks/useBottomSheetBackHandler";
 import { useThemeColor } from "@/lib/colors";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { type TransactionFilters, useTransactionStore } from "@/store/useTransactionStore";
@@ -20,6 +21,9 @@ const TRANSACTION_TYPES = [
 
 export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
   const { dismiss } = useBottomSheetModal();
+  const sheetRef = useRef<BottomSheetModal>(null);
+  useImperativeHandle(ref, () => sheetRef.current as BottomSheetModal);
+  useBottomSheetBackHandler(sheetRef);
   const foregroundColor = useThemeColor("--foreground");
 
   const filters = useTransactionStore((state) => state.filters);
@@ -64,7 +68,12 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
   };
 
   return (
-    <BottomSheet ref={ref} snapPoints={["60%"]} enablePanDownToClose>
+    <BottomSheet
+      ref={sheetRef}
+      snapPoints={["60%"]}
+      enableDynamicSizing={false}
+      enablePanDownToClose
+    >
       <View className="flex-row items-center justify-between px-4 pt-2 pb-3 border-b border-border">
         <Text variant="h3" className="font-semibold">
           Filter Transactions

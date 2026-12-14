@@ -1,8 +1,8 @@
-import { BottomSheetModal, useBottomSheetModal } from "@gorhom/bottom-sheet";
+import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import * as Haptics from "expo-haptics";
-import { forwardRef, useEffect, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Pressable, View } from "react-native";
 import { z } from "zod";
@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Text } from "@/components/ui/text";
 import { type CreateWalletInput, createWalletSchema } from "@/db/validation";
+import { useBottomSheetBackHandler } from "@/hooks/useBottomSheetBackHandler";
 import { useThemeColor } from "@/lib/colors";
 import {
   convertDisplayToIdr,
@@ -57,6 +58,9 @@ const WALLET_TYPES = [
 
 export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
   const { dismiss } = useBottomSheetModal();
+  const sheetRef = useRef<BottomSheetModal>(null);
+  useImperativeHandle(ref, () => sheetRef.current as BottomSheetModal);
+  useBottomSheetBackHandler(sheetRef);
   const editingWallet = useWalletStore((state) => state.editingWallet);
   const setEditingWallet = useWalletStore((state) => state.setEditingWallet);
   const createWallet = useWalletStore((state) => state.createWallet);
@@ -157,9 +161,10 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
   return (
     <>
       <BottomSheet
-        ref={ref}
+        ref={sheetRef}
         keyboardBehavior="extend"
         snapPoints={["85%"]}
+        enableDynamicSizing={false}
         onDismiss={() => {
           setEditingWallet(null);
           setBalanceText("");
@@ -195,7 +200,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
             </Pressable>
           </View>
         </View>
-        <View className="flex-1 px-4 py-4">
+        <BottomSheetScrollView className="flex-1 px-4 py-4" keyboardShouldPersistTaps="handled">
           {deleteError ? (
             <View className="p-3 mb-4 border rounded-lg bg-destructive/10 border-destructive/20">
               <Text className="text-sm font-medium text-destructive">{deleteError}</Text>
@@ -318,16 +323,16 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
               )}
             </View>
           </View>
-          <View className="p-4 border-t border-border bg-card">
-            <Button
-              size="lg"
-              className="w-full h-14"
-              textClassName="text-lg font-semibold text-primary-foreground"
-              onPress={handleSubmit(onSubmit)}
-            >
-              {editingWallet ? "Update Wallet" : "Create Wallet"}
-            </Button>
-          </View>
+        </BottomSheetScrollView>
+        <View className="p-4 border-t border-border bg-card">
+          <Button
+            size="lg"
+            className="w-full h-14"
+            textClassName="text-lg font-semibold text-primary-foreground"
+            onPress={handleSubmit(onSubmit)}
+          >
+            {editingWallet ? "Update Wallet" : "Create Wallet"}
+          </Button>
         </View>
       </BottomSheet>
 

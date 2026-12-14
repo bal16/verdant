@@ -7,6 +7,7 @@ import { Alert, Platform, Pressable, TextInput, View } from "react-native";
 import { z } from "zod";
 import { useThemeColor } from "@/lib/colors";
 import { deletePin, hasPin, setPin, verifyPin } from "@/services/secure-pin.service";
+import { useBottomSheetBackHandler } from "@/hooks/useBottomSheetBackHandler";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Separator } from "@/components/ui/separator";
@@ -23,6 +24,8 @@ export const SecuritySection = () => {
 
   const setPinSheetRef = useRef<BottomSheetModal>(null);
   const changePinSheetRef = useRef<BottomSheetModal>(null);
+  useBottomSheetBackHandler(setPinSheetRef);
+  useBottomSheetBackHandler(changePinSheetRef);
 
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
@@ -287,7 +290,7 @@ export const SecuritySection = () => {
       </View>
 
       {/* Set PIN Sheet */}
-      <BottomSheet ref={setPinSheetRef} snapPoints={["55%"]}>
+      <BottomSheet ref={setPinSheetRef} snapPoints={["55%"]} enableDynamicSizing={false}>
         <View className="pb-6">
           <Text variant="h3" className="mb-1 text-center">
             {t("set_pin", "Set PIN")}
@@ -357,7 +360,7 @@ export const SecuritySection = () => {
       </BottomSheet>
 
       {/* Change PIN Sheet */}
-      <BottomSheet ref={changePinSheetRef} snapPoints={["70%"]}>
+      <BottomSheet ref={changePinSheetRef} snapPoints={["70%"]} enableDynamicSizing={false}>
         <View className="pb-6">
           <Text variant="h3" className="mb-1 text-center">
             {t("change_pin", "Change PIN")}

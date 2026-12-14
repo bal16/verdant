@@ -4,6 +4,7 @@ import * as Haptics from "expo-haptics";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, View } from "react-native";
+import { useBottomSheetBackHandler } from "@/hooks/useBottomSheetBackHandler";
 import { useThemeColor } from "@/lib/colors";
 import { fetchExchangeRate } from "@/lib/currency-utils";
 import { createLogger } from "@/lib/logger";
@@ -70,6 +71,8 @@ export const PreferencesSection = () => {
 
   const languageSheetRef = useRef<BottomSheetModal>(null);
   const currencySheetRef = useRef<BottomSheetModal>(null);
+  useBottomSheetBackHandler(languageSheetRef);
+  useBottomSheetBackHandler(currencySheetRef);
   const mutedColor = useThemeColor("--muted-foreground");
   const primaryColor = useThemeColor("--primary");
   const foregroundColor = useThemeColor("--foreground");
@@ -169,7 +172,7 @@ export const PreferencesSection = () => {
         </Pressable>
       </View>
 
-      <BottomSheet ref={languageSheetRef} snapPoints={["30%"]}>
+      <BottomSheet ref={languageSheetRef} snapPoints={["30%"]} enableDynamicSizing={false}>
         <View className="pb-4">
           <Text variant="h3" className="mb-4 text-center">
             {t("language")}
@@ -191,7 +194,7 @@ export const PreferencesSection = () => {
         </View>
       </BottomSheet>
 
-      <BottomSheet ref={currencySheetRef} snapPoints={["35%"]}>
+      <BottomSheet ref={currencySheetRef} snapPoints={["35%"]} enableDynamicSizing={false}>
         <View className="pb-4">
           <Text variant="h3" className="mb-4 text-center">
             {t("currency")}
