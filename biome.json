@@ -20,7 +20,7 @@
   },
   "formatter": { "enabled": true, "indentStyle": "space", "lineWidth": 100 },
   "linter": {
-    "enabled": false,
+    "enabled": true,
     "rules": {
       "preset": "none",
       "correctness": {
@@ -216,7 +216,16 @@
         }
       }
     },
-    { "includes": ["*.web.*"] }
+    { "includes": ["*.web.*"] },
+    {
+      "includes": ["components/ui/**/*.ts", "components/ui/**/*.tsx"],
+      "linter": {
+        "rules": {
+          "correctness": { "useHookAtTopLevel": "off" },
+          "style": { "noCommonJs": "off" }
+        }
+      }
+    }
   ],
   "assist": { "enabled": null, "actions": { "source": { "organizeImports": "on" } } }
 }
