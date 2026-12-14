@@ -1,4 +1,5 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { Text } from "@/components/ui/text";
@@ -17,10 +18,22 @@ export interface TransactionCardProps {
 }
 
 export const TransactionCard = ({ transaction, onPress, isHidden }: TransactionCardProps) => {
+  const { t } = useTranslation();
   const formatCurrency = useCurrencyFormatter();
+  const name = transaction.name || t("untitled_transaction");
+  const category = transaction.category || t("uncategorized");
+  const amountLabel = isHidden
+    ? "********"
+    : `${transaction.type === "expense" ? "-" : transaction.type === "income" ? "+" : ""}${
+        transaction.amount ? formatCurrency(transaction.amount) : formatCurrency(0)
+      }`;
 
   return (
-    <Pressable onPress={onPress}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${name}, ${category}, ${amountLabel}`}
+    >
       <View className="flex-row items-center justify-between w-full p-4 mb-3 border rounded-2xl bg-card border-border">
         <View className="flex-row items-center flex-1 gap-4 mr-3">
           <View className="p-3 rounded-xl bg-muted/40">
@@ -39,10 +52,10 @@ export const TransactionCard = ({ transaction, onPress, isHidden }: TransactionC
 
           <View className="flex-1">
             <Text variant="h4" className="font-semibold" numberOfLines={1}>
-              {transaction.name || "Spent"}
+              {name}
             </Text>
             <Text variant="p" className="">
-              {transaction.category || "Food"}
+              {category}
             </Text>
           </View>
         </View>
@@ -59,14 +72,7 @@ export const TransactionCard = ({ transaction, onPress, isHidden }: TransactionC
             }`}
             style={{ fontVariant: ["tabular-nums"] }}
           >
-            {isHidden ? (
-              "********"
-            ) : (
-              <>
-                {transaction.type === "expense" ? "-" : transaction.type === "income" ? "+" : ""}
-                {transaction.amount ? formatCurrency(transaction.amount) : formatCurrency(0)}
-              </>
-            )}
+            {amountLabel}
           </Text>
         </View>
       </View>

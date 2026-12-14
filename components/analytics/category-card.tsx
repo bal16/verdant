@@ -1,4 +1,5 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { Text } from "@/components/ui/text";
@@ -14,9 +15,11 @@ export interface CategoryCardProps {
     icon: IoniconsIconName;
     color: string;
   };
+  isHidden?: boolean;
 }
 
-export const CategoryCard = ({ category }: CategoryCardProps) => {
+export const CategoryCard = ({ category, isHidden }: CategoryCardProps) => {
+  const { t } = useTranslation();
   const formatCurrency = useCurrencyFormatter();
 
   return (
@@ -34,10 +37,10 @@ export const CategoryCard = ({ category }: CategoryCardProps) => {
 
         <View className="flex-1">
           <Text variant="h4" className="font-semibold" numberOfLines={1}>
-            {category.name || "Sushi Express"}
+            {category.name}
           </Text>
           <Text variant="p" className="">
-            {category.totalTransaction || 0} Transactions
+            {t("transactions_count", { count: category.totalTransaction || 0 })}
           </Text>
         </View>
       </View>
@@ -48,8 +51,11 @@ export const CategoryCard = ({ category }: CategoryCardProps) => {
           className={`text-xl font-semibold ${category.type === "expense" ? "text-expense" : "text-income"}`}
           style={{ fontVariant: ["tabular-nums"] }}
         >
-          {category.type === "expense" ? "-" : "+"}
-          {category.amount ? formatCurrency(category.amount) : formatCurrency(0)}
+          {isHidden
+            ? "********"
+            : `${category.type === "expense" ? "-" : "+"}${
+                category.amount ? formatCurrency(category.amount) : formatCurrency(0)
+              }`}
         </Text>
       </View>
     </View>

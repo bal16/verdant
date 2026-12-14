@@ -91,8 +91,8 @@ export default function Dashboard() {
             isHidden={isBalanceHidden}
             transaction={{
               ...item,
-              name: item.notes || item.category?.name || "No Name",
-              category: item.category?.name || "No Category",
+              name: item.notes || item.category?.name || t("untitled_transaction"),
+              category: item.category?.name || t("uncategorized"),
               icon: item.category?.icon as IoniconsIconName,
             }}
           />

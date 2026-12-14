@@ -1,5 +1,6 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import * as Haptics from "expo-haptics";
+import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 import { useThemeColor } from "@/lib/colors";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
@@ -29,26 +30,18 @@ export const UnifiedBalanceCard = ({
   isBalanceHidden,
   toggleBalanceHidden,
 }: UnifiedBalanceCardProps) => {
+  const { t } = useTranslation();
   const formatCurrency = useCurrencyFormatter();
   const primaryColor = useThemeColor("--primary");
   const mutedColor = useThemeColor("--muted-foreground");
-  const placehoderData = [
-    { label: "Start", value: 0 },
-    { label: "1", value: 305 },
-    { label: "2", value: 237 },
-    { label: "End", value: 173 },
-  ];
 
-  const transactionData = transactions.map((transaction) => ({
+  const data = transactions.map((transaction) => ({
     label: transaction.transactionDate.toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
     }),
     value: transaction.amount,
   }));
-
-  const data =
-    transactions.length > 0 ? [{ ...placehoderData[0] }, ...transactionData] : placehoderData;
 
   return (
     <Card className="mb-2 overflow-hidden border border-border bg-card">
@@ -58,12 +51,17 @@ export const UnifiedBalanceCard = ({
           <View className="flex-row items-center justify-between mb-2">
             <Text variant="small" className="font-medium text-muted-foreground">
               {selectedWalletId
-                ? `${wallets.find((w) => w.id === selectedWalletId)?.name || "Wallet"} balance`
-                : "Total balance"}
+                ? t("wallet_balance", {
+                    name: wallets.find((w) => w.id === selectedWalletId)?.name || "",
+                  })
+                : t("total_balance")}
             </Text>
             <Pressable
               onPress={toggleBalanceHidden}
-              className="p-1 -mr-1 rounded-full active:bg-muted"
+              accessibilityRole="button"
+              accessibilityLabel={isBalanceHidden ? t("show_balance") : t("hide_balance")}
+              accessibilityState={{ selected: isBalanceHidden }}
+              className="-mr-3 rounded-full p-3 active:bg-muted"
             >
               <Ionicons
                 name={isBalanceHidden ? "eye-off-outline" : "eye-outline"}
@@ -79,14 +77,23 @@ export const UnifiedBalanceCard = ({
           >
             {isBalanceHidden ? "********" : formatCurrency(balance)}
           </Text>
-          <AreaChart
-            data={data}
-            color={primaryColor}
-            fillOpacity={0.6}
-            showGrid={false}
-            height={70}
-            className="mt-2"
-          />
+          {transactions.length > 0 ? (
+            <AreaChart
+              data={data}
+              color={primaryColor}
+              fillOpacity={0.6}
+              showGrid={false}
+              height={70}
+              className="mt-2"
+              accessibilityLabel={t("activity_chart_label")}
+            />
+          ) : (
+            <View className="mt-2 h-[70px] items-center justify-center">
+              <Text variant="small" className="text-muted-foreground">
+                {t("no_activity_chart")}
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* Divider */}
@@ -100,7 +107,7 @@ export const UnifiedBalanceCard = ({
             contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
           >
             {wallets.length === 0 && (
-              <Text className="text-sm text-muted-foreground">No wallets found</Text>
+              <Text className="text-sm text-muted-foreground">{t("no_wallets_found")}</Text>
             )}
             {wallets.map((wallet) => {
               const isSelected = selectedWalletId === wallet.id;
@@ -133,7 +140,7 @@ export const UnifiedBalanceCard = ({
                     <Text
                       className={cn(
                         "text-xs mt-1 leading-none font-bold",
-                        isSelected ? "text-primary" : "text-primary",
+                        isSelected ? "text-primary" : "text-muted-foreground",
                       )}
                     >
                       {formatCurrency(wallet.balance)}
