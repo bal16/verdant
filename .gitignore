@@ -41,6 +41,9 @@ app-example
 # asset backup (original oversized images)
 assets/images/.original/
 
+# local build artifacts (APKs)
+/builds/
+
 # generated native folders
 /ios
 /android
