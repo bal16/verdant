@@ -3,6 +3,7 @@ import { Ionicons } from "@react-native-vector-icons/ionicons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
@@ -12,10 +13,13 @@ import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { useWalletStore } from "@/store/useWalletStore";
 
 export default function WalletsScreen() {
+  const { t } = useTranslation();
   const formatCurrency = useCurrencyFormatter();
   const wallets = useWalletStore((state) => state.wallets);
   const fetchWallets = useWalletStore((state) => state.fetchWallets);
   const setEditingWallet = useWalletStore((state) => state.setEditingWallet);
+  const walletError = useWalletStore((state) => state.error);
+  const isBalanceHidden = useWalletStore((state) => state.isBalanceHidden);
   const sheetRef = useRef<BottomSheetModal>(null);
   const foregroundColor = useThemeColor("--foreground");
   const primaryColor = useThemeColor("--primary");
@@ -25,40 +29,60 @@ export default function WalletsScreen() {
     fetchWallets();
   }, [fetchWallets]);
 
+  const handleAddWallet = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setEditingWallet(null);
+    sheetRef.current?.present();
+  };
+
   return (
     <View className="flex-1 bg-background pt-2">
       <View className="flex-row items-center justify-between px-4 py-3 border-b border-border">
         <View className="flex-row items-center gap-3">
           <Pressable
             onPress={() => router.back()}
-            className="p-2 -ml-2 rounded-full active:bg-muted"
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            className="p-2.5 -ml-2.5 rounded-full active:bg-muted"
           >
             <Ionicons name="arrow-back" size={24} color={foregroundColor} />
           </Pressable>
           <Text variant="h3" className="font-bold">
-            Manage Wallets
+            {t("manage_wallets")}
           </Text>
         </View>
         <Button
           variant="ghost"
           size="icon"
+          className="h-11 w-11"
+          accessibilityLabel="Add wallet"
           icon={<Ionicons name="add" size={24} color={foregroundColor} />}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setEditingWallet(null);
-            sheetRef.current?.present();
-          }}
+          onPress={handleAddWallet}
         />
       </View>
 
       <ScrollView className="flex-1 px-4 pt-4" contentContainerStyle={{ paddingBottom: 24 }}>
-        {wallets.length === 0 && (
-          <Text className="text-center text-muted-foreground mt-10">No wallets found.</Text>
-        )}
+        {wallets.length === 0 && walletError ? (
+          <View className="mt-10 items-center gap-3">
+            <Text className="text-center text-destructive">{t("error_load_wallets")}</Text>
+            <Button variant="outline" onPress={fetchWallets}>
+              {t("onboarding_retry")}
+            </Button>
+          </View>
+        ) : wallets.length === 0 ? (
+          <View className="mt-10 items-center gap-3">
+            <Text className="text-center text-muted-foreground">{t("no_wallets_found")}</Text>
+            <Button variant="outline" onPress={handleAddWallet}>
+              {t("onboarding_add_wallet")}
+            </Button>
+          </View>
+        ) : null}
         <View className="space-y-3 gap-3">
           {wallets.map((wallet) => (
             <Pressable
               key={wallet.id}
+              accessibilityRole="button"
+              accessibilityLabel={wallet.name}
               className="flex-row items-center justify-between p-4 border rounded-2xl border-border bg-card active:scale-[0.98] active:bg-muted"
               onPress={() => {
                 Haptics.selectionAsync();
@@ -89,7 +113,7 @@ export default function WalletsScreen() {
                   className="font-semibold text-lg"
                   style={{ fontVariant: ["tabular-nums"] }}
                 >
-                  {formatCurrency(wallet.balance)}
+                  {isBalanceHidden ? "********" : formatCurrency(wallet.balance)}
                 </Text>
                 <Ionicons name="chevron-forward" size={16} color={mutedColor} />
               </View>

@@ -1,19 +1,22 @@
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, SectionList, View } from "react-native";
 import { TransactionCard } from "@/components/dashboard/transaction-card";
 import { TransactionFilterSheet } from "@/components/transactions/transaction-filter-sheet";
+import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
 import { groupTransactionsByDate } from "@/lib/date-utils";
 import { useTransactionStore } from "@/store/useTransactionStore";
+import { useWalletStore } from "@/store/useWalletStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 
 export default function Transactions() {
   const { t } = useTranslation();
+  const router = useRouter();
   const transactions = useTransactionStore((state) => state.transactions);
   const loadMoreTransactions = useTransactionStore((state) => state.loadMoreTransactions);
   const fetchTransactions = useTransactionStore((state) => state.fetchTransactions);
@@ -23,6 +26,9 @@ export default function Transactions() {
   const currentMonth = useTransactionStore((state) => state.currentMonth);
   const setMonth = useTransactionStore((state) => state.setMonth);
   const filters = useTransactionStore((state) => state.filters);
+  const setFilters = useTransactionStore((state) => state.setFilters);
+  const loadError = useTransactionStore((state) => state.error);
+  const isBalanceHidden = useWalletStore((state) => state.isBalanceHidden);
 
   const foregroundColor = useThemeColor("--foreground");
   const primaryColor = useThemeColor("--primary");
@@ -59,7 +65,7 @@ export default function Transactions() {
     setMonth(newDate);
   };
 
-  const monthYearStr = currentMonth.toLocaleDateString("id-ID", {
+  const monthYearStr = currentMonth.toLocaleDateString(language === "id" ? "id-ID" : "en-US", {
     month: "long",
     year: "numeric",
   });
@@ -68,18 +74,32 @@ export default function Transactions() {
     <View className="flex-1 bg-background">
       <View className="flex-row items-center justify-between px-4 py-3 border-b border-border bg-card">
         <View className="flex-row items-center space-x-4">
-          <Pressable onPress={handlePrevMonth} className="p-2 active:opacity-50">
+          <Pressable
+            onPress={handlePrevMonth}
+            accessibilityRole="button"
+            accessibilityLabel="Previous month"
+            className="p-2.5 active:opacity-50"
+          >
             <Ionicons name="chevron-back" size={24} color={foregroundColor} />
           </Pressable>
           <Text className="text-lg font-semibold min-w-[120px] text-center">{monthYearStr}</Text>
-          <Pressable onPress={handleNextMonth} className="p-2 active:opacity-50">
+          <Pressable
+            onPress={handleNextMonth}
+            accessibilityRole="button"
+            accessibilityLabel="Next month"
+            className="p-2.5 active:opacity-50"
+          >
             <Ionicons name="chevron-forward" size={24} color={foregroundColor} />
           </Pressable>
         </View>
 
         <Pressable
           onPress={() => filterSheetRef.current?.present()}
-          className="relative p-2 active:opacity-50"
+          accessibilityRole="button"
+          accessibilityLabel={
+            hasActiveFilters ? "Filter transactions, filters active" : "Filter transactions"
+          }
+          className="relative p-2.5 active:opacity-50"
         >
           <Ionicons
             name={hasActiveFilters ? "filter" : "filter-outline"}
@@ -92,6 +112,15 @@ export default function Transactions() {
         </Pressable>
       </View>
 
+      {loadError && groupedTransactions.length > 0 ? (
+        <View className="flex-row items-center justify-between px-4 py-2 mx-4 mt-3 rounded-xl bg-destructive/10">
+          <Text className="text-sm text-destructive">{t("error_load_transactions")}</Text>
+          <Button variant="outline" size="sm" onPress={fetchTransactions}>
+            {t("onboarding_retry")}
+          </Button>
+        </View>
+      ) : null}
+
       <SectionList
         className="px-4 py-2"
         sections={groupedTransactions}
@@ -99,6 +128,7 @@ export default function Transactions() {
         renderItem={({ item }) => (
           <TransactionCard
             onPress={() => setEditingTransaction(item)}
+            isHidden={isBalanceHidden}
             transaction={{
               ...item,
               name: item.notes || item.category?.name || t("untitled_transaction"),
@@ -116,9 +146,28 @@ export default function Transactions() {
         onEndReachedThreshold={0.5}
         ListFooterComponent={hasMore ? <ActivityIndicator className="my-4" color="#888" /> : null}
         ListEmptyComponent={
-          <Text className="mt-10 text-center text-muted-foreground">
-            {t("no_transactions_yet")}
-          </Text>
+          loadError ? (
+            <View className="mt-10 items-center gap-3 px-4">
+              <Text className="text-center text-destructive">{t("error_load_transactions")}</Text>
+              <Button variant="outline" onPress={fetchTransactions}>
+                {t("onboarding_retry")}
+              </Button>
+            </View>
+          ) : hasActiveFilters ? (
+            <View className="mt-10 items-center gap-3 px-4">
+              <Text className="text-center text-muted-foreground">{t("no_results_filter")}</Text>
+              <Button variant="outline" onPress={() => setFilters({})}>
+                {t("reset_filters")}
+              </Button>
+            </View>
+          ) : (
+            <View className="mt-10 items-center gap-3 px-4">
+              <Text className="text-center text-muted-foreground">{t("no_transactions_yet")}</Text>
+              <Button variant="outline" onPress={() => router.push("/add-transaction")}>
+                {t("add_transaction")}
+              </Button>
+            </View>
+          )
         }
       />
 

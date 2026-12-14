@@ -14,6 +14,7 @@ import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { useCategoryStore } from "@/store/useCategoryStore";
+import { useWalletStore } from "@/store/useWalletStore";
 
 export default function Analytics() {
   const { t } = useTranslation();
@@ -23,6 +24,8 @@ export default function Analytics() {
   const selectedMonth = useCategoryStore((state) => state.selectedMonth);
   const selectedYear = useCategoryStore((state) => state.selectedYear);
   const setSelectedDate = useCategoryStore((state) => state.setSelectedDate);
+  const categoryError = useCategoryStore((state) => state.error);
+  const isBalanceHidden = useWalletStore((state) => state.isBalanceHidden);
   const iconColor = useThemeColor("--foreground");
 
   useFocusEffect(
@@ -56,16 +59,16 @@ export default function Analytics() {
   return (
     <View className="items-center flex-1 pt-4 bg-background text-foreground">
       <Text variant="h3" className="mb-4 font-bold">
-        Analytics
+        {t("tab_analytics")}
       </Text>
 
       <Tabs defaultValue="trends" className="flex-col flex-1 w-full">
         <View className="px-4">
           <TabsList className="w-full">
-            <TabsTrigger value="trends" className="flex-1">
+            <TabsTrigger value="trends" className="flex-1 min-h-11">
               <Text>{t("trends")}</Text>
             </TabsTrigger>
-            <TabsTrigger value="budgets" className="flex-1">
+            <TabsTrigger value="budgets" className="flex-1 min-h-11">
               <Text>{t("budgets")}</Text>
             </TabsTrigger>
           </TabsList>
@@ -76,6 +79,8 @@ export default function Analytics() {
             <Button
               variant="ghost"
               size="icon"
+              className="h-11 w-11"
+              accessibilityLabel="Previous month"
               onPress={handlePrevMonth}
               icon={<Ionicons name="chevron-back" size={24} color={iconColor} />}
             />
@@ -89,27 +94,40 @@ export default function Analytics() {
             <Button
               variant="ghost"
               size="icon"
+              className="h-11 w-11"
+              accessibilityLabel="Next month"
               onPress={handleNextMonth}
               icon={<Ionicons name="chevron-forward" size={24} color={iconColor} />}
             />
           </View>
 
-          <View className="relative items-center justify-center w-full mb-6 mt-4">
-            <PieChart data={data} innerRadius={0.8} />
-
-            <View className="absolute items-center justify-center" pointerEvents="none">
-              <Text
-                className="text-xl font-bold text-center"
-                style={{ fontVariant: ["tabular-nums"] }}
-              >
-                {formatCurrency(monthlyExpense)}
-              </Text>
-              <Text className="text-sm text-center text-muted-foreground">Spent</Text>
+          {categoryError ? (
+            <View className="flex-row items-center justify-between px-4 py-2 mx-4 mb-4 rounded-xl bg-destructive/10">
+              <Text className="text-sm text-destructive">{t("error_load_categories")}</Text>
+              <Button variant="outline" size="sm" onPress={fetchCategories}>
+                {t("onboarding_retry")}
+              </Button>
             </View>
-          </View>
+          ) : null}
 
-          {filteredCategories.length === 0 && (
-            <Text className="text-center text-muted-foreground">No categories found</Text>
+          {filteredCategories.length > 0 ? (
+            <View className="relative items-center justify-center w-full mb-6 mt-4">
+              <PieChart data={data} innerRadius={0.8} />
+
+              <View className="absolute items-center justify-center" pointerEvents="none">
+                <Text
+                  className="text-xl font-bold text-center"
+                  style={{ fontVariant: ["tabular-nums"] }}
+                >
+                  {isBalanceHidden ? "********" : formatCurrency(monthlyExpense)}
+                </Text>
+                <Text className="text-sm text-center text-muted-foreground">{t("spent")}</Text>
+              </View>
+            </View>
+          ) : null}
+
+          {filteredCategories.length === 0 && !categoryError && (
+            <Text className="text-center text-muted-foreground">{t("no_categories_found")}</Text>
           )}
           <FlatList
             className="w-full px-4"
@@ -117,6 +135,7 @@ export default function Analytics() {
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
               <CategoryCard
+                isHidden={isBalanceHidden}
                 category={{
                   id: item.id,
                   name: item.name,
