@@ -1,9 +1,9 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
-import { Numpad, numpadKeys } from "@/components/numpad";
-import { AmountDisplay } from "@/components/transactions/AmountDisplay";
-import { CategorySelector } from "@/components/transactions/CategorySelector";
-import { WalletSelector } from "@/components/transactions/WalletSelector";
+import { Numpad, numpadKeys } from "@/components/transactions/numpad";
+import { AmountDisplay } from "@/components/transactions/amount-display";
+import { CategorySelector } from "@/components/transactions/category-selector";
+import { WalletSelector } from "@/components/transactions/wallet-selector";
 import {
   AlertDialog,
   AlertDialogAction,
