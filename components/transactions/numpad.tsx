@@ -3,11 +3,11 @@ import * as Haptics from "expo-haptics";
 import { Pressable } from "react-native";
 import { Text } from "@/components/ui/text";
 
-type NumpadProps = {
+export interface NumpadProps {
   name: string;
   onPress: (name: string) => void;
   onLongPress?: () => void;
-};
+}
 
 export const numpadKeys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", "backspace"];
 

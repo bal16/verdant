@@ -46,13 +46,13 @@ export interface StepWalletsProps {
   onDeleteWallet: (tempId: string) => void;
 }
 
-export function StepWallets({
+export const StepWallets = ({
   wallets,
   displayCurrency,
   onAddWallet,
   onUpdateWallet,
   onDeleteWallet,
-}: StepWalletsProps) {
+}: StepWalletsProps) => {
   const { t } = useTranslation();
   const primaryColor = useThemeColor("--primary");
   const mutedColor = useThemeColor("--muted-foreground");
@@ -203,4 +203,4 @@ export function StepWallets({
       />
     </>
   );
-}
+};

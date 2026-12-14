@@ -21,13 +21,13 @@ interface SummaryRowItem {
   tabular?: boolean;
 }
 
-export function StepSummary({
+export const StepSummary = ({
   language,
   displayCurrency,
   walletCount,
   categoryCount,
   includeDemo,
-}: StepSummaryProps) {
+}: StepSummaryProps) => {
   const { t } = useTranslation();
   const primaryColor = useThemeColor("--primary");
 
@@ -109,4 +109,4 @@ export function StepSummary({
       </View>
     </ScrollView>
   );
-}
+};

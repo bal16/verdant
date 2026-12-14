@@ -20,11 +20,11 @@ export interface StepCategoriesProps {
   onDeleteCategory: (tempId: string) => void;
 }
 
-export function StepCategories({
+export const StepCategories = ({
   categories,
   onAddCategory,
   onDeleteCategory,
-}: StepCategoriesProps) {
+}: StepCategoriesProps) => {
   const { t } = useTranslation();
   const primaryColor = useThemeColor("--primary");
   const destructiveColor = useThemeColor("--destructive");
@@ -178,4 +178,4 @@ export function StepCategories({
       />
     </>
   );
-}
+};

@@ -9,7 +9,7 @@ interface Wallet {
   icon: string;
 }
 
-interface WalletSelectorProps {
+export interface WalletSelectorProps {
   transactionType: TransactionType;
   wallets: Wallet[];
   selectedWalletId: string;
@@ -18,14 +18,14 @@ interface WalletSelectorProps {
   setTargetWalletId: (id: string) => void;
 }
 
-export function WalletSelector({
+export const WalletSelector = ({
   transactionType,
   wallets,
   selectedWalletId,
   setSelectedWalletId,
   targetWalletId,
   setTargetWalletId,
-}: WalletSelectorProps) {
+}: WalletSelectorProps) => {
   return (
     <>
       <View className="px-4 py-4">
@@ -99,4 +99,4 @@ export function WalletSelector({
       )}
     </>
   );
-}
+};

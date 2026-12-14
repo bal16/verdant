@@ -43,13 +43,13 @@ export interface WalletEditModalProps {
   }) => void;
 }
 
-export function WalletEditModal({
+export const WalletEditModal = ({
   visible,
   wallet,
   displayCurrency,
   onClose,
   onSave,
-}: WalletEditModalProps) {
+}: WalletEditModalProps) => {
   const { t } = useTranslation();
   const foregroundColor = useThemeColor("--foreground");
   const primaryColor = useThemeColor("--primary");
@@ -277,4 +277,4 @@ export function WalletEditModal({
       </KeyboardAvoidingView>
     </Modal>
   );
-}
+};

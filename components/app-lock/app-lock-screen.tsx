@@ -9,11 +9,11 @@ import { createLogger } from "@/lib/logger";
 
 const logger = createLogger("AppLockScreen");
 
-type AppLockScreenProps = {
+export interface AppLockScreenProps {
   onUnlock?: () => void;
-};
+}
 
-export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
+export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
   const { t } = useTranslation();
   const {
     isBiometricAvailable,
@@ -362,6 +362,4 @@ export function AppLockScreen({ onUnlock }: AppLockScreenProps) {
       </View>
     </View>
   );
-}
-
-export default AppLockScreen;
+};

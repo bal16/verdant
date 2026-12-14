@@ -57,7 +57,7 @@ export interface CategoryEditModalProps {
   onSave: (data: { name: string; type: "expense" | "income"; icon: string; color: string }) => void;
 }
 
-export function CategoryEditModal({ visible, type, onClose, onSave }: CategoryEditModalProps) {
+export const CategoryEditModal = ({ visible, type, onClose, onSave }: CategoryEditModalProps) => {
   const { t } = useTranslation();
   const foregroundColor = useThemeColor("--foreground");
   const mutedColor = useThemeColor("--muted-foreground");
@@ -235,4 +235,4 @@ export function CategoryEditModal({ visible, type, onClose, onSave }: CategoryEd
       </KeyboardAvoidingView>
     </Modal>
   );
-}
+};

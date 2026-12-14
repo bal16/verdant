@@ -25,13 +25,13 @@ export interface StepWelcomeProps {
   onSelectCurrency: (currency: Currency) => void;
 }
 
-export function StepWelcome({
+export const StepWelcome = ({
   language,
   displayCurrency,
   loadingCurrency,
   onSelectLanguage,
   onSelectCurrency,
-}: StepWelcomeProps) {
+}: StepWelcomeProps) => {
   const { t } = useTranslation();
   const primaryColor = useThemeColor("--primary");
   const mutedColor = useThemeColor("--muted-foreground");
@@ -153,4 +153,4 @@ export function StepWelcome({
       </View>
     </ScrollView>
   );
-}
+};

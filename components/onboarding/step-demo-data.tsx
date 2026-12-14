@@ -12,7 +12,11 @@ export interface StepDemoDataProps {
   onToggleDemo: (value: boolean) => void;
 }
 
-export function StepDemoData({ includeDemo, hasNonZeroBalance, onToggleDemo }: StepDemoDataProps) {
+export const StepDemoData = ({
+  includeDemo,
+  hasNonZeroBalance,
+  onToggleDemo,
+}: StepDemoDataProps) => {
   const { t } = useTranslation();
   const primaryColor = useThemeColor("--primary");
   const mutedColor = useThemeColor("--muted-foreground");
@@ -91,4 +95,4 @@ export function StepDemoData({ includeDemo, hasNonZeroBalance, onToggleDemo }: S
       </View>
     </ScrollView>
   );
-}
+};

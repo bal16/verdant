@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { useBudgetStore } from "@/store/useBudgetStore";
 
-export function BudgetsView() {
+export const BudgetsView = () => {
   const budgets = useBudgetStore((state) => state.budgets);
   const fetchBudgets = useBudgetStore((state) => state.fetchBudgets);
   const setEditingBudget = useBudgetStore((state) => state.setEditingBudget);
@@ -77,4 +77,4 @@ export function BudgetsView() {
       <BudgetSheet ref={sheetRef} />
     </View>
   );
-}
+};

@@ -12,19 +12,19 @@ interface Category {
   type: string;
 }
 
-interface CategorySelectorProps {
+export interface CategorySelectorProps {
   transactionType: TransactionType;
   categories: Category[];
   selectedCategory: string;
   setSelectedCategory: (id: string) => void;
 }
 
-export function CategorySelector({
+export const CategorySelector = ({
   transactionType,
   categories,
   selectedCategory,
   setSelectedCategory,
-}: CategorySelectorProps) {
+}: CategorySelectorProps) => {
   if (transactionType === "transfer") {
     return null;
   }
@@ -134,4 +134,4 @@ export function CategorySelector({
       </Collapsible>
     </View>
   );
-}
+};

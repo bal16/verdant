@@ -37,7 +37,7 @@ const formatHumanDate = (date: Date) => {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 };
 
-interface AmountDisplayProps {
+export interface AmountDisplayProps {
   transactionType: TransactionType;
   currencySymbol: string;
   formattedNumber: string;
@@ -48,7 +48,7 @@ interface AmountDisplayProps {
   validationError: string | null;
 }
 
-export function AmountDisplay({
+export const AmountDisplay = ({
   transactionType,
   currencySymbol,
   formattedNumber,
@@ -57,7 +57,7 @@ export function AmountDisplay({
   notes,
   setNotes,
   validationError,
-}: AmountDisplayProps) {
+}: AmountDisplayProps) => {
   return (
     <View className="items-center py-6 border-b border-border">
       <View className="flex-row items-baseline space-x-2">
@@ -125,4 +125,4 @@ export function AmountDisplay({
       )}
     </View>
   );
-}
+};
