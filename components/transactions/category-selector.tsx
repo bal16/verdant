@@ -1,4 +1,5 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Text } from "@/components/ui/text";
@@ -25,6 +26,7 @@ export const CategorySelector = ({
   selectedCategory,
   setSelectedCategory,
 }: CategorySelectorProps) => {
+  const { t } = useTranslation();
   if (transactionType === "transfer") {
     return null;
   }
@@ -37,17 +39,17 @@ export const CategorySelector = ({
     <View className="px-4 pb-6">
       <Collapsible>
         <View className="flex-row items-center justify-between mb-3">
-          <Text className="text-sm font-semibold text-muted-foreground">Category</Text>
+          <Text className="text-sm font-semibold text-muted-foreground">{t("category")}</Text>
           {collapsibleCategories.length > 0 && (
             <CollapsibleTrigger>
-              <Text className="font-semibold text-primary">More</Text>
+              <Text className="font-semibold text-primary">{t("more")}</Text>
             </CollapsibleTrigger>
           )}
         </View>
 
         {filteredCategories.length === 0 && (
           <Text className="py-4 text-sm text-center text-muted-foreground">
-            No categories found.
+            {t("no_categories_found")}
           </Text>
         )}
 

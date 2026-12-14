@@ -57,7 +57,7 @@ export default function Settings() {
         <SyncCard />
 
         {/* Configuration */}
-        <SectionTitle title="Configuration" />
+        <SectionTitle title={t("configuration")} />
         <View className="mx-4 mb-6 overflow-hidden border rounded-2xl border-border bg-card">
           <Link href="/wallets" asChild>
             <Pressable
@@ -77,11 +77,11 @@ export default function Settings() {
         </View>
 
         {/* Preferences */}
-        <SectionTitle title="Preferences" />
+        <SectionTitle title={t("preferences_name")} />
         <PreferencesSection />
 
         {/* Security */}
-        <SectionTitle title="Security" />
+        <SectionTitle title={t("security")} />
         <SecuritySection />
 
         {/* Danger Zone */}
@@ -117,17 +117,14 @@ export default function Settings() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("delete_all_records")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently delete all transaction history and reset wallet balances. Are
-              you sure?
-            </AlertDialogDescription>
+            <AlertDialogDescription>{t("delete_all_records_message")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onPress={() => setDeleteRecordsOpen(false)}>
-              Cancel
+              {t("cancel")}
             </AlertDialogCancel>
             <AlertDialogAction onPress={handleDeleteRecords} className="bg-destructive">
-              <Text className="font-medium text-destructive-foreground">Delete</Text>
+              <Text className="font-medium text-destructive-foreground">{t("delete")}</Text>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

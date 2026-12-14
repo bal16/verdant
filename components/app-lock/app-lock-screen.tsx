@@ -76,11 +76,11 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
         onUnlock?.();
       } else {
         logger.warn("Biometrics failed — try PIN");
-        setError(t("biometrics_failed", "Biometrics failed — try PIN"));
+        setError(t("biometrics_failed", "Biometrics failed, try PIN"));
       }
     } catch (err) {
       logger.error("Biometric authentication error", { err, cause: err });
-      setError(t("biometrics_failed", "Biometrics failed — try PIN"));
+      setError(t("biometrics_failed", "Biometrics failed, try PIN"));
     }
   };
 
@@ -121,7 +121,7 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
       ok = await verifyPinAndUnlock(pin);
     } catch (err) {
       logger.error("Failed to verify PIN on submit", { err, cause: err });
-      setError(t("biometrics_failed", "Biometrics failed — try PIN"));
+      setError(t("biometrics_failed", "Biometrics failed, try PIN"));
       setPin("");
       return;
     }
@@ -364,7 +364,7 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
         </View>
 
         <Text variant="small" className="mt-6 text-center text-muted-foreground">
-          {t("secure_hint", "Protected by Obsidian & Emerald • On-device only")}
+          {t("secure_hint", "On-device only")}
         </Text>
       </View>
     </View>

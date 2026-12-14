@@ -1,6 +1,7 @@
 import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
@@ -12,14 +13,8 @@ import { useCategoryStore } from "@/store/useCategoryStore";
 import { type TransactionFilters, useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
 
-const TRANSACTION_TYPES = [
-  { label: "All Types", value: "" },
-  { label: "Expense", value: "expense" },
-  { label: "Income", value: "income" },
-  { label: "Transfer", value: "transfer" },
-];
-
 export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
+  const { t } = useTranslation();
   const { dismiss } = useBottomSheetModal();
   const sheetRef = useRef<BottomSheetModal>(null);
   useImperativeHandle(ref, () => sheetRef.current as BottomSheetModal);
@@ -39,14 +34,21 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
     setLocalFilters(filters);
   }, [filters]);
 
+  const transactionTypeOptions = [
+    { label: t("all_types"), value: "" },
+    { label: t("expense"), value: "expense" },
+    { label: t("income"), value: "income" },
+    { label: t("transfer"), value: "transfer" },
+  ];
+
   const walletOptions = [
-    { label: "All Wallets", value: "" },
+    { label: t("all_wallets"), value: "" },
     ...wallets.map((w) => ({ label: w.name, value: w.id })),
   ];
 
   // If a type is selected, only show categories of that type
   const categoryOptions = [
-    { label: "All Categories", value: "" },
+    { label: t("all_categories"), value: "" },
     ...categories
       .filter((c) =>
         !localFilters.type || localFilters.type === "transfer"
@@ -76,7 +78,7 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
     >
       <View className="flex-row items-center justify-between px-4 pt-2 pb-3 border-b border-border">
         <Text variant="h3" className="font-semibold">
-          Filter Transactions
+          {t("filter_transactions")}
         </Text>
         <Pressable
           onPress={() => dismiss()}
@@ -91,7 +93,7 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
       <BottomSheetScrollView className="flex-1 px-4 py-4" keyboardShouldPersistTaps="handled">
         <View className="pb-8 space-y-6">
           <View className="z-50 space-y-2">
-            <Text className="text-sm font-medium">Type</Text>
+            <Text className="text-sm font-medium">{t("filter_type")}</Text>
             <Select
               label="Transaction type"
               value={localFilters.type || ""}
@@ -102,13 +104,13 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
                   categoryId: undefined,
                 })
               }
-              options={TRANSACTION_TYPES}
+              options={transactionTypeOptions}
               className="w-full h-12 bg-card border-border"
             />
           </View>
 
           <View className="z-40 space-y-2">
-            <Text className="text-sm font-medium">Wallet</Text>
+            <Text className="text-sm font-medium">{t("wallet")}</Text>
             <Select
               label="Wallet"
               value={localFilters.walletId || ""}
@@ -122,7 +124,7 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
 
           {localFilters.type !== "transfer" && (
             <View className="z-30 space-y-2">
-              <Text className="text-sm font-medium">Category</Text>
+              <Text className="text-sm font-medium">{t("category")}</Text>
               <Select
                 label="Category"
                 value={localFilters.categoryId || ""}
@@ -145,7 +147,7 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
           textClassName="text-lg font-semibold"
           onPress={handleReset}
         >
-          Reset
+          {t("reset_filters")}
         </Button>
         <Button
           size="lg"
@@ -153,7 +155,7 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
           textClassName="text-lg font-semibold text-primary-foreground"
           onPress={handleApply}
         >
-          Apply
+          {t("apply")}
         </Button>
       </View>
     </BottomSheet>

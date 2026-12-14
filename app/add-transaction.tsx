@@ -1,4 +1,5 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
+import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { Numpad, numpadKeys } from "@/components/transactions/numpad";
 import { AmountDisplay } from "@/components/transactions/amount-display";
@@ -19,6 +20,7 @@ import { Text } from "@/components/ui/text";
 import { type TransactionType, useTransactionForm } from "@/hooks/useTransactionForm";
 
 export default function AddTransactionScreen() {
+  const { t } = useTranslation();
   const { state, actions } = useTransactionForm();
 
   return (
@@ -31,13 +33,13 @@ export default function AddTransactionScreen() {
         <View className="flex-row items-center justify-between px-4 pt-4 pb-3 border-b border-border">
           <View className="flex-row items-center">
             <Text variant="h3" className="mr-2 font-semibold">
-              {state.initialTransaction ? "Edit" : "New"}
+              {state.initialTransaction ? t("transaction_edit") : t("transaction_new")}
             </Text>
             <View className="flex-row p-1 bg-muted/50 rounded-xl">
               {[
-                { label: "Expense", value: "expense" },
-                { label: "Income", value: "income" },
-                { label: "Transfer", value: "transfer" },
+                { label: t("expense"), value: "expense" },
+                { label: t("income"), value: "income" },
+                { label: t("transfer"), value: "transfer" },
               ].map((type) => (
                 <Pressable
                   key={type.value}
@@ -149,10 +151,10 @@ export default function AddTransactionScreen() {
               onPress={actions.handleSave}
             >
               {state.transactionType === "expense"
-                ? "Save Expense"
+                ? t("save_expense")
                 : state.transactionType === "income"
-                  ? "Save Income"
-                  : "Save Transfer"}
+                  ? t("save_income")
+                  : t("save_transfer")}
             </Button>
           </View>
         </View>
@@ -161,17 +163,15 @@ export default function AddTransactionScreen() {
       <AlertDialog open={state.deleteAlertOpen} onOpenChange={actions.setDeleteAlertOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Transaction</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete this transaction?
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("delete_transaction_title")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("delete_transaction_message")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onPress={() => actions.setDeleteAlertOpen(false)}>
-              Cancel
+              {t("cancel")}
             </AlertDialogCancel>
             <AlertDialogAction onPress={actions.handleDelete} className="bg-destructive">
-              <Text className="font-medium text-destructive-foreground">Delete</Text>
+              <Text className="font-medium text-destructive-foreground">{t("delete")}</Text>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

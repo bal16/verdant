@@ -1,5 +1,6 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { type ReactNode, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -51,13 +52,13 @@ const ReanimatedBlink = ({ children }: { children: ReactNode }) => {
   return <Animated.View style={animatedStyle}>{children}</Animated.View>;
 };
 
-const formatHumanDate = (date: Date) => {
+const formatHumanDate = (date: Date, todayLabel: string, yesterdayLabel: string) => {
   const today = new Date();
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
 
-  if (date.toDateString() === today.toDateString()) return "Today";
-  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  if (date.toDateString() === today.toDateString()) return todayLabel;
+  if (date.toDateString() === yesterday.toDateString()) return yesterdayLabel;
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 };
 
@@ -82,6 +83,7 @@ export const AmountDisplay = ({
   setNotes,
   validationError,
 }: AmountDisplayProps) => {
+  const { t } = useTranslation();
   const mutedColor = useThemeColor("--muted-foreground");
   return (
     <View className="items-center py-6 border-b border-border">
@@ -128,14 +130,14 @@ export const AmountDisplay = ({
         <DatePicker
           value={transactionDate}
           onChange={setTransactionDate}
-          formatDate={formatHumanDate}
+          formatDate={(date) => formatHumanDate(date, t("today"), t("yesterday"))}
           className="bg-transparent border-border px-3 min-h-[44px] w-[120px]"
         />
         <Input
           value={notes}
           onChangeText={setNotes}
           accessibilityLabel="Note"
-          placeholder="Note..."
+          placeholder={t("note_placeholder")}
           placeholderTextColor={mutedColor}
           returnKeyType="done"
           className="flex-1 px-4 min-h-[44px] text-sm border rounded-lg border-border"

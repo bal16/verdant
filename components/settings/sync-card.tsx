@@ -1,5 +1,5 @@
-import * as Haptics from "expo-haptics";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Alert, View } from "react-native";
 import {
   exportSyncDataJSON,
@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 
 export const SyncCard = () => {
+  const { t } = useTranslation();
   const [isSyncing, setIsSyncing] = useState(false);
 
   const handleExportJSON = async () => {
@@ -18,7 +19,7 @@ export const SyncCard = () => {
       setIsSyncing(true);
       await exportSyncDataJSON();
     } catch {
-      Alert.alert("Export Failed", "Could not export backup.");
+      Alert.alert(t("export_failed"), t("export_backup_failed_message"));
     } finally {
       setIsSyncing(false);
     }
@@ -29,10 +30,10 @@ export const SyncCard = () => {
       setIsSyncing(true);
       const success = await importSyncDataJSON();
       if (success) {
-        Alert.alert("Restore Successful", "Your data has been merged.");
+        Alert.alert(t("restore_successful"), t("restore_merged_message"));
       }
     } catch {
-      Alert.alert("Restore Failed", "Could not restore backup.");
+      Alert.alert(t("restore_failed"), t("restore_backup_failed_message"));
     } finally {
       setIsSyncing(false);
     }
@@ -42,16 +43,8 @@ export const SyncCard = () => {
     try {
       await exportTransactionsCSV();
     } catch (error: any) {
-      Alert.alert("Export Failed", error.message || "Could not export CSV.");
+      Alert.alert(t("export_failed"), error.message || t("export_csv_failed_message"));
     }
-  };
-
-  const handleCloudSyncToggle = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    Alert.alert(
-      "Cloud Sync Required",
-      "Please Sign in with Google to enable Cloud Sync. This feature will be fully available in v1.1.",
-    );
   };
 
   return (
@@ -62,21 +55,18 @@ export const SyncCard = () => {
       <View className="flex-row items-center justify-between p-4 border-b border-border/40">
         <View className="flex-1">
           <Text variant="p" className="font-semibold text-lg">
-            Cloud Sync
+            {t("cloud_sync")}
           </Text>
           <Text variant="small" className="text-muted-foreground mt-0.5">
-            Sync across devices (v1.1)
+            {t("cloud_sync_subtitle")}
           </Text>
         </View>
-        <Switch value={false} onValueChange={handleCloudSyncToggle} accessibilityRole="switch" />
+        <Switch value={false} disabled={true} accessibilityRole="switch" />
       </View>
 
       <View className="p-4">
-        <Text
-          variant="small"
-          className="font-medium text-muted-foreground mb-4 uppercase tracking-widest"
-        >
-          Local Backup
+        <Text variant="small" className="font-medium text-muted-foreground mb-4">
+          {t("local_backup")}
         </Text>
         <View className="w-full space-y-2 gap-y-2">
           <View className="flex-row gap-x-2">
@@ -86,7 +76,7 @@ export const SyncCard = () => {
               onPress={handleExportJSON}
               disabled={isSyncing}
             >
-              Export JSON
+              {t("export_json")}
             </Button>
             <Button
               className="flex-1 bg-muted/30"
@@ -94,7 +84,7 @@ export const SyncCard = () => {
               onPress={handleImportJSON}
               disabled={isSyncing}
             >
-              Import JSON
+              {t("import_json")}
             </Button>
           </View>
           <Button
@@ -103,7 +93,7 @@ export const SyncCard = () => {
             onPress={handleExportCSV}
             disabled={isSyncing}
           >
-            Export Transactions (CSV)
+            {t("export_transactions_csv")}
           </Button>
         </View>
       </View>

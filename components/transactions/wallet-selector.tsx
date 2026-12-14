@@ -1,4 +1,5 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import type { TransactionType } from "@/hooks/useTransactionForm";
@@ -26,11 +27,12 @@ export const WalletSelector = ({
   targetWalletId,
   setTargetWalletId,
 }: WalletSelectorProps) => {
+  const { t } = useTranslation();
   return (
     <>
       <View className="px-4 py-4">
         <Text className="mb-3 text-sm font-semibold text-muted-foreground">
-          {transactionType === "transfer" ? "From Wallet" : "Wallet"}
+          {transactionType === "transfer" ? t("from_wallet") : t("wallet")}
         </Text>
         <View className="flex-row flex-wrap gap-3">
           {wallets.map((wallet) => (
@@ -66,7 +68,7 @@ export const WalletSelector = ({
 
       {transactionType === "transfer" && (
         <View className="px-4 pb-4">
-          <Text className="mb-3 text-sm font-semibold text-muted-foreground">To Wallet</Text>
+          <Text className="mb-3 text-sm font-semibold text-muted-foreground">{t("to_wallet")}</Text>
           <View className="flex-row flex-wrap gap-3">
             {wallets.map((wallet) => (
               <Pressable

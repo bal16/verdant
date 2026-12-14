@@ -2,6 +2,7 @@ import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@g
 import { zodResolver } from "@hookform/resolvers/zod";
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import * as Haptics from "expo-haptics";
+import { useTranslation } from "react-i18next";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Pressable, View } from "react-native";
@@ -50,13 +51,8 @@ const ICONS: IoniconsIconName[] = [
   "apps-outline",
 ];
 
-const WALLET_TYPES = [
-  { label: "Cash", value: "cash" },
-  { label: "Bank Account", value: "bank" },
-  { label: "E-Wallet", value: "e-wallet" },
-];
-
 export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
+  const { t } = useTranslation();
   const { dismiss } = useBottomSheetModal();
   const sheetRef = useRef<BottomSheetModal>(null);
   useImperativeHandle(ref, () => sheetRef.current as BottomSheetModal);
@@ -153,7 +149,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
       setDeleteAlertOpen(false);
       dismiss();
     } catch (e: any) {
-      setDeleteError(e.message || "Failed to delete wallet.");
+      setDeleteError(e.message || t("delete_wallet_failed"));
       setDeleteAlertOpen(false);
     }
   };
@@ -173,7 +169,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
       >
         <View className="flex-row items-center justify-between px-4 pt-2 pb-3">
           <Text variant="h3" className="font-semibold">
-            {editingWallet ? "Edit Wallet" : "New Wallet"}
+            {editingWallet ? t("onboarding_edit_wallet") : t("new_wallet")}
           </Text>
           <View className="flex-row items-center space-x-2">
             {editingWallet && (
@@ -214,13 +210,13 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
           <View className="gap-5 pb-8 space-y-6">
             {/* Name Field */}
             <View className="gap-3">
-              <Text className="text-sm font-medium">Name</Text>
+              <Text className="text-sm font-medium">{t("onboarding_wallet_name")}</Text>
               <Controller
                 control={control}
                 name="name"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <Input
-                    placeholder="e.g. Main Bank, Cash"
+                    placeholder={t("wallet_name_placeholder")}
                     onBlur={onBlur}
                     onChangeText={onChange}
                     value={value}
@@ -235,7 +231,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
 
             {/* Initial Balance Field */}
             <View className="gap-3">
-              <Text className="text-sm font-medium">Balance</Text>
+              <Text className="text-sm font-medium">{t("balance_label")}</Text>
               <Controller
                 control={control}
                 name="balance"
@@ -261,10 +257,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                 )}
               />
               {editingWallet && (
-                <Text className="mt-1 text-xs text-muted-foreground">
-                  Balance cannot be edited after creation. Please create adjustment transactions
-                  instead.
-                </Text>
+                <Text className="mt-1 text-xs text-muted-foreground">{t("balance_edit_hint")}</Text>
               )}
               {errors.balance && (
                 <Text className="text-xs text-destructive">{errors.balance.message}</Text>
@@ -273,7 +266,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
 
             {/* Type Field */}
             <View className="z-50 gap-3">
-              <Text className="text-sm font-medium">Type</Text>
+              <Text className="text-sm font-medium">{t("wallet_type")}</Text>
               <Controller
                 control={control}
                 name="type"
@@ -282,7 +275,11 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                     label="Wallet type"
                     value={value || "cash"}
                     onValueChange={onChange}
-                    options={WALLET_TYPES}
+                    options={[
+                      { label: t("wallet_type_cash"), value: "cash" },
+                      { label: t("wallet_type_bank"), value: "bank" },
+                      { label: t("wallet_type_ewallet"), value: "e-wallet" },
+                    ]}
                     className="w-full h-12 bg-background border-input"
                   />
                 )}
@@ -294,7 +291,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
 
             {/* Icon Field */}
             <View className="gap-3 -z-10">
-              <Text className="mb-1 text-sm font-medium">Icon</Text>
+              <Text className="mb-1 text-sm font-medium">{t("onboarding_wallet_icon")}</Text>
               <Controller
                 control={control}
                 name="icon"
@@ -336,7 +333,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
             textClassName="text-lg font-semibold text-primary-foreground"
             onPress={handleSubmit(onSubmit)}
           >
-            {editingWallet ? "Update Wallet" : "Create Wallet"}
+            {editingWallet ? t("update_wallet") : t("create_wallet")}
           </Button>
         </View>
       </BottomSheet>
@@ -344,15 +341,15 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
       <AlertDialog open={deleteAlertOpen} onOpenChange={setDeleteAlertOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Wallet</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete this wallet?
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("delete_wallet_title")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("delete_wallet_message")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onPress={() => setDeleteAlertOpen(false)}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel onPress={() => setDeleteAlertOpen(false)}>
+              {t("cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction onPress={handleDelete} className="bg-destructive">
-              <Text className="font-medium text-destructive-foreground">Delete</Text>
+              <Text className="font-medium text-destructive-foreground">{t("delete")}</Text>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

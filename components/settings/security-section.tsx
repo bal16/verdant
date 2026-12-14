@@ -348,7 +348,7 @@ export const SecuritySection = () => {
           </Pressable>
 
           <Text variant="small" className="mt-3 text-center text-muted-foreground">
-            {t("secure_hint", "Protected by Obsidian & Emerald • On-device only")}
+            {t("secure_hint", "On-device only")}
           </Text>
         </View>
       </BottomSheet>
@@ -432,9 +432,7 @@ export const SecuritySection = () => {
             accessibilityRole="button"
             accessibilityLabel={t("remove_pin", "Remove PIN")}
           >
-            <Text className="text-sm font-semibold text-destructive">
-              {t("remove_pin", "Remove PIN")} — {t("or", "or")} long-press row above
-            </Text>
+            <Text className="text-sm font-semibold text-destructive">{t("remove_pin_hint")}</Text>
           </Pressable>
         </View>
       </BottomSheet>

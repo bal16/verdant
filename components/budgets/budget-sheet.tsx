@@ -2,6 +2,7 @@ import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@g
 import { zodResolver } from "@hookform/resolvers/zod";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Controller, useForm } from "react-hook-form";
 import { Pressable, View } from "react-native";
 import { z } from "zod";
@@ -37,12 +38,6 @@ const budgetFormSchema = createBudgetSchema.extend({
   amount: z.number().finite().positive({ error: "Budget amount must be greater than 0" }),
 });
 
-const PERIODS = [
-  { label: "Daily", value: "daily" },
-  { label: "Weekly", value: "weekly" },
-  { label: "Monthly", value: "monthly" },
-];
-
 const calculateDatesForPeriod = (period: "daily" | "weekly" | "monthly") => {
   const start = new Date();
   start.setHours(0, 0, 0, 0);
@@ -72,6 +67,7 @@ const calculateDatesForPeriod = (period: "daily" | "weekly" | "monthly") => {
 };
 
 export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
+  const { t } = useTranslation();
   const { dismiss } = useBottomSheetModal();
   const sheetRef = useRef<BottomSheetModal>(null);
   useImperativeHandle(ref, () => sheetRef.current as BottomSheetModal);
@@ -193,7 +189,7 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
       setDeleteAlertOpen(false);
       dismiss();
     } catch (e: any) {
-      setDeleteError(e.message || "Failed to delete budget.");
+      setDeleteError(e.message || t("delete_budget_failed"));
       setDeleteAlertOpen(false);
     }
   };
@@ -213,7 +209,7 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
       >
         <View className="flex-row items-center justify-between px-4 pt-2 pb-3 border-b border-border">
           <Text variant="h3" className="font-semibold">
-            {editingBudget ? "Edit Budget" : "New Budget"}
+            {editingBudget ? t("edit_budget") : t("new_budget")}
           </Text>
           <View className="flex-row items-center space-x-2">
             {editingBudget && (
@@ -247,15 +243,13 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
 
           {availableCategories.length === 0 && !editingBudget ? (
             <View className="items-center justify-center py-10">
-              <Text className="text-center text-muted-foreground">
-                All your expense categories already have active budgets.
-              </Text>
+              <Text className="text-center text-muted-foreground">{t("no_budget_categories")}</Text>
             </View>
           ) : (
             <View className="pb-8 space-y-6">
               {/* Category Field */}
               <View className="z-50 space-y-2">
-                <Text className="text-sm font-medium">Category</Text>
+                <Text className="text-sm font-medium">{t("category")}</Text>
                 <Controller
                   control={control}
                   name="categoryId"
@@ -274,14 +268,14 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
                 )}
                 {editingBudget && (
                   <Text className="mt-1 text-xs text-muted-foreground">
-                    Note: A category can only have one active budget.
+                    {t("budget_category_note")}
                   </Text>
                 )}
               </View>
 
               {/* Amount Field */}
               <View className="space-y-2 -z-10">
-                <Text className="text-sm font-medium">Limit Amount</Text>
+                <Text className="text-sm font-medium">{t("limit_amount")}</Text>
                 <Controller
                   control={control}
                   name="amount"
@@ -312,7 +306,7 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
 
               {/* Period Field */}
               <View className="space-y-2 -z-20">
-                <Text className="text-sm font-medium">Period</Text>
+                <Text className="text-sm font-medium">{t("period")}</Text>
                 <Controller
                   control={control}
                   name="period"
@@ -321,7 +315,11 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
                       label="Period"
                       value={value || "monthly"}
                       onValueChange={onChange}
-                      options={PERIODS}
+                      options={[
+                        { label: t("daily"), value: "daily" },
+                        { label: t("weekly"), value: "weekly" },
+                        { label: t("monthly"), value: "monthly" },
+                      ]}
                       className="w-full h-12 bg-card border-border"
                     />
                   )}
@@ -341,7 +339,7 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
               textClassName="text-lg font-semibold text-primary-foreground"
               onPress={handleSubmit(onSubmit)}
             >
-              {editingBudget ? "Update Budget" : "Create Budget"}
+              {editingBudget ? t("update_budget") : t("create_budget")}
             </Button>
           </View>
         ) : null}
@@ -350,15 +348,15 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
       <AlertDialog open={deleteAlertOpen} onOpenChange={setDeleteAlertOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Budget</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete this budget?
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("delete_budget_title")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("delete_budget_message")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onPress={() => setDeleteAlertOpen(false)}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel onPress={() => setDeleteAlertOpen(false)}>
+              {t("cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction onPress={handleDelete} className="bg-destructive">
-              <Text className="font-medium text-destructive-foreground">Delete</Text>
+              <Text className="font-medium text-destructive-foreground">{t("delete")}</Text>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

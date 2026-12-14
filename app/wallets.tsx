@@ -103,7 +103,13 @@ export default function WalletsScreen() {
                     {wallet.name}
                   </Text>
                   <Text variant="small" className="text-muted-foreground capitalize">
-                    {wallet.type}
+                    {t(
+                      wallet.type === "bank"
+                        ? "wallet_type_bank"
+                        : wallet.type === "e-wallet"
+                          ? "wallet_type_ewallet"
+                          : "wallet_type_cash",
+                    )}
                   </Text>
                 </View>
               </View>
