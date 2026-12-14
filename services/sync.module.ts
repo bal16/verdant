@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/db/client";
 import { Budgets, Categories, Tombstones, Transactions, Wallets } from "@/db/schema";
 import { EventBus } from "@/lib/event-bus";
-import { LedgerService } from "./ledger.service";
+import { recalculateAllWalletBalances } from "./ledger.service";
 
 const dateSchema = z
   .union([z.string(), z.number(), z.date()])
@@ -209,7 +209,7 @@ export const importSyncData = async (parsedData: unknown): Promise<void> => {
     mergeTable(Transactions, payload.transactions);
 
     // Phase 3: Atomically recalculate all wallet balances from initialBalance + merged transactions
-    LedgerService.recalculateAllWalletBalances(tx);
+    recalculateAllWalletBalances(tx);
   });
 
   EventBus.emit("sync:completed");

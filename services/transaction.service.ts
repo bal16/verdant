@@ -5,7 +5,11 @@ import { Categories, Tombstones, Transactions, Wallets } from "@/db/schema";
 import type { CreateTransactionInput } from "@/db/validation";
 import { createLogger } from "@/lib/logger";
 import type { Category } from "./category.service";
-import { LedgerService } from "./ledger.service";
+import {
+  applyLedgerMovement,
+  resetAllLedgerBalances,
+  revertLedgerMovement,
+} from "./ledger.service";
 import type { Wallet } from "./wallet.service";
 
 const logger = createLogger("TransactionService");
@@ -290,7 +294,7 @@ export const createTransaction = (data: CreateTransactionInput): Transaction => 
         .values({ id, ...data, transactionDate, createdAt, updatedAt })
         .run();
 
-      LedgerService.applyMovement(tx, data);
+      applyLedgerMovement(tx, data);
     });
 
     // db.insert(Transactions)
@@ -325,7 +329,7 @@ export const updateTransaction = (
 
       if (amountChanged || typeChanged || walletChanged || targetWalletChanged) {
         // Revert old transaction
-        LedgerService.revertMovement(tx, oldTx);
+        revertLedgerMovement(tx, oldTx);
 
         // Apply new transaction
         const newType = data.type ?? oldTx.type;
@@ -333,7 +337,7 @@ export const updateTransaction = (
         const newWalletId = data.walletId ?? oldTx.walletId;
         const newTargetWalletId = data.targetWalletId ?? oldTx.targetWalletId;
 
-        LedgerService.applyMovement(tx, {
+        applyLedgerMovement(tx, {
           type: newType,
           amount: newAmount,
           walletId: newWalletId,
@@ -357,7 +361,7 @@ export const deleteTransaction = (id: Transaction["id"]) => {
       tx.delete(Transactions).where(eq(Transactions.id, id)).run();
       tx.insert(Tombstones).values({ id, tableName: "transactions" }).run();
 
-      LedgerService.revertMovement(tx, oldTx);
+      revertLedgerMovement(tx, oldTx);
     });
   } catch (error) {
     logger.error("Failed to delete transaction", { err: error, cause: error });
@@ -379,7 +383,7 @@ export const deleteAllTransactions = () => {
       }
 
       // Reset all wallets' balance to initialBalance
-      LedgerService.resetAllBalances(tx);
+      resetAllLedgerBalances(tx);
     });
   } catch (error) {
     logger.error("Failed to delete all transactions", { err: error, cause: error });

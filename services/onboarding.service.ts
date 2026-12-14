@@ -5,7 +5,7 @@ import { Budgets, Categories, Transactions, Wallets } from "@/db/schema";
 import { convertDisplayToIdr } from "@/lib/currency-utils";
 import { EventBus } from "@/lib/event-bus";
 import { createLogger } from "@/lib/logger";
-import { LedgerService } from "@/services/ledger.service";
+import { recalculateAllWalletBalances } from "@/services/ledger.service";
 import type { Currency, Language } from "@/store/useSettingsStore";
 
 const logger = createLogger("OnboardingService");
@@ -461,7 +461,7 @@ export const completeOnboardingSetup = ({
       }
 
       // Recalculate all wallet balances atomically on top of user's initial balances
-      LedgerService.recalculateAllWalletBalances(tx);
+      recalculateAllWalletBalances(tx);
     }
   });
 
