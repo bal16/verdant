@@ -14,8 +14,8 @@ import { AppLockScreen } from "@/components/app-lock/app-lock-screen";
 import { createLogger } from "@/lib/logger";
 import { hasPin } from "@/services/secure-pin.service";
 import { useSettingsStore } from "@/store/useSettingsStore";
-import migrations from "../drizzle/migrations";
-import "../global.css";
+import migrations from "@/drizzle/migrations";
+import "@/global.css";
 import {
   PlusJakartaSans_400Regular,
   PlusJakartaSans_500Medium,

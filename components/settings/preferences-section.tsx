@@ -8,11 +8,11 @@ import { useThemeColor } from "@/lib/colors";
 import { fetchExchangeRate } from "@/lib/currency-utils";
 import { createLogger } from "@/lib/logger";
 import { type Currency, useSettingsStore } from "@/store/useSettingsStore";
-import { BottomSheet } from "../ui/bottom-sheet";
-import { Separator } from "../ui/separator";
-import { Switch } from "../ui/switch";
-import { Text } from "../ui/text";
-import { useTheme } from "../ui/theme-provider";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import { Text } from "@/components/ui/text";
+import { useTheme } from "@/components/ui/theme-provider";
 
 const logger = createLogger("PreferencesSection");
 

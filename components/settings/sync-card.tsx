@@ -6,9 +6,9 @@ import {
   exportTransactionsCSV,
   importSyncDataJSON,
 } from "@/services/sync-file.adapter";
-import { Button } from "../ui/button";
-import { Switch } from "../ui/switch";
-import { Text } from "../ui/text";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Text } from "@/components/ui/text";
 
 export const SyncCard = () => {
   const [isSyncing, setIsSyncing] = useState(false);

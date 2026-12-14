@@ -4,7 +4,7 @@ import { count } from "drizzle-orm";
 import type { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
 import { createLogger } from "@/lib/logger";
 import type { Category } from "@/services/category.service";
-import { Categories } from "../schema";
+import { Categories } from "@/db/schema";
 
 const logger = createLogger("SeedCategory");
 

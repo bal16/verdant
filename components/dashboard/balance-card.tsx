@@ -1,9 +1,9 @@
 import { View } from "react-native";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
 import type { Transaction } from "@/services/transaction.service";
-import { AreaChart } from "../ui/area-chart";
-import { Card, CardContent } from "../ui/card";
-import { Text } from "../ui/text";
+import { AreaChart } from "@/components/ui/area-chart";
+import { Card, CardContent } from "@/components/ui/card";
+import { Text } from "@/components/ui/text";
 
 export const BalanceCard = ({
   balance,

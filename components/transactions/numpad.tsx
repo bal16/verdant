@@ -1,7 +1,7 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import * as Haptics from "expo-haptics";
 import { Pressable } from "react-native";
-import { Text } from "../ui/text";
+import { Text } from "@/components/ui/text";
 
 type NumpadProps = {
   name: string;

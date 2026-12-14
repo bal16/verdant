@@ -3,7 +3,7 @@ import { count } from "drizzle-orm";
 import type { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
 import { createLogger } from "@/lib/logger";
 import type { Budget } from "@/services/budget.service";
-import { Budgets } from "../schema";
+import { Budgets } from "@/db/schema";
 import { defaultCategories } from "./category";
 
 const logger = createLogger("SeedBudget");

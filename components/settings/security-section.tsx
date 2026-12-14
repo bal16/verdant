@@ -8,10 +8,10 @@ import { z } from "zod";
 import { useThemeColor } from "@/lib/colors";
 import { deletePin, hasPin, setPin, verifyPin } from "@/services/secure-pin.service";
 import { useSettingsStore } from "@/store/useSettingsStore";
-import { BottomSheet } from "../ui/bottom-sheet";
-import { Separator } from "../ui/separator";
-import { Switch } from "../ui/switch";
-import { Text } from "../ui/text";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import { Text } from "@/components/ui/text";
 
 const pinSchema = z.string().regex(/^\d{4}$/, "PIN must be 4 digits");
 

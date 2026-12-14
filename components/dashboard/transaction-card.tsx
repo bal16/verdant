@@ -1,7 +1,7 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { Pressable, View } from "react-native";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
-import { Text } from "../ui/text";
+import { Text } from "@/components/ui/text";
 
 export interface TransactionCardProps {
   transaction: {

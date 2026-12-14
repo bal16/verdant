@@ -1,8 +1,8 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { View } from "react-native";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
-import { Progress } from "../ui/progress";
-import { Text } from "../ui/text";
+import { Progress } from "@/components/ui/progress";
+import { Text } from "@/components/ui/text";
 
 export interface BudgetCardProps {
   budget: {

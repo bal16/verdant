@@ -1,9 +1,9 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import * as Haptics from "expo-haptics";
 import { Alert, View } from "react-native";
-import { Avatar } from "../ui/avatar";
-import { Button } from "../ui/button";
-import { Text } from "../ui/text";
+import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
 
 export const UserCard = () => {
   const handleGoogleSignIn = () => {

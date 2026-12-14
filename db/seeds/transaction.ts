@@ -3,7 +3,7 @@ import { count, eq } from "drizzle-orm";
 import type { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
 import { createLogger } from "@/lib/logger";
 import type { Transaction } from "@/services/transaction.service";
-import { Transactions, Wallets } from "../schema";
+import { Transactions, Wallets } from "@/db/schema";
 import { defaultCategories } from "./category";
 import { defaultWallets } from "./wallet";
 

@@ -3,7 +3,7 @@ import { count } from "drizzle-orm";
 import type { ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
 import { createLogger } from "@/lib/logger";
 import type { Wallet } from "@/services/wallet.service";
-import { Wallets } from "../schema";
+import { Wallets } from "@/db/schema";
 
 const logger = createLogger("SeedWallet");
 
