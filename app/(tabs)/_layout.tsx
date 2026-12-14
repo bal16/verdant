@@ -9,7 +9,7 @@ import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
 import { useTransactionStore } from "@/store/useTransactionStore";
 
-const TabsLayout = () => {
+export default function TabsLayout() {
   const { t } = useTranslation();
   const router = useRouter();
   const editingTransaction = useTransactionStore((state) => state.editingTransaction);
@@ -120,6 +120,4 @@ const TabsLayout = () => {
       <PortalHost />
     </>
   );
-};
-
-export default TabsLayout;
+}

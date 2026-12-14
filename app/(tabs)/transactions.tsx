@@ -12,7 +12,7 @@ import { groupTransactionsByDate } from "@/lib/date-utils";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 
-const Transactions = () => {
+export default function Transactions() {
   const { t } = useTranslation();
   const transactions = useTransactionStore((state) => state.transactions);
   const loadMoreTransactions = useTransactionStore((state) => state.loadMoreTransactions);
@@ -125,6 +125,4 @@ const Transactions = () => {
       <TransactionFilterSheet ref={filterSheetRef} />
     </View>
   );
-};
-
-export default Transactions;
+}
