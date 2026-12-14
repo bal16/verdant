@@ -1,7 +1,11 @@
 import * as Haptics from "expo-haptics";
 import { useState } from "react";
 import { Alert, View } from "react-native";
-import { SyncFileAdapter } from "@/services/sync-file.adapter";
+import {
+  exportSyncDataJSON,
+  exportTransactionsCSV,
+  importSyncDataJSON,
+} from "@/services/sync-file.adapter";
 import { Button } from "../ui/button";
 import { Switch } from "../ui/switch";
 import { Text } from "../ui/text";
@@ -12,7 +16,7 @@ export const SyncCard = () => {
   const handleExportJSON = async () => {
     try {
       setIsSyncing(true);
-      await SyncFileAdapter.exportDataJSON();
+      await exportSyncDataJSON();
     } catch {
       Alert.alert("Export Failed", "Could not export backup.");
     } finally {
@@ -23,7 +27,7 @@ export const SyncCard = () => {
   const handleImportJSON = async () => {
     try {
       setIsSyncing(true);
-      const success = await SyncFileAdapter.importDataJSON();
+      const success = await importSyncDataJSON();
       if (success) {
         Alert.alert("Restore Successful", "Your data has been merged.");
       }
@@ -36,7 +40,7 @@ export const SyncCard = () => {
 
   const handleExportCSV = async () => {
     try {
-      await SyncFileAdapter.exportTransactionsCSV();
+      await exportTransactionsCSV();
     } catch (error: any) {
       Alert.alert("Export Failed", error.message || "Could not export CSV.");
     }
