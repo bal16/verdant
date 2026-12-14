@@ -11,6 +11,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import type { TransactionType } from "@/hooks/useTransactionForm";
+import { useThemeColor } from "@/lib/colors";
 
 const ReanimatedBlink = ({ children }: { children: ReactNode }) => {
   const opacity = useSharedValue(1);
@@ -57,6 +58,7 @@ export const AmountDisplay = ({
   setNotes,
   validationError,
 }: AmountDisplayProps) => {
+  const mutedColor = useThemeColor("--muted-foreground");
   return (
     <View className="items-center py-6 border-b border-border">
       <View className="flex-row items-baseline space-x-2">
@@ -109,7 +111,7 @@ export const AmountDisplay = ({
           value={notes}
           onChangeText={setNotes}
           placeholder="Note..."
-          placeholderTextColor="#9ca3af"
+          placeholderTextColor={mutedColor}
           returnKeyType="done"
           className="flex-1 px-4 min-h-[44px] text-sm border rounded-lg border-border"
           leadingIcon={
@@ -120,7 +122,7 @@ export const AmountDisplay = ({
         />
       </View>
       {validationError && (
-        <Text className="mt-2 text-sm font-medium text-red-500">{validationError}</Text>
+        <Text className="mt-2 text-sm font-medium text-destructive">{validationError}</Text>
       )}
     </View>
   );

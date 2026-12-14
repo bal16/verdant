@@ -34,6 +34,9 @@ export const SecuritySection = () => {
   const [changePinError, setChangePinError] = useState("");
 
   const mutedColor = useThemeColor("--muted-foreground");
+  const foregroundColor = useThemeColor("--foreground");
+  const primaryColor = useThemeColor("--primary");
+  const primaryForegroundColor = useThemeColor("--primary-foreground");
 
   useEffect(() => {
     let mounted = true;
@@ -197,17 +200,17 @@ export const SecuritySection = () => {
 
   return (
     <>
-      <View className="mx-4 mb-6 overflow-hidden rounded-2xl border border-white/5 bg-card">
+      <View className="mx-4 mb-6 overflow-hidden rounded-2xl border border-border bg-card">
         {/* App Lock toggle */}
         <Pressable
-          className="flex-row items-center justify-between px-4 py-4 active:bg-white/5"
+          className="flex-row items-center justify-between px-4 py-4 active:bg-muted"
           onPress={() => void handleToggle(!isLockedEnabled)}
           accessibilityRole="button"
           accessibilityLabel={t("app_lock", "App Lock")}
         >
           <View className="flex-1 flex-row items-center">
             <View className="mr-3 rounded-xl bg-muted/40 p-2">
-              <Ionicons name="shield-checkmark-outline" size={20} color="white" />
+              <Ionicons name="shield-checkmark-outline" size={20} color={foregroundColor} />
             </View>
             <View className="flex-1">
               <Text variant="p" className="font-medium">
@@ -233,14 +236,14 @@ export const SecuritySection = () => {
           <>
             <Separator />
             <Pressable
-              className="flex-row items-center justify-between px-4 py-4 active:bg-white/5"
+              className="flex-row items-center justify-between px-4 py-4 active:bg-muted"
               onPress={openSetSheet}
               accessibilityRole="button"
               accessibilityLabel={t("set_pin", "Set PIN")}
             >
               <View className="flex-1 flex-row items-center">
                 <View className="mr-3 rounded-xl bg-muted/40 p-2">
-                  <Ionicons name="keypad-outline" size={20} color="white" />
+                  <Ionicons name="keypad-outline" size={20} color={foregroundColor} />
                 </View>
                 <Text variant="p" className="font-medium">
                   {t("set_pin", "Set PIN")}
@@ -256,7 +259,7 @@ export const SecuritySection = () => {
           <>
             <Separator />
             <Pressable
-              className="flex-row items-center justify-between px-4 py-4 active:bg-white/5"
+              className="flex-row items-center justify-between px-4 py-4 active:bg-muted"
               onPress={openChangeSheet}
               onLongPress={handleDeletePin}
               delayLongPress={600}
@@ -266,7 +269,7 @@ export const SecuritySection = () => {
             >
               <View className="flex-1 flex-row items-center">
                 <View className="mr-3 rounded-xl bg-muted/40 p-2">
-                  <Ionicons name="key-outline" size={20} color="white" />
+                  <Ionicons name="key-outline" size={20} color={foregroundColor} />
                 </View>
                 <View className="flex-1">
                   <Text variant="p" className="font-medium">
@@ -307,7 +310,7 @@ export const SecuritySection = () => {
             secureTextEntry
             placeholder="••••"
             placeholderTextColor="#6b7280"
-            className="h-12 w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 text-center text-base tracking-[0.45em] text-foreground"
+            className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
             accessibilityLabel="New PIN"
           />
 
@@ -325,7 +328,7 @@ export const SecuritySection = () => {
             secureTextEntry
             placeholder="••••"
             placeholderTextColor="#6b7280"
-            className="h-12 w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 text-center text-base tracking-[0.45em] text-foreground"
+            className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
             accessibilityLabel="Confirm PIN"
           />
 
@@ -338,10 +341,13 @@ export const SecuritySection = () => {
           <Pressable
             onPress={() => void handleSetPin()}
             disabled={newPin.length !== 4 || confirmPin.length !== 4}
-            className="mt-6 w-full items-center justify-center rounded-2xl bg-emerald-500 py-4 active:scale-[0.98] disabled:opacity-40"
+            style={{ backgroundColor: primaryColor }}
+            className="mt-6 w-full items-center justify-center rounded-2xl py-4 active:scale-[0.98] disabled:opacity-40"
             accessibilityRole="button"
           >
-            <Text className="text-base font-semibold text-white">{t("save", "Save")}</Text>
+            <Text className="text-base font-semibold" style={{ color: primaryForegroundColor }}>
+              {t("save", "Save")}
+            </Text>
           </Pressable>
 
           <Text variant="small" className="mt-3 text-center text-muted-foreground">
@@ -374,7 +380,7 @@ export const SecuritySection = () => {
             secureTextEntry
             placeholder="••••"
             placeholderTextColor="#6b7280"
-            className="h-12 w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 text-center text-base tracking-[0.45em] text-foreground"
+            className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
             accessibilityLabel="Current PIN"
           />
 
@@ -392,7 +398,7 @@ export const SecuritySection = () => {
             secureTextEntry
             placeholder="••••"
             placeholderTextColor="#6b7280"
-            className="h-12 w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 text-center text-base tracking-[0.45em] text-foreground"
+            className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
             accessibilityLabel="New PIN"
           />
 
@@ -410,7 +416,7 @@ export const SecuritySection = () => {
             secureTextEntry
             placeholder="••••"
             placeholderTextColor="#6b7280"
-            className="h-12 w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 text-center text-base tracking-[0.45em] text-foreground"
+            className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
             accessibilityLabel="Confirm New PIN"
           />
 
@@ -423,10 +429,13 @@ export const SecuritySection = () => {
           <Pressable
             onPress={() => void handleChangePin()}
             disabled={oldPin.length !== 4 || nextPin.length !== 4 || confirmNextPin.length !== 4}
-            className="mt-6 w-full items-center justify-center rounded-2xl bg-emerald-500 py-4 active:scale-[0.98] disabled:opacity-40"
+            style={{ backgroundColor: primaryColor }}
+            className="mt-6 w-full items-center justify-center rounded-2xl py-4 active:scale-[0.98] disabled:opacity-40"
             accessibilityRole="button"
           >
-            <Text className="text-base font-semibold text-white">{t("change", "Change")}</Text>
+            <Text className="text-base font-semibold" style={{ color: primaryForegroundColor }}>
+              {t("change", "Change")}
+            </Text>
           </Pressable>
 
           <Pressable

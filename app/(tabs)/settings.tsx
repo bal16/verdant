@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Text } from "@/components/ui/text";
+import { useThemeColor } from "@/lib/colors";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
 
@@ -27,6 +28,9 @@ export default function Settings() {
   const deleteAllTransactions = useTransactionStore((state) => state.deleteAllTransactions);
   const fetchWallets = useWalletStore((state) => state.fetchWallets);
   const { t } = useTranslation();
+  const foregroundColor = useThemeColor("--foreground");
+  const mutedColor = useThemeColor("--muted-foreground");
+  const destructiveColor = useThemeColor("--destructive");
 
   const handleDeleteRecords = () => {
     deleteAllTransactions();
@@ -54,20 +58,20 @@ export default function Settings() {
 
         {/* Configuration */}
         <SectionTitle title="Configuration" />
-        <View className="mx-4 mb-6 overflow-hidden border rounded-2xl border-white/5 bg-card">
+        <View className="mx-4 mb-6 overflow-hidden border rounded-2xl border-border bg-card">
           <Link href="/wallets" asChild>
             <Pressable
-              className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-white/5"
+              className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-muted"
               accessibilityRole="button"
               onPressIn={() => Haptics.selectionAsync()}
             >
               <View className="flex-row items-center flex-1">
                 <View className="p-2 mr-3 rounded-xl bg-muted/40">
-                  <Ionicons name="wallet-outline" size={20} color="white" />
+                  <Ionicons name="wallet-outline" size={20} color={foregroundColor} />
                 </View>
                 <Text className="text-base font-medium">{t("manage_wallets")}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
+              <Ionicons name="chevron-forward" size={16} color={mutedColor} />
             </Pressable>
           </Link>
         </View>
@@ -82,7 +86,7 @@ export default function Settings() {
 
         {/* Danger Zone */}
         {/* <SectionTitle title="Danger Zone" /> */}
-        <View className="mx-4 mb-8 overflow-hidden border rounded-2xl border-white/5 bg-card">
+        <View className="mx-4 mb-8 overflow-hidden border rounded-2xl border-border bg-card">
           <Pressable
             className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-destructive/10"
             accessibilityRole="button"
@@ -94,13 +98,13 @@ export default function Settings() {
           >
             <View className="flex-row items-center flex-1">
               <View className="p-2 mr-3 rounded-xl bg-destructive/20">
-                <Ionicons name="trash-outline" size={20} color="#ef4444" />
+                <Ionicons name="trash-outline" size={20} color={destructiveColor} />
               </View>
               <Text className="text-sm font-medium text-destructive">
                 {t("delete_all_records")}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={16} color="#ef4444" />
+            <Ionicons name="chevron-forward" size={16} color={destructiveColor} />
           </Pressable>
         </View>
 

@@ -19,10 +19,11 @@ const logger = createLogger("PreferencesSection");
 const DarkModeToggle = () => {
   const { resolvedTheme, toggleTheme } = useTheme();
   const { t } = useTranslation();
+  const foregroundColor = useThemeColor("--foreground");
 
   return (
     <Pressable
-      className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-white/5"
+      className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-muted"
       onPress={() => {
         Haptics.selectionAsync();
         toggleTheme();
@@ -30,7 +31,11 @@ const DarkModeToggle = () => {
     >
       <View className="flex-row items-center flex-1">
         <View className="p-2 rounded-xl bg-muted/40 mr-3">
-          <Ionicons name={resolvedTheme === "dark" ? "moon" : "sunny"} size={20} color="white" />
+          <Ionicons
+            name={resolvedTheme === "dark" ? "moon" : "sunny"}
+            size={20}
+            color={foregroundColor}
+          />
         </View>
         <View>
           <Text variant="p" className="font-medium">
@@ -67,6 +72,7 @@ export const PreferencesSection = () => {
   const currencySheetRef = useRef<BottomSheetModal>(null);
   const mutedColor = useThemeColor("--muted-foreground");
   const primaryColor = useThemeColor("--primary");
+  const foregroundColor = useThemeColor("--foreground");
 
   const handleCurrencyChange = async (val: string) => {
     const curr = val as Currency;
@@ -99,12 +105,12 @@ export const PreferencesSection = () => {
 
   return (
     <>
-      <View className="mx-4 mb-6 overflow-hidden border rounded-2xl border-white/5 bg-card">
+      <View className="mx-4 mb-6 overflow-hidden border rounded-2xl border-border bg-card">
         <DarkModeToggle />
         <Separator />
 
         <Pressable
-          className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-white/5"
+          className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-muted"
           onPress={() => {
             Haptics.selectionAsync();
             languageSheetRef.current?.present();
@@ -112,7 +118,7 @@ export const PreferencesSection = () => {
         >
           <View className="flex-row items-center flex-1">
             <View className="p-2 rounded-xl bg-muted/40 mr-3">
-              <Ionicons name="globe-outline" size={20} color="white" />
+              <Ionicons name="globe-outline" size={20} color={foregroundColor} />
             </View>
             <Text variant="p" className="font-medium">
               {t("language")}
@@ -129,7 +135,7 @@ export const PreferencesSection = () => {
         <Separator />
 
         <Pressable
-          className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-white/5"
+          className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-muted"
           onPress={() => {
             Haptics.selectionAsync();
             currencySheetRef.current?.present();
@@ -137,7 +143,7 @@ export const PreferencesSection = () => {
         >
           <View className="flex-row items-center flex-1">
             <View className="p-2 rounded-xl bg-muted/40 mr-3">
-              <Ionicons name="cash-outline" size={20} color="white" />
+              <Ionicons name="cash-outline" size={20} color={foregroundColor} />
             </View>
             <View>
               <Text variant="p" className="font-medium">

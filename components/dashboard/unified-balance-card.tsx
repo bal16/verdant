@@ -51,7 +51,7 @@ export const UnifiedBalanceCard = ({
     transactions.length > 0 ? [{ ...placehoderData[0] }, ...transactionData] : placehoderData;
 
   return (
-    <Card className="mb-2 overflow-hidden border border-white/5 bg-card">
+    <Card className="mb-2 overflow-hidden border border-border bg-card">
       <CardContent className="p-0">
         {/* Top Section: Balance */}
         <View className="p-4 pb-2">
@@ -63,7 +63,7 @@ export const UnifiedBalanceCard = ({
             </Text>
             <Pressable
               onPress={toggleBalanceHidden}
-              className="p-1 -mr-1 rounded-full active:bg-white/10"
+              className="p-1 -mr-1 rounded-full active:bg-muted"
             >
               <Ionicons
                 name={isBalanceHidden ? "eye-off-outline" : "eye-outline"}

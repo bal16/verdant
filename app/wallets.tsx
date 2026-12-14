@@ -59,7 +59,7 @@ export default function WalletsScreen() {
           {wallets.map((wallet) => (
             <Pressable
               key={wallet.id}
-              className="flex-row items-center justify-between p-4 border rounded-2xl border-white/5 bg-card active:scale-[0.98] active:bg-white/5"
+              className="flex-row items-center justify-between p-4 border rounded-2xl border-border bg-card active:scale-[0.98] active:bg-muted"
               onPress={() => {
                 Haptics.selectionAsync();
                 setEditingWallet(wallet);

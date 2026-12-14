@@ -189,7 +189,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                 Haptics.selectionAsync();
                 dismiss();
               }}
-              className="p-2 rounded-full active:bg-white/10 active:scale-[0.95]"
+              className="p-2 rounded-full active:bg-muted active:scale-[0.95]"
             >
               <Ionicons name="close" size={24} color={foregroundColor} />
             </Pressable>
@@ -215,7 +215,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                     onBlur={onBlur}
                     onChangeText={onChange}
                     value={value}
-                    className="w-full h-12 px-4 bg-white/5 border-white/10"
+                    className="w-full h-12 px-4 bg-background border-input"
                   />
                 )}
               />
@@ -242,7 +242,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                     }}
                     value={balanceText}
                     editable={!editingWallet}
-                    className={`w-full h-12 px-4 border-white/10 ${editingWallet ? "bg-white/5 opacity-50 text-muted-foreground" : "bg-white/5"}`}
+                    className={`w-full h-12 px-4 border-input ${editingWallet ? "bg-background opacity-50 text-muted-foreground" : "bg-background"}`}
                     leadingIcon={
                       <Text className="mr-2 text-muted-foreground">
                         {getSymbol(displayCurrency)}
@@ -273,7 +273,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                     value={value || "cash"}
                     onValueChange={onChange}
                     options={WALLET_TYPES}
-                    className="w-full h-12 bg-white/5 border-white/10"
+                    className="w-full h-12 bg-background border-input"
                   />
                 )}
               />
@@ -300,7 +300,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
                         className={`items-center justify-center w-12 h-12 rounded-2xl border-2 active:scale-[0.95] ${
                           value === iconName
                             ? "bg-primary/15 border-primary"
-                            : "bg-white/5 border-transparent"
+                            : "bg-background border-transparent"
                         }`}
                       >
                         <Ionicons

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, TextInput, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { useAppLock } from "@/hooks/useAppLock";
+import { useThemeColor } from "@/lib/colors";
 import { createLogger } from "@/lib/logger";
 
 const logger = createLogger("AppLockScreen");
@@ -15,6 +16,10 @@ export interface AppLockScreenProps {
 
 export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
   const { t } = useTranslation();
+  const primaryColor = useThemeColor("--primary");
+  const primaryForegroundColor = useThemeColor("--primary-foreground");
+  const foregroundColor = useThemeColor("--foreground");
+  const destructiveColor = useThemeColor("--destructive");
   const {
     isBiometricAvailable,
     isLoading,
@@ -168,9 +173,12 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
     >
       <View className="w-full max-w-[360px] items-center">
         {/* Brand / icon */}
-        <View className="mb-6 h-20 w-20 items-center justify-center rounded-[20px] border border-white/5 bg-card">
-          <View className="absolute inset-0 rounded-[20px] bg-emerald-500/10" />
-          <Ionicons name="shield-checkmark" size={36} color="#10b981" />
+        <View className="mb-6 h-20 w-20 items-center justify-center rounded-[20px] border border-border bg-card">
+          <View
+            className="absolute inset-0 rounded-[20px]"
+            style={{ backgroundColor: primaryColor, opacity: 0.12 }}
+          />
+          <Ionicons name="shield-checkmark" size={36} color={primaryColor} />
         </View>
 
         <Text
@@ -187,7 +195,7 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
         </Text>
 
         {/* Card */}
-        <View className="mt-8 w-full overflow-hidden rounded-2xl border border-white/5 bg-card p-5">
+        <View className="mt-8 w-full overflow-hidden rounded-2xl border border-border bg-card p-5">
           {/* Biometrics primary */}
           {isBiometricAvailable && (
             <Pressable
@@ -196,10 +204,14 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
               accessibilityRole="button"
               accessibilityLabel={t("use_biometrics", "Use Biometrics")}
               accessibilityHint="Authenticate with biometrics"
-              className="mb-5 w-full flex-row items-center justify-center rounded-2xl bg-emerald-500 py-4 active:scale-[0.98] disabled:opacity-50"
+              style={{ backgroundColor: primaryColor }}
+              className="mb-5 w-full flex-row items-center justify-center rounded-2xl py-4 active:scale-[0.98] disabled:opacity-50"
             >
-              <Ionicons name="finger-print" size={20} color="white" />
-              <Text className="ml-2 text-base font-semibold text-white">
+              <Ionicons name="finger-print" size={20} color={primaryForegroundColor} />
+              <Text
+                className="ml-2 text-base font-semibold"
+                style={{ color: primaryForegroundColor }}
+              >
                 {t("use_biometrics", "Use Biometrics")}
               </Text>
             </Pressable>
@@ -207,11 +219,11 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
 
           {isBiometricAvailable && (
             <View className="mb-5 flex-row items-center gap-3">
-              <View className="h-px flex-1 bg-white/5" />
+              <View className="h-px flex-1 bg-border" />
               <Text variant="small" className="text-muted-foreground">
                 {t("or", "or")}
               </Text>
-              <View className="h-px flex-1 bg-white/5" />
+              <View className="h-px flex-1 bg-border" />
             </View>
           )}
 
@@ -226,12 +238,17 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
                 key={idx}
                 className={
                   filled
-                    ? "h-4 w-4 rounded-full bg-emerald-500 shadow-sm"
-                    : "h-4 w-4 rounded-full border border-white/15 bg-white/[0.04]"
+                    ? "h-4 w-4 rounded-full shadow-sm"
+                    : "h-4 w-4 rounded-full border border-border bg-muted"
                 }
                 style={
                   filled
-                    ? { shadowColor: "#10b981", shadowOpacity: 0.35, shadowRadius: 8 }
+                    ? {
+                        backgroundColor: primaryColor,
+                        shadowColor: primaryColor,
+                        shadowOpacity: 0.35,
+                        shadowRadius: 8,
+                      }
                     : undefined
                 }
                 accessibilityLabel={filled ? "filled" : "empty"}
@@ -255,7 +272,7 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
             accessibilityHint="Enter 4 digit PIN"
             placeholder="••••"
             placeholderTextColor="#6b7280"
-            className="mt-3 h-12 w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 text-center text-base tracking-[0.45em] text-foreground"
+            className="mt-3 h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
             onSubmitEditing={handleSubmit}
             returnKeyType="done"
           />
@@ -288,7 +305,7 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
               accessibilityLiveRegion="polite"
               accessibilityLabel="Cooldown active"
             >
-              <Ionicons name="time-outline" size={16} color="#f43f5e" />
+              <Ionicons name="time-outline" size={16} color={destructiveColor} />
               <Text variant="small" className="ml-2 font-medium text-destructive">
                 {t("cooldown_message", "Try again in {{seconds}}s").replace(
                   "{{seconds}}",
@@ -306,7 +323,7 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
               accessibilityRole="button"
               accessibilityLabel={t("use_pin", "Use PIN")}
             >
-              <Text variant="small" className="font-medium tracking-wide text-emerald-400">
+              <Text variant="small" className="font-medium tracking-wide text-primary">
                 {t("use_pin", "Use PIN")}
               </Text>
             </Pressable>
@@ -319,9 +336,13 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
             accessibilityRole="button"
             accessibilityLabel="Unlock"
             accessibilityState={{ disabled: isCooldown || pin.length !== 4 }}
-            className="mt-4 w-full items-center justify-center rounded-2xl bg-emerald-500 py-4 active:scale-[0.98] disabled:opacity-40"
+            style={{ backgroundColor: primaryColor }}
+            className="mt-4 w-full items-center justify-center rounded-2xl py-4 active:scale-[0.98] disabled:opacity-40"
           >
-            <Text className="text-base font-semibold tracking-tight text-white">
+            <Text
+              className="text-base font-semibold tracking-tight"
+              style={{ color: primaryForegroundColor }}
+            >
               {t("unlock", "Unlock")}
             </Text>
           </Pressable>
@@ -342,10 +363,10 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
                 disabled={isCooldown}
                 accessibilityRole="button"
                 accessibilityLabel={isBackspace ? "Backspace" : `Digit ${key.value}`}
-                className="m-1 h-16 w-[31%] items-center justify-center rounded-2xl border border-white/5 bg-card active:scale-[0.98] active:bg-white/5 disabled:opacity-30"
+                className="m-1 h-16 w-[31%] items-center justify-center rounded-2xl border border-border bg-card active:scale-[0.98] active:bg-muted disabled:opacity-30"
               >
                 {isBackspace ? (
-                  <Ionicons name="backspace-outline" size={24} color="white" />
+                  <Ionicons name="backspace-outline" size={24} color={foregroundColor} />
                 ) : (
                   <Text className="text-2xl font-semibold tabular-nums text-foreground">
                     {key.label}

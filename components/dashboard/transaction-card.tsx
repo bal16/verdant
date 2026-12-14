@@ -21,7 +21,7 @@ export const TransactionCard = ({ transaction, onPress, isHidden }: TransactionC
 
   return (
     <Pressable onPress={onPress}>
-      <View className="flex-row items-center justify-between w-full p-4 mb-3 border rounded-2xl bg-card border-white/5">
+      <View className="flex-row items-center justify-between w-full p-4 mb-3 border rounded-2xl bg-card border-border">
         <View className="flex-row items-center flex-1 gap-4 mr-3">
           <View className="p-3 rounded-xl bg-muted/40">
             <Text
