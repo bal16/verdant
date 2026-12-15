@@ -30,71 +30,71 @@ export default function AddTransactionScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         {/* Header */}
-        <View className="flex-row items-center justify-between px-4 pt-4 pb-3 border-b border-border">
-          <View className="flex-row items-center">
-            <Text variant="h3" className="mr-2 font-semibold">
+        <View className="px-4 pt-4 pb-3 border-b border-border">
+          <View className="flex-row items-center justify-between mb-3">
+            <Text variant="h3" className="font-semibold">
               {state.initialTransaction ? t("transaction_edit") : t("transaction_new")}
             </Text>
-            <View className="flex-row p-1 bg-muted/50 rounded-xl">
-              {[
-                { label: t("expense"), value: "expense" },
-                { label: t("income"), value: "income" },
-                { label: t("transfer"), value: "transfer" },
-              ].map((type) => (
+            <View className="flex-row items-center space-x-2">
+              {state.initialTransaction && (
                 <Pressable
-                  key={type.value}
-                  onPress={() => actions.handleTypeChange(type.value as TransactionType)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: state.transactionType === type.value }}
-                  accessibilityLabel={type.label}
-                  className={`min-h-11 items-center justify-center px-3 rounded-lg ${
-                    state.transactionType === type.value
-                      ? state.transactionType === "expense"
-                        ? "bg-expense"
-                        : state.transactionType === "income"
-                          ? "bg-income"
-                          : "bg-primary"
-                      : "bg-transparent"
-                  }`}
+                  onPress={() => actions.setDeleteAlertOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Delete transaction"
+                  className="p-2.5 rounded-full active:bg-muted"
                 >
-                  <Text
-                    className={`text-sm font-medium ${
-                      state.transactionType === type.value
-                        ? state.transactionType === "expense"
-                          ? "text-white"
-                          : "text-primary-foreground"
-                        : "text-muted-foreground"
-                    }`}
-                  >
-                    {type.label}
+                  <Text className="text-destructive">
+                    <Ionicons name="trash-outline" size={24} color="currentColor" />
                   </Text>
                 </Pressable>
-              ))}
-            </View>
-          </View>
-          <View className="flex-row items-center space-x-2">
-            {state.initialTransaction && (
+              )}
               <Pressable
-                onPress={() => actions.setDeleteAlertOpen(true)}
+                onPress={() => actions.dismiss()}
                 accessibilityRole="button"
-                accessibilityLabel="Delete transaction"
+                accessibilityLabel="Close"
                 className="p-2.5 rounded-full active:bg-muted"
               >
-                <Text className="text-destructive">
-                  <Ionicons name="trash-outline" size={24} color="currentColor" />
+                <Text className="text-muted-foreground">
+                  <Ionicons name="close" size={24} color="currentColor" />
                 </Text>
               </Pressable>
-            )}
-            <Pressable
-              onPress={() => actions.dismiss()}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              className="p-2.5 rounded-full active:bg-muted"
-            >
-              <Text className="text-muted-foreground">
-                <Ionicons name="close" size={24} color="currentColor" />
-              </Text>
-            </Pressable>
+            </View>
+          </View>
+          <View className="flex-row p-1 bg-muted/50 rounded-xl">
+            {[
+              { label: t("expense"), value: "expense" },
+              { label: t("income"), value: "income" },
+              { label: t("transfer"), value: "transfer" },
+            ].map((type) => (
+              <Pressable
+                key={type.value}
+                onPress={() => actions.handleTypeChange(type.value as TransactionType)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: state.transactionType === type.value }}
+                accessibilityLabel={type.label}
+                className={`flex-1 min-h-11 items-center justify-center px-3 rounded-lg ${
+                  state.transactionType === type.value
+                    ? state.transactionType === "expense"
+                      ? "bg-expense"
+                      : state.transactionType === "income"
+                        ? "bg-income"
+                        : "bg-primary"
+                    : "bg-transparent"
+                }`}
+              >
+                <Text
+                  className={`text-sm font-medium ${
+                    state.transactionType === type.value
+                      ? state.transactionType === "expense"
+                        ? "text-white"
+                        : "text-primary-foreground"
+                      : "text-muted-foreground"
+                  }`}
+                >
+                  {type.label}
+                </Text>
+              </Pressable>
+            ))}
           </View>
         </View>
 

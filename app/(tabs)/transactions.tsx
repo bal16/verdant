@@ -10,6 +10,7 @@ import {
 } from "@/components/dashboard/transaction-card";
 import { TransactionFilterSheet } from "@/components/transactions/transaction-filter-sheet";
 import { Button } from "@/components/ui/button";
+import { MonthPicker } from "@/components/ui/date-picker";
 import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
 import { groupTransactionsByDate } from "@/lib/date-utils";
@@ -71,10 +72,7 @@ export default function Transactions() {
     setMonth(newDate);
   };
 
-  const monthYearStr = currentMonth.toLocaleDateString(language === "id" ? "id-ID" : "en-US", {
-    month: "long",
-    year: "numeric",
-  });
+  const monthLocale = language === "id" ? "id-ID" : "en-US";
 
   return (
     <View className="flex-1 bg-background">
@@ -88,7 +86,16 @@ export default function Transactions() {
           >
             <Ionicons name="chevron-back" size={24} color={foregroundColor} />
           </Pressable>
-          <Text className="text-lg font-semibold min-w-[120px] text-center">{monthYearStr}</Text>
+          <View className="flex-1 px-2">
+            <MonthPicker
+              value={currentMonth}
+              onChange={setMonth}
+              formatDate={(date) =>
+                date.toLocaleDateString(monthLocale, { month: "long", year: "numeric" })
+              }
+              className="justify-center min-h-0 py-2 bg-transparent border-0"
+            />
+          </View>
           <Pressable
             onPress={handleNextMonth}
             accessibilityRole="button"
