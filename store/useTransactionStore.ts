@@ -10,6 +10,7 @@ import {
   type Transaction,
   updateTransaction as updateTransactionService,
 } from "@/services/transaction.service";
+import { useBudgetStore } from "@/store/useBudgetStore";
 
 const logger = createLogger("TransactionStore");
 
@@ -118,6 +119,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       set({ lastUpdated: Date.now(), error: null });
       get().fetchTransactions();
       get().fetchDashboardTransactions();
+      useBudgetStore.getState().fetchBudgets();
     } catch (error) {
       logger.error("Failed to add transaction", { err: error, cause: error });
       set({ error: (error as Error).message });
@@ -132,6 +134,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
         transactions: state.transactions.map((t) => (t.id === id ? updated : t)),
         dashboardTransactions: state.dashboardTransactions.map((t) => (t.id === id ? updated : t)),
       }));
+      useBudgetStore.getState().fetchBudgets();
     } catch (error) {
       logger.error("Failed to update transaction", { err: error, cause: error });
       set({ error: (error as Error).message });
@@ -146,6 +149,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
         transactions: state.transactions.filter((t) => t.id !== id),
         dashboardTransactions: state.dashboardTransactions.filter((t) => t.id !== id),
       }));
+      useBudgetStore.getState().fetchBudgets();
     } catch (error) {
       logger.error("Failed to delete transaction", { err: error, cause: error });
       set({ error: (error as Error).message });
@@ -160,6 +164,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
         transactions: [],
         dashboardTransactions: [],
       });
+      useBudgetStore.getState().fetchBudgets();
     } catch (error) {
       logger.error("Failed to delete all transactions", { err: error, cause: error });
       set({ error: (error as Error).message });
