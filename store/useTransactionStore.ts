@@ -24,8 +24,9 @@ export interface TransactionFilters {
 interface TransactionState {
   transactions: Transaction[];
   dashboardTransactions: Transaction[];
+  dashboardWalletId: string | null;
   fetchTransactions: () => void;
-  fetchDashboardTransactions: () => void;
+  fetchDashboardTransactions: (walletId?: string | null) => void;
   addTransaction: (transaction: CreateTransactionInput) => void;
   updateTransaction: (id: Transaction["id"], data: Partial<CreateTransactionInput>) => void;
   deleteTransaction: (id: Transaction["id"]) => void;
@@ -47,6 +48,7 @@ interface TransactionState {
 export const useTransactionStore = create<TransactionState>((set, get) => ({
   transactions: [],
   dashboardTransactions: [],
+  dashboardWalletId: null,
   hasMore: true,
   cursor: null,
   editingTransaction: null,
@@ -72,10 +74,18 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
       set({ error: (error as Error).message });
     }
   },
-  fetchDashboardTransactions: () => {
+  fetchDashboardTransactions: (walletId) => {
     try {
-      const { data } = getTransactions(10, undefined, new Date(), {});
-      set({ dashboardTransactions: data, error: null });
+      // No month scope: recency must not depend on the current-month batch, and
+      // the wallet filter is applied in the query (walletId or targetWalletId).
+      const effectiveWalletId = walletId !== undefined ? walletId : get().dashboardWalletId;
+      const { data } = getTransactions(
+        5,
+        undefined,
+        undefined,
+        effectiveWalletId ? { walletId: effectiveWalletId } : {},
+      );
+      set({ dashboardTransactions: data, dashboardWalletId: effectiveWalletId, error: null });
     } catch (error) {
       logger.error("Failed to fetch dashboard transactions", { err: error, cause: error });
       set({ error: (error as Error).message });

@@ -36,17 +36,12 @@ export default function Dashboard() {
 
   useFocusEffect(
     useCallback(() => {
-      fetchDashboardTransactions();
+      fetchDashboardTransactions(selectedWalletId);
       fetchWallets();
-    }, [fetchDashboardTransactions, fetchWallets]),
+    }, [fetchDashboardTransactions, fetchWallets, selectedWalletId]),
   );
 
-  const displayTransactions = useMemo(() => {
-    if (!selectedWalletId) return dashboardTransactions;
-    return dashboardTransactions.filter(
-      (t) => t.walletId === selectedWalletId || t.targetWalletId === selectedWalletId,
-    );
-  }, [dashboardTransactions, selectedWalletId]);
+  const displayTransactions = dashboardTransactions;
 
   const language = useSettingsStore((s) => s.language);
 
@@ -65,7 +60,7 @@ export default function Dashboard() {
 
   const hasLoadError = Boolean(transactionError || walletError);
   const handleRetryLoad = () => {
-    fetchDashboardTransactions();
+    fetchDashboardTransactions(selectedWalletId);
     fetchWallets();
   };
 
