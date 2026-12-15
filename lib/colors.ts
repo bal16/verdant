@@ -18,7 +18,11 @@ export type ThemeVars =
   | "--destructive-foreground"
   | "--border"
   | "--input"
-  | "--ring";
+  | "--ring"
+  | "--income"
+  | "--expense"
+  | "--warning"
+  | "--warning-foreground";
 
 /**
  * Custom hook to read a NativeWind/Tailwind v4 CSS variable and convert it

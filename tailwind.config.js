@@ -29,6 +29,7 @@ module.exports = {
         ring: "hsl(var(--ring))",
         income: "hsl(var(--income))",
         expense: "hsl(var(--expense))",
+        warning: { DEFAULT: "hsl(var(--warning))", foreground: "hsl(var(--warning-foreground))" },
       },
       borderRadius: {
         lg: "var(--radius)",
