@@ -1,6 +1,6 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import * as Haptics from "expo-haptics";
-import { Pressable } from "react-native";
+import { AnimatedPressable } from "@/components/shared/animated-pressable";
 import { Text } from "@/components/ui/text";
 
 export interface NumpadProps {
@@ -25,13 +25,14 @@ export const Numpad = ({ name, onPress, onLongPress }: NumpadProps) => {
   };
 
   return (
-    <Pressable
+    <AnimatedPressable
       onPress={handlePress}
       onLongPress={handleLongPress}
       accessibilityRole="button"
       accessibilityLabel={name === "backspace" ? "Backspace" : `Digit ${name}`}
       accessibilityHint={name === "backspace" ? "Long press to clear all" : undefined}
-      className="items-center justify-center w-[31%] h-16 m-1 rounded-2xl active:scale-95 active:bg-muted"
+      pressScale={0.95}
+      className="items-center justify-center w-[31%] h-16 m-1 rounded-2xl active:bg-muted"
     >
       {name === "backspace" ? (
         <Text>
@@ -45,6 +46,6 @@ export const Numpad = ({ name, onPress, onLongPress }: NumpadProps) => {
           {name}
         </Text>
       )}
-    </Pressable>
+    </AnimatedPressable>
   );
 };

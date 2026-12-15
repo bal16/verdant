@@ -1,6 +1,7 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { AnimatedPressable } from "@/components/shared/animated-pressable";
 import { Text } from "@/components/ui/text";
 import type { TransactionType } from "@/hooks/useTransactionForm";
 import { useThemeColor } from "@/lib/colors";
@@ -53,7 +54,7 @@ export const CategorySelector = ({
         {filteredCategories.map((category) => {
           const isSelected = selectedCategory === category.id;
           return (
-            <Pressable
+            <AnimatedPressable
               key={category.id}
               onPress={() => setSelectedCategory(category.id)}
               accessibilityRole="radio"
@@ -89,7 +90,7 @@ export const CategorySelector = ({
               >
                 {category.name}
               </Text>
-            </Pressable>
+            </AnimatedPressable>
           );
         })}
       </View>

@@ -1,6 +1,7 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { AnimatedPressable } from "@/components/shared/animated-pressable";
 import { Text } from "@/components/ui/text";
 import type { TransactionType } from "@/hooks/useTransactionForm";
 import { useThemeColor } from "@/lib/colors";
@@ -44,7 +45,7 @@ export const WalletSelector = ({
     onPress: () => void,
     disabled = false,
   ) => (
-    <Pressable
+    <AnimatedPressable
       key={wallet.id}
       onPress={onPress}
       disabled={disabled}
@@ -78,7 +79,7 @@ export const WalletSelector = ({
       {isSelected ? (
         <Ionicons name="checkmark" size={16} color={primaryColor} style={{ marginLeft: 8 }} />
       ) : null}
-    </Pressable>
+    </AnimatedPressable>
   );
 
   const canSwap = selectedWalletId && targetWalletId && selectedWalletId !== targetWalletId;
@@ -101,7 +102,7 @@ export const WalletSelector = ({
       {transactionType === "transfer" && (
         <View className="px-4 pb-4">
           <View className="items-center py-1">
-            <Pressable
+            <AnimatedPressable
               onPress={() => {
                 setSelectedWalletId(targetWalletId);
                 setTargetWalletId(selectedWalletId);
@@ -113,7 +114,7 @@ export const WalletSelector = ({
               className="size-11 items-center justify-center rounded-full border border-border bg-card active:bg-muted disabled:opacity-40"
             >
               <Ionicons name="swap-vertical" size={20} color={foregroundColor} />
-            </Pressable>
+            </AnimatedPressable>
           </View>
           <Text className="mb-3 text-sm font-semibold text-muted-foreground">{t("to_wallet")}</Text>
           <View className="flex-row flex-wrap gap-3">
