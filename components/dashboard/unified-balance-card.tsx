@@ -136,7 +136,7 @@ export const UnifiedBalanceCard = ({
                   <View>
                     <Text
                       className={cn(
-                        "text-sm font-medium leading-none",
+                        "text-sm font-medium",
                         isSelected ? "text-primary" : "text-foreground",
                       )}
                     >
@@ -144,11 +144,11 @@ export const UnifiedBalanceCard = ({
                     </Text>
                     <Text
                       className={cn(
-                        "text-xs mt-1 leading-none font-bold",
+                        "text-xs mt-1 font-bold",
                         isSelected ? "text-primary" : "text-muted-foreground",
                       )}
                     >
-                      {formatCurrency(wallet.balance)}
+                      {isBalanceHidden ? "********" : formatCurrency(wallet.balance)}
                     </Text>
                   </View>
                 </Pressable>
