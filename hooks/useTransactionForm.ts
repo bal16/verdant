@@ -197,6 +197,7 @@ export function useTransactionForm() {
       isValid,
       formattedNumber,
       currencySymbol,
+      displayCurrency,
       initialTransaction,
       categories,
       wallets,

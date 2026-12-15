@@ -22,6 +22,11 @@ import { type TransactionType, useTransactionForm } from "@/hooks/useTransaction
 export default function AddTransactionScreen() {
   const { t } = useTranslation();
   const { state, actions } = useTransactionForm();
+  // IDR amounts are whole rupiah, other currencies need a decimal key instead of 00.
+  const numpadKeysForCurrency =
+    state.displayCurrency === "IDR"
+      ? numpadKeys
+      : numpadKeys.map((key) => (key === "00" ? "." : key));
 
   return (
     <View className="flex-1 bg-background">
@@ -132,7 +137,7 @@ export default function AddTransactionScreen() {
         {/* Numpad & Save Button */}
         <View className="px-1 pt-1 bg-card/60">
           <View className="flex-row flex-wrap items-center justify-center">
-            {numpadKeys.map((key) => (
+            {numpadKeysForCurrency.map((key) => (
               <Numpad
                 key={key}
                 name={key}
