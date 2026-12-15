@@ -2,9 +2,7 @@
   "version": "7",
   "dialect": "sqlite",
   "id": "8927deb1-be34-4717-9316-441173bf8aed",
-  "prevIds": [
-    "5577d8f9-5af1-4448-97a1-97cb6602b68f"
-  ],
+  "prevIds": ["5577d8f9-5af1-4448-97a1-97cb6602b68f"],
   "ddl": [
     {
       "name": "budgets",
@@ -397,13 +395,9 @@
       "table": "wallets"
     },
     {
-      "columns": [
-        "category_id"
-      ],
+      "columns": ["category_id"],
       "tableTo": "categories",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
@@ -412,13 +406,9 @@
       "table": "budgets"
     },
     {
-      "columns": [
-        "wallet_id"
-      ],
+      "columns": ["wallet_id"],
       "tableTo": "wallets",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "RESTRICT",
       "nameExplicit": false,
@@ -427,13 +417,9 @@
       "table": "transactions"
     },
     {
-      "columns": [
-        "category_id"
-      ],
+      "columns": ["category_id"],
       "tableTo": "categories",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "RESTRICT",
       "nameExplicit": false,
@@ -442,13 +428,9 @@
       "table": "transactions"
     },
     {
-      "columns": [
-        "target_wallet_id"
-      ],
+      "columns": ["target_wallet_id"],
       "tableTo": "wallets",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "RESTRICT",
       "nameExplicit": false,
@@ -457,45 +439,35 @@
       "table": "transactions"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "budgets_pk",
       "table": "budgets",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "categories_pk",
       "table": "categories",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "tombstones_pk",
       "table": "tombstones",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "transactions_pk",
       "table": "transactions",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "wallets_pk",
       "table": "wallets",
