@@ -29,7 +29,9 @@ export const formatDateKey = (date: Date): string =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 const sameDay = (a: Date, b: Date) =>
-  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  a.getFullYear() === b.getFullYear() &&
+  a.getMonth() === b.getMonth() &&
+  a.getDate() === b.getDate();
 
 type GridMode = "days" | "months" | "years";
 
@@ -79,7 +81,11 @@ export const CalendarGrid = ({
   };
 
   const headerTitle =
-    mode === "days" ? monthLabel : mode === "months" ? `${year}` : `${decadeStart} – ${decadeStart + 11}`;
+    mode === "days"
+      ? monthLabel
+      : mode === "months"
+        ? `${year}`
+        : `${decadeStart} – ${decadeStart + 11}`;
 
   return (
     <View>
