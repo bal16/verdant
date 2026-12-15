@@ -1,10 +1,12 @@
-import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
 import { BudgetsView } from "@/components/analytics/budgets-view";
+import { TrendChart } from "@/components/analytics/trend-chart";
+import { WeekdayChart } from "@/components/analytics/weekday-chart";
 import { CategoryCard } from "@/components/analytics/category-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MonthNavigator } from "@/components/shared/month-navigator";
@@ -12,10 +14,14 @@ import { Button } from "@/components/ui/button";
 import { PieChart } from "@/components/ui/pie-chart";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text } from "@/components/ui/text";
+import { createLogger } from "@/lib/logger";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
+import { getTransactionsByMonth } from "@/services/transaction.service";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
+
+const logger = createLogger("AnalyticsScreen");
 
 export default function Analytics() {
   const { t } = useTranslation();
@@ -31,6 +37,20 @@ export default function Analytics() {
   const setTransactionMonth = useTransactionStore((state) => state.setMonth);
   const router = useRouter();
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [previousTotals, setPreviousTotals] = useState({ income: 0, expense: 0 });
+
+  useEffect(() => {
+    try {
+      const rows = getTransactionsByMonth(new Date(selectedYear, selectedMonth - 1, 1));
+      setPreviousTotals({
+        income: rows.filter((r) => r.type === "income").reduce((sum, r) => sum + r.amount, 0),
+        expense: rows.filter((r) => r.type === "expense").reduce((sum, r) => sum + r.amount, 0),
+      });
+    } catch (error) {
+      logger.error("Failed to load previous month totals", { err: error, cause: error });
+      setPreviousTotals({ income: 0, expense: 0 });
+    }
+  }, [selectedMonth, selectedYear]);
 
   useFocusEffect(
     useCallback(() => {
@@ -58,6 +78,29 @@ export default function Analytics() {
   const netCashflow = monthlyIncome - monthlyExpense;
   const formatSignedAmount = (amount: number) =>
     `${amount < 0 ? "-" : "+"}${formatCurrency(Math.abs(amount))}`;
+
+  const percentChange = (current: number, previous: number) => {
+    if (previous <= 0) return null;
+    const pct = ((current - previous) / previous) * 100;
+    return { text: `${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%`, up: pct >= 0 };
+  };
+  const incomeChange = percentChange(monthlyIncome, previousTotals.income);
+  const expenseChange = percentChange(monthlyExpense, previousTotals.expense);
+  const previousNet = previousTotals.income - previousTotals.expense;
+  const netChange = percentChange(netCashflow, previousNet);
+  const hasPreviousComparison = Boolean(incomeChange || expenseChange || netChange);
+
+  const changeSubtext = (change: { text: string; up: boolean } | null) =>
+    change && !isBalanceHidden ? (
+      <Text variant="small" className="text-muted-foreground mt-0.5" style={{ fontVariant: ["tabular-nums"] }}>
+        <Ionicons
+          name={change.up ? "trending-up-outline" : "trending-down-outline"}
+          size={12}
+          color="currentColor"
+        />{" "}
+        {change.text}
+      </Text>
+    ) : null;
 
   const handleCategoryPress = (categoryId: string) => {
     if (selectedCategoryId !== categoryId) {
@@ -111,6 +154,11 @@ export default function Analytics() {
             </View>
           ) : null}
 
+          <TrendChart
+            month={new Date(selectedYear, selectedMonth, 1)}
+            isBalanceHidden={isBalanceHidden}
+          />
+
           {filteredCategories.length > 1 ? (
             <View className="relative items-center justify-center w-full mb-6 mt-4">
               <PieChart
@@ -155,6 +203,7 @@ export default function Analytics() {
                 <Text variant="small" className="text-muted-foreground">
                   {t("income")}
                 </Text>
+                {changeSubtext(incomeChange)}
               </View>
               <View className="items-center">
                 <Text
@@ -166,6 +215,7 @@ export default function Analytics() {
                 <Text variant="small" className="text-muted-foreground">
                   {t("expense")}
                 </Text>
+                {changeSubtext(expenseChange)}
               </View>
               <View className="items-center">
                 <Text className="text-base font-bold" style={{ fontVariant: ["tabular-nums"] }}>
@@ -174,8 +224,14 @@ export default function Analytics() {
                 <Text variant="small" className="text-muted-foreground">
                   {t("net_cashflow")}
                 </Text>
+                {changeSubtext(netChange)}
               </View>
             </View>
+          ) : null}
+          {hasPreviousComparison && !isBalanceHidden ? (
+            <Text variant="small" className="text-center text-muted-foreground mb-6 -mt-3">
+              {t("vs_last_month")}
+            </Text>
           ) : null}
 
           {filteredCategories.length === 0 && !categoryError && (
@@ -189,6 +245,12 @@ export default function Analytics() {
           <FlatList
             className="w-full"
             data={filteredCategories}
+            ListFooterComponent={
+              <WeekdayChart
+                month={new Date(selectedYear, selectedMonth, 1)}
+                isBalanceHidden={isBalanceHidden}
+              />
+            }
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
               <Pressable
