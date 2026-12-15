@@ -1,6 +1,6 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { AccessibilityInfo, View } from "react-native";
+import { View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -10,28 +10,14 @@ import Animated, {
 import { DateField } from "@/components/shared/date-field";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import type { TransactionType } from "@/hooks/useTransactionForm";
 import { useThemeColor } from "@/lib/colors";
 import { useSettingsStore } from "@/store/useSettingsStore";
 
 const ReanimatedBlink = ({ children }: { children: ReactNode }) => {
   const opacity = useSharedValue(1);
-  const [isReducedMotionEnabled, setIsReducedMotionEnabled] = useState(false);
-
-  useEffect(() => {
-    let isMounted = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
-      if (isMounted) setIsReducedMotionEnabled(enabled);
-    });
-    const subscription = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      setIsReducedMotionEnabled,
-    );
-    return () => {
-      isMounted = false;
-      subscription.remove();
-    };
-  }, []);
+  const isReducedMotionEnabled = useReducedMotion();
 
   useEffect(() => {
     if (isReducedMotionEnabled) {
