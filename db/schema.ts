@@ -46,11 +46,11 @@ export const Transactions = sqliteTable("transactions", {
   id: text("id").primaryKey(),
   walletId: text("wallet_id")
     .notNull()
-    .references(() => Wallets.id, { onDelete: "cascade" }),
+    .references(() => Wallets.id, { onDelete: "restrict" }),
   categoryId: text("category_id").references(() => Categories.id, { onDelete: "restrict" }),
   amount: integer("amount").notNull(),
   type: text("type", { enum: ["income", "expense", "transfer"] }).notNull(),
-  targetWalletId: text("target_wallet_id").references(() => Wallets.id, { onDelete: "cascade" }),
+  targetWalletId: text("target_wallet_id").references(() => Wallets.id, { onDelete: "restrict" }),
   notes: text("notes"),
   transactionDate: integer("transaction_date", { mode: "timestamp" })
     .notNull()
