@@ -76,13 +76,17 @@ export const fetchExchangeRate = async (targetCurrency: Currency): Promise<numbe
   throw new Error("currency_update_failed", { cause: lastError });
 };
 
-export const formatCurrencyPure = (amount: number, currency: Currency, rate: number): string => {
-  const converted = convertIdrToDisplay(amount, currency, rate);
+// Formats an amount already in display units; the animated balance interpolates in display units and formats each frame through this helper.
+export const formatDisplayAmount = (displayAmount: number, currency: Currency): string => {
   const formattedNumber = new Intl.NumberFormat(getLocale(currency), {
     minimumFractionDigits: currency === "IDR" ? 0 : 2,
     maximumFractionDigits: currency === "IDR" ? 0 : 2,
-  }).format(converted);
+  }).format(displayAmount);
   return `${getSymbol(currency)}${formattedNumber}`;
+};
+
+export const formatCurrencyPure = (amount: number, currency: Currency, rate: number): string => {
+  return formatDisplayAmount(convertIdrToDisplay(amount, currency, rate), currency);
 };
 
 // Deprecated compat — prefer useCurrencyFormatter or formatCurrencyPure
