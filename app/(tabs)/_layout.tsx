@@ -22,7 +22,7 @@ const TAB_CONFIG: Record<string, TabConfig> = {
   settings: { icon: "settings-outline", iconFocused: "settings" },
 };
 
-const TabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
+const TabBar = ({ state, descriptors, navigation, insets }: BottomTabBarProps) => {
   const { t } = useTranslation();
   const router = useRouter();
   const primaryColor = useThemeColor("--primary");
@@ -61,7 +61,7 @@ const TabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
         style={{ minHeight: 56 }}
       >
         <Ionicons name={isFocused ? config.iconFocused : config.icon} size={24} color={tintColor} />
-        <Text className="text-xs" style={{ color: tintColor }}>
+        <Text className="text-xs" style={{ color: tintColor }} numberOfLines={1}>
           {title}
         </Text>
       </Pressable>
@@ -83,7 +83,8 @@ const TabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
         backgroundColor,
         borderTopWidth: 1,
         borderTopColor: borderColor,
-        height: 70,
+        height: 70 + insets.bottom,
+        paddingBottom: insets.bottom,
         paddingHorizontal: 8,
       }}
     >
