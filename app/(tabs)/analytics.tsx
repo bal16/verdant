@@ -1,17 +1,17 @@
-import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
 import { BudgetsView } from "@/components/analytics/budgets-view";
 import { CategoryCard } from "@/components/analytics/category-card";
+import { EmptyState } from "@/components/shared/empty-state";
+import { MonthNavigator } from "@/components/shared/month-navigator";
 import { Button } from "@/components/ui/button";
-import { MonthPicker } from "@/components/ui/date-picker";
 import { PieChart } from "@/components/ui/pie-chart";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text } from "@/components/ui/text";
-import { useThemeColor } from "@/lib/colors";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
@@ -30,22 +30,13 @@ export default function Analytics() {
   const setFilters = useTransactionStore((state) => state.setFilters);
   const setTransactionMonth = useTransactionStore((state) => state.setMonth);
   const router = useRouter();
-  const iconColor = useThemeColor("--foreground");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       fetchCategories();
     }, [fetchCategories]),
   );
-
-  const handlePrevMonth = () => {
-    if (selectedMonth === 0) setSelectedDate(11, selectedYear - 1);
-    else setSelectedDate(selectedMonth - 1, selectedYear);
-  };
-  const handleNextMonth = () => {
-    if (selectedMonth === 11) setSelectedDate(0, selectedYear + 1);
-    else setSelectedDate(selectedMonth + 1, selectedYear);
-  };
 
   // const monthName = new Date(selectedYear, selectedMonth).toLocaleString('default', { month: 'long' });
 
@@ -69,16 +60,27 @@ export default function Analytics() {
     `${amount < 0 ? "-" : "+"}${formatCurrency(Math.abs(amount))}`;
 
   const handleCategoryPress = (categoryId: string) => {
+    if (selectedCategoryId !== categoryId) {
+      setSelectedCategoryId(categoryId);
+      return;
+    }
     setFilters({ categoryId });
     setTransactionMonth(new Date(selectedYear, selectedMonth, 1));
     router.push("/transactions");
   };
 
+  const selectedCategory = filteredCategories.find((c) => c.id === selectedCategoryId) ?? null;
+  const selectedIndex = selectedCategory
+    ? filteredCategories.findIndex((c) => c.id === selectedCategory.id)
+    : null;
+
   return (
-    <View className="items-center flex-1 pt-4 bg-background text-foreground">
-      <Text variant="h3" className="mb-4 font-bold">
-        {t("tab_analytics")}
-      </Text>
+    <View className="flex-1 pt-4 bg-background text-foreground">
+      <View className="px-4 mb-4">
+        <Text variant="h3" className="font-bold">
+          {t("tab_analytics")}
+        </Text>
+      </View>
 
       <Tabs defaultValue="trends" className="flex-col flex-1 w-full">
         <View className="px-4">
@@ -93,29 +95,10 @@ export default function Analytics() {
         </View>
 
         <TabsContent value="trends" className="flex-1">
-          <View className="flex-row items-center justify-between w-full px-4 my-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-11 w-11"
-              accessibilityLabel="Previous month"
-              onPress={handlePrevMonth}
-              icon={<Ionicons name="chevron-back" size={24} color={iconColor} />}
-            />
-            <View className="flex-1 px-2">
-              <MonthPicker
-                value={new Date(selectedYear, selectedMonth, 1)}
-                onChange={(d) => setSelectedDate(d.getMonth(), d.getFullYear())}
-                className="justify-center min-h-0 py-2 bg-transparent border-0"
-              />
-            </View>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-11 w-11"
-              accessibilityLabel="Next month"
-              onPress={handleNextMonth}
-              icon={<Ionicons name="chevron-forward" size={24} color={iconColor} />}
+          <View className="flex-row px-4 my-4">
+            <MonthNavigator
+              value={new Date(selectedYear, selectedMonth, 1)}
+              onChange={(d) => setSelectedDate(d.getMonth(), d.getFullYear())}
             />
           </View>
 
@@ -128,18 +111,34 @@ export default function Analytics() {
             </View>
           ) : null}
 
-          {filteredCategories.length > 0 ? (
+          {filteredCategories.length > 1 ? (
             <View className="relative items-center justify-center w-full mb-6 mt-4">
-              <PieChart data={data} innerRadius={0.8} />
+              <PieChart
+                data={data}
+                innerRadius={0.8}
+                selectedIndex={selectedIndex}
+                onSegmentPress={(index) =>
+                  setSelectedCategoryId(
+                    filteredCategories[index].id === selectedCategoryId
+                      ? null
+                      : filteredCategories[index].id,
+                  )
+                }
+              />
 
-              <View className="absolute items-center justify-center" pointerEvents="none">
+              <View className="absolute items-center justify-center px-10" pointerEvents="none">
                 <Text
                   className="text-xl font-bold text-center"
                   style={{ fontVariant: ["tabular-nums"] }}
+                  numberOfLines={1}
                 >
-                  {isBalanceHidden ? "********" : formatCurrency(monthlyExpense)}
+                  {isBalanceHidden
+                    ? "********"
+                    : formatCurrency(selectedCategory?.totalAmount || monthlyExpense)}
                 </Text>
-                <Text className="text-sm text-center text-muted-foreground">{t("spent")}</Text>
+                <Text className="text-sm text-center text-muted-foreground" numberOfLines={1}>
+                  {selectedCategory ? selectedCategory.name : t("spent")}
+                </Text>
               </View>
             </View>
           ) : null}
@@ -148,7 +147,7 @@ export default function Analytics() {
             <View className="flex-row items-start justify-center gap-8 px-4 mb-6">
               <View className="items-center">
                 <Text
-                  className="text-base font-bold text-income"
+                  className={`text-base font-bold ${isBalanceHidden ? "text-foreground" : "text-income"}`}
                   style={{ fontVariant: ["tabular-nums"] }}
                 >
                   {isBalanceHidden ? "********" : formatCurrency(monthlyIncome)}
@@ -159,7 +158,7 @@ export default function Analytics() {
               </View>
               <View className="items-center">
                 <Text
-                  className="text-base font-bold text-expense"
+                  className={`text-base font-bold ${isBalanceHidden ? "text-foreground" : "text-expense"}`}
                   style={{ fontVariant: ["tabular-nums"] }}
                 >
                   {isBalanceHidden ? "********" : formatCurrency(monthlyExpense)}
@@ -180,10 +179,15 @@ export default function Analytics() {
           ) : null}
 
           {filteredCategories.length === 0 && !categoryError && (
-            <Text className="text-center text-muted-foreground">{t("no_categories_found")}</Text>
+            <EmptyState
+              icon="pie-chart-outline"
+              title={t("no_categories_found")}
+              actionLabel={t("add_transaction")}
+              onAction={() => router.push("/add-transaction")}
+            />
           )}
           <FlatList
-            className="w-full px-4"
+            className="w-full"
             data={filteredCategories}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
@@ -191,10 +195,18 @@ export default function Analytics() {
                 onPress={() => handleCategoryPress(item.id)}
                 accessibilityRole="button"
                 accessibilityLabel={item.name}
-                className="active:opacity-80"
+                accessibilityState={{ selected: item.id === selectedCategoryId }}
+                className={
+                  item.id === selectedCategoryId
+                    ? "bg-primary/10 active:opacity-80"
+                    : "active:opacity-80"
+                }
               >
                 <CategoryCard
                   isHidden={isBalanceHidden}
+                  sharePercent={
+                    monthlyExpense > 0 ? ((item.totalAmount || 0) / monthlyExpense) * 100 : 0
+                  }
                   category={{
                     id: item.id,
                     name: item.name,
@@ -210,7 +222,7 @@ export default function Analytics() {
           />
         </TabsContent>
         <TabsContent value="budgets" className="flex-1">
-          <BudgetsView />
+          <BudgetsView selectedMonth={selectedMonth} selectedYear={selectedYear} />
         </TabsContent>
       </Tabs>
     </View>

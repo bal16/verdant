@@ -17,6 +17,8 @@ export interface PieChartProps extends React.ComponentPropsWithoutRef<typeof Vie
   showLabels?: boolean;
   startAngle?: number;
   endAngle?: number;
+  selectedIndex?: number | null;
+  onSegmentPress?: (index: number) => void;
 }
 
 function polarToCartesian(cx: number, cy: number, r: number, deg: number) {
@@ -32,6 +34,8 @@ export function PieChart({
   showLabels = false,
   startAngle = 0,
   endAngle = 360,
+  selectedIndex = null,
+  onSegmentPress,
   ...props
 }: PieChartProps) {
   const [width, setWidth] = useState(0);
@@ -78,14 +82,30 @@ export function PieChart({
               const e1 = polarToCartesian(cx, cy, outerR, seg.start);
               const large = sweep > 180 ? 1 : 0;
               const d = `M${e1.x},${e1.y} A${outerR},${outerR} 0 ${large} 1 ${s1.x},${s1.y} L${s2.x},${s2.y} A${innerR},${innerR} 0 ${large} 0 ${e2.x},${e2.y} Z`;
-              return <Path key={i} d={d} fill={seg.color} />;
+              return (
+                <Path
+                  key={i}
+                  d={d}
+                  fill={seg.color}
+                  opacity={selectedIndex === null || selectedIndex === i ? 1 : 0.35}
+                  onPress={onSegmentPress ? () => onSegmentPress(i) : undefined}
+                />
+              );
             }
 
             const s = polarToCartesian(cx, cy, outerR, seg.start);
             const e = polarToCartesian(cx, cy, outerR, safeEnd);
             const large = sweep > 180 ? 1 : 0;
             const d = `M${cx},${cy} L${s.x},${s.y} A${outerR},${outerR} 0 ${large} 1 ${e.x},${e.y} Z`;
-            return <Path key={i} d={d} fill={seg.color} />;
+            return (
+              <Path
+                key={i}
+                d={d}
+                fill={seg.color}
+                opacity={selectedIndex === null || selectedIndex === i ? 1 : 0.35}
+                onPress={onSegmentPress ? () => onSegmentPress(i) : undefined}
+              />
+            );
           })}
           {showLabels &&
             segments.map((seg, i) => {
