@@ -6,7 +6,8 @@ import {
   TransactionCard,
   resolveTransactionDisplay,
 } from "@/components/dashboard/transaction-card";
-import { UnifiedBalanceCard } from "@/components/dashboard/unified-balance-card";
+import { BalanceHeader } from "@/components/dashboard/balance-header";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { groupTransactionsByDate } from "@/lib/date-utils";
@@ -69,16 +70,11 @@ export default function Dashboard() {
   };
 
   return (
-    <View className="flex flex-1 px-3 bg-background text-foreground">
-      <View className="px-2 pt-3 pb-1">
-        <Text variant="h3" className="font-bold">
-          {t("tab_dashboard")}
-        </Text>
-      </View>
+    <View className="flex flex-1 bg-background text-foreground">
+      <View className="flex-1 w-full max-w-[520px] self-center px-3">
       <View className="mb-2">
-        <UnifiedBalanceCard
+        <BalanceHeader
           balance={displayBalance}
-          transactions={displayTransactions}
           wallets={wallets as any[]}
           selectedWalletId={selectedWalletId}
           onSelectWallet={setSelectedWalletId}
@@ -88,7 +84,7 @@ export default function Dashboard() {
         />
       </View>
       <View className="flex-row items-center justify-between px-2 mb-4">
-        <Text variant="h3" className="font-semibold">
+        <Text variant="h4" className="font-semibold">
           {t("recent_transactions")}
         </Text>
         <Button variant="ghost" className="h-11 px-3" onPress={() => route.push("/transactions")}>
@@ -104,7 +100,7 @@ export default function Dashboard() {
         </View>
       ) : null}
       <SectionList
-        className="px-2 mb-0"
+        className="mb-0"
         contentContainerStyle={{ paddingBottom: 24 }}
         sections={groupedRecent}
         keyExtractor={(item) => item.id}
@@ -119,7 +115,7 @@ export default function Dashboard() {
           />
         )}
         renderSectionHeader={({ section: { title } }) => (
-          <Text className="mt-6 mb-3 ml-1 text-sm font-medium text-muted-foreground">{title}</Text>
+          <Text className="mt-6 mb-3 px-4 text-sm font-medium text-muted-foreground">{title}</Text>
         )}
         ListEmptyComponent={
           hasLoadError ? (
@@ -130,17 +126,16 @@ export default function Dashboard() {
               </Button>
             </View>
           ) : (
-            <View className="mt-10 items-center gap-3 px-4">
-              <Text className="text-center text-muted-foreground">
-                {t("no_transactions_found")}
-              </Text>
-              <Button variant="outline" onPress={() => route.push("/add-transaction")}>
-                {t("add_transaction")}
-              </Button>
-            </View>
+            <EmptyState
+              icon="receipt-outline"
+              title={t("no_transactions_found")}
+              actionLabel={t("add_transaction")}
+              onAction={() => route.push("/add-transaction")}
+            />
           )
         }
       />
+      </View>
     </View>
   );
 }
