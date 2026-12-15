@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, TextInput, View } from "react-native";
+import { PinDotsInput } from "@/components/app-lock/pin-dots-input";
 import { Text } from "@/components/ui/text";
 import { useAppLock } from "@/hooks/useAppLock";
 import { useThemeColor } from "@/lib/colors";
@@ -19,6 +20,7 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
   const primaryColor = useThemeColor("--primary");
   const primaryForegroundColor = useThemeColor("--primary-foreground");
   const foregroundColor = useThemeColor("--foreground");
+  const mutedColor = useThemeColor("--muted-foreground");
   const destructiveColor = useThemeColor("--destructive");
   const {
     isBiometricAvailable,
@@ -91,6 +93,9 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
     const next = `${pin}${digit}`;
     setPin(next);
     setError("");
+    if (next.length === 4) {
+      void handleSubmit(next);
+    }
   };
 
   const handleBackspace = () => {
@@ -108,17 +113,20 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
     if (isCooldown) return;
     const digits = value.replace(/\D/g, "").slice(0, 4);
     setPin(digits);
+    if (digits.length === 4 && pin.length < 4) {
+      void handleSubmit(digits);
+    }
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (pinToVerify: string = pin) => {
     if (isCooldown) {
       logger.warn("Submit blocked by cooldown");
       return;
     }
-    if (pin.length !== 4) return;
+    if (pinToVerify.length !== 4) return;
     let ok = false;
     try {
-      ok = await verifyPinAndUnlock(pin);
+      ok = await verifyPinAndUnlock(pinToVerify);
     } catch (err) {
       logger.error("Failed to verify PIN on submit", { err, cause: err });
       setError(t("biometrics_failed", "Biometrics failed, try PIN"));
@@ -147,8 +155,6 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
     Haptics.selectionAsync();
     inputRef.current?.focus();
   };
-
-  const pinDots = Array.from({ length: 4 }, (_, i) => i < pin.length);
 
   const numpadKeys: { label: string; value: string | null; icon?: string }[] = [
     { label: "1", value: "1" },
@@ -227,36 +233,12 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
             </View>
           )}
 
-          {/* PIN dots */}
-          <Pressable
-            onPress={handleUsePinPress}
-            accessibilityLabel="PIN dots"
-            className="flex-row items-center justify-center gap-4 py-2"
-          >
-            {pinDots.map((filled, idx) => (
-              <View
-                key={idx}
-                className={
-                  filled
-                    ? "h-4 w-4 rounded-full shadow-sm"
-                    : "h-4 w-4 rounded-full border border-border bg-muted"
-                }
-                style={
-                  filled
-                    ? {
-                        backgroundColor: primaryColor,
-                        shadowColor: primaryColor,
-                        shadowOpacity: 0.35,
-                        shadowRadius: 8,
-                      }
-                    : undefined
-                }
-                accessibilityLabel={filled ? "filled" : "empty"}
-              />
-            ))}
+          {/* PIN dots: the only visible PIN indicator. The input below is
+              visually hidden and exists for hardware keyboards and autofill. */}
+          <Pressable onPress={handleUsePinPress} accessibilityLabel="PIN dots">
+            <PinDotsInput filledCount={pin.length} />
           </Pressable>
 
-          {/* Hidden TextInput for hardware keyboard / accessibility + autofill */}
           <TextInput
             ref={inputRef}
             value={pin}
@@ -271,9 +253,9 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
             accessibilityLabel="PIN input"
             accessibilityHint="Enter 4 digit PIN"
             placeholder="••••"
-            placeholderTextColor="#6b7280"
-            className="mt-3 h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
-            onSubmitEditing={handleSubmit}
+            placeholderTextColor={mutedColor}
+            style={{ position: "absolute", opacity: 0, width: 1, height: 1 }}
+            onSubmitEditing={() => void handleSubmit()}
             returnKeyType="done"
           />
 
@@ -314,24 +296,6 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
               </Text>
             </View>
           ) : null}
-
-          {/* Unlock button */}
-          <Pressable
-            onPress={handleSubmit}
-            disabled={isCooldown || pin.length !== 4}
-            accessibilityRole="button"
-            accessibilityLabel="Unlock"
-            accessibilityState={{ disabled: isCooldown || pin.length !== 4 }}
-            style={{ backgroundColor: primaryColor }}
-            className="mt-4 w-full items-center justify-center rounded-2xl py-4 active:scale-[0.98] disabled:opacity-40"
-          >
-            <Text
-              className="text-base font-semibold tracking-tight"
-              style={{ color: primaryForegroundColor }}
-            >
-              {t("unlock", "Unlock")}
-            </Text>
-          </Pressable>
         </View>
 
         {/* Numpad */}
