@@ -79,7 +79,7 @@ export const AmountDisplay = ({
   const language = useSettingsStore((s) => s.language);
   const locale = language === "id" ? "id-ID" : "en-US";
   return (
-    <View className="items-center py-5 border-b border-border">
+    <View className="items-center py-3 border-b border-border">
       <View className="flex-row items-baseline space-x-2">
         <Text
           className={`text-2xl font-semibold ${
@@ -119,7 +119,7 @@ export const AmountDisplay = ({
         </View>
       </View>
 
-      <View className="flex-row items-center gap-2 self-stretch px-4 mt-6">
+      <View className="flex-row items-center gap-2 self-stretch px-4 mt-3">
         <DateField
           mode="single"
           value={transactionDate}

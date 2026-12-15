@@ -98,7 +98,7 @@ export default function AddTransactionScreen() {
         <View className="flex-1">
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ paddingBottom: 16 }}
+            contentContainerStyle={{ paddingBottom: 24 }}
           >
             <AmountDisplay
               transactionType={state.transactionType}
@@ -111,6 +111,15 @@ export default function AddTransactionScreen() {
               validationError={state.validationError}
             />
 
+            {/* Category sits directly under the amount so its first row stays
+                visible above the fixed numpad on small screens. */}
+            <CategorySelector
+              transactionType={state.transactionType}
+              categories={state.categories}
+              selectedCategory={state.selectedCategory}
+              setSelectedCategory={actions.setSelectedCategory}
+            />
+
             <WalletSelector
               transactionType={state.transactionType}
               wallets={state.wallets}
@@ -118,13 +127,6 @@ export default function AddTransactionScreen() {
               setSelectedWalletId={actions.setSelectedWalletId}
               targetWalletId={state.targetWalletId}
               setTargetWalletId={actions.setTargetWalletId}
-            />
-
-            <CategorySelector
-              transactionType={state.transactionType}
-              categories={state.categories}
-              selectedCategory={state.selectedCategory}
-              setSelectedCategory={actions.setSelectedCategory}
             />
           </ScrollView>
         </View>

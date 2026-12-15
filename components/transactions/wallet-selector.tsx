@@ -86,7 +86,7 @@ export const WalletSelector = ({
 
   return (
     <>
-      <View className="px-4 py-4">
+      <View className="px-4 py-3">
         <Text className="mb-3 text-sm font-semibold text-muted-foreground">
           {transactionType === "transfer" ? t("from_wallet") : t("wallet")}
         </Text>
