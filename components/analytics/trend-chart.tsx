@@ -57,7 +57,11 @@ export const TrendChart = ({ month, isBalanceHidden = false }: TrendChartProps) 
         Array.from({ length: WEEKS }, (_, index) => {
           const bucketStart = new Date(start.getTime() + index * WEEK_MS);
           return {
-            start: new Date(bucketStart.getFullYear(), bucketStart.getMonth(), bucketStart.getDate()),
+            start: new Date(
+              bucketStart.getFullYear(),
+              bucketStart.getMonth(),
+              bucketStart.getDate(),
+            ),
             expense: 0,
             income: 0,
           };

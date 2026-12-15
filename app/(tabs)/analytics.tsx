@@ -92,7 +92,11 @@ export default function Analytics() {
 
   const changeSubtext = (change: { text: string; up: boolean } | null) =>
     change && !isBalanceHidden ? (
-      <Text variant="small" className="text-muted-foreground mt-0.5" style={{ fontVariant: ["tabular-nums"] }}>
+      <Text
+        variant="small"
+        className="text-muted-foreground mt-0.5"
+        style={{ fontVariant: ["tabular-nums"] }}
+      >
         <Ionicons
           name={change.up ? "trending-up-outline" : "trending-down-outline"}
           size={12}
