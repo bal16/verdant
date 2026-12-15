@@ -72,69 +72,71 @@ export default function Dashboard() {
   return (
     <View className="flex flex-1 bg-background text-foreground">
       <View className="flex-1 w-full max-w-[520px] self-center px-3">
-      <View className="mb-2">
-        <BalanceHeader
-          balance={displayBalance}
-          wallets={wallets as any[]}
-          selectedWalletId={selectedWalletId}
-          onSelectWallet={setSelectedWalletId}
-          onManageWallets={() => route.push("/wallets")}
-          isBalanceHidden={isBalanceHidden}
-          toggleBalanceHidden={toggleBalanceHidden}
-        />
-      </View>
-      <View className="flex-row items-center justify-between px-2 mb-4">
-        <Text variant="h4" className="font-semibold">
-          {t("recent_transactions")}
-        </Text>
-        <Button variant="ghost" className="h-11 px-3" onPress={() => route.push("/transactions")}>
-          {t("view_all")}
-        </Button>
-      </View>
-      {hasLoadError && groupedRecent.length > 0 ? (
-        <View className="flex-row items-center justify-between px-4 py-2 mb-2 mx-2 rounded-xl bg-destructive/10">
-          <Text className="text-sm text-destructive">{t("error_load_transactions")}</Text>
-          <Button variant="outline" size="sm" onPress={handleRetryLoad}>
-            {t("onboarding_retry")}
+        <View className="mb-2">
+          <BalanceHeader
+            balance={displayBalance}
+            wallets={wallets as any[]}
+            selectedWalletId={selectedWalletId}
+            onSelectWallet={setSelectedWalletId}
+            onManageWallets={() => route.push("/wallets")}
+            isBalanceHidden={isBalanceHidden}
+            toggleBalanceHidden={toggleBalanceHidden}
+          />
+        </View>
+        <View className="flex-row items-center justify-between px-2 mb-4">
+          <Text variant="h4" className="font-semibold">
+            {t("recent_transactions")}
+          </Text>
+          <Button variant="ghost" className="h-11 px-3" onPress={() => route.push("/transactions")}>
+            {t("view_all")}
           </Button>
         </View>
-      ) : null}
-      <SectionList
-        className="mb-0"
-        contentContainerStyle={{ paddingBottom: 24 }}
-        sections={groupedRecent}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <TransactionCard
-            onPress={() => setEditingTransaction(item)}
-            isHidden={isBalanceHidden}
-            transaction={{
-              ...item,
-              ...resolveTransactionDisplay(item, wallets, t),
-            }}
-          />
-        )}
-        renderSectionHeader={({ section: { title } }) => (
-          <Text className="mt-6 mb-3 px-4 text-sm font-medium text-muted-foreground">{title}</Text>
-        )}
-        ListEmptyComponent={
-          hasLoadError ? (
-            <View className="mt-10 items-center gap-3 px-4">
-              <Text className="text-center text-destructive">{t("error_load_transactions")}</Text>
-              <Button variant="outline" onPress={handleRetryLoad}>
-                {t("onboarding_retry")}
-              </Button>
-            </View>
-          ) : (
-            <EmptyState
-              icon="receipt-outline"
-              title={t("no_transactions_found")}
-              actionLabel={t("add_transaction")}
-              onAction={() => route.push("/add-transaction")}
+        {hasLoadError && groupedRecent.length > 0 ? (
+          <View className="flex-row items-center justify-between px-4 py-2 mb-2 mx-2 rounded-xl bg-destructive/10">
+            <Text className="text-sm text-destructive">{t("error_load_transactions")}</Text>
+            <Button variant="outline" size="sm" onPress={handleRetryLoad}>
+              {t("onboarding_retry")}
+            </Button>
+          </View>
+        ) : null}
+        <SectionList
+          className="mb-0"
+          contentContainerStyle={{ paddingBottom: 24 }}
+          sections={groupedRecent}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <TransactionCard
+              onPress={() => setEditingTransaction(item)}
+              isHidden={isBalanceHidden}
+              transaction={{
+                ...item,
+                ...resolveTransactionDisplay(item, wallets, t),
+              }}
             />
-          )
-        }
-      />
+          )}
+          renderSectionHeader={({ section: { title } }) => (
+            <Text className="mt-6 mb-3 px-4 text-sm font-medium text-muted-foreground">
+              {title}
+            </Text>
+          )}
+          ListEmptyComponent={
+            hasLoadError ? (
+              <View className="mt-10 items-center gap-3 px-4">
+                <Text className="text-center text-destructive">{t("error_load_transactions")}</Text>
+                <Button variant="outline" onPress={handleRetryLoad}>
+                  {t("onboarding_retry")}
+                </Button>
+              </View>
+            ) : (
+              <EmptyState
+                icon="receipt-outline"
+                title={t("no_transactions_found")}
+                actionLabel={t("add_transaction")}
+                onAction={() => route.push("/add-transaction")}
+              />
+            )
+          }
+        />
       </View>
     </View>
   );
