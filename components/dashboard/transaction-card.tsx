@@ -1,8 +1,41 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { Text } from "@/components/ui/text";
+
+export interface TransactionDisplaySource {
+  type: "income" | "expense" | "transfer";
+  notes?: string | null;
+  category?: { name: string; icon?: string | null } | null;
+  walletId: string;
+  targetWalletId?: string | null;
+}
+
+export const resolveTransactionDisplay = (
+  transaction: TransactionDisplaySource,
+  wallets: { id: string; name: string }[],
+  t: TFunction,
+) => {
+  if (transaction.type === "transfer") {
+    const fromName = wallets.find((wallet) => wallet.id === transaction.walletId)?.name;
+    const toName = transaction.targetWalletId
+      ? wallets.find((wallet) => wallet.id === transaction.targetWalletId)?.name
+      : undefined;
+    const route = [fromName, toName].filter(Boolean).join(" → ");
+    return {
+      name: transaction.notes || t("transfer"),
+      category: route ? `${t("transfer")} · ${route}` : t("transfer"),
+      icon: "swap-horizontal" as IoniconsIconName,
+    };
+  }
+  return {
+    name: transaction.notes || transaction.category?.name || t("untitled_transaction"),
+    category: transaction.category?.name || t("uncategorized"),
+    icon: (transaction.category?.icon as IoniconsIconName) || "pricetag-outline",
+  };
+};
 
 export interface TransactionCardProps {
   transaction: {

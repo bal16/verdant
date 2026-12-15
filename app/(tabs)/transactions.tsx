@@ -4,7 +4,10 @@ import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, SectionList, View } from "react-native";
-import { TransactionCard } from "@/components/dashboard/transaction-card";
+import {
+  TransactionCard,
+  resolveTransactionDisplay,
+} from "@/components/dashboard/transaction-card";
 import { TransactionFilterSheet } from "@/components/transactions/transaction-filter-sheet";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
@@ -29,6 +32,8 @@ export default function Transactions() {
   const setFilters = useTransactionStore((state) => state.setFilters);
   const loadError = useTransactionStore((state) => state.error);
   const isBalanceHidden = useWalletStore((state) => state.isBalanceHidden);
+  const wallets = useWalletStore((state) => state.wallets);
+  const fetchWallets = useWalletStore((state) => state.fetchWallets);
 
   const foregroundColor = useThemeColor("--foreground");
   const primaryColor = useThemeColor("--primary");
@@ -38,7 +43,8 @@ export default function Transactions() {
   useFocusEffect(
     useCallback(() => {
       fetchTransactions();
-    }, [fetchTransactions]),
+      fetchWallets();
+    }, [fetchTransactions, fetchWallets]),
   );
 
   const language = useSettingsStore((s) => s.language);
@@ -131,9 +137,7 @@ export default function Transactions() {
             isHidden={isBalanceHidden}
             transaction={{
               ...item,
-              name: item.notes || item.category?.name || t("untitled_transaction"),
-              category: item.category?.name || t("uncategorized"),
-              icon: item.category?.icon as IoniconsIconName,
+              ...resolveTransactionDisplay(item, wallets, t),
             }}
           />
         )}

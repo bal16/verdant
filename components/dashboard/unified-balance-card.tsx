@@ -17,6 +17,7 @@ export interface UnifiedBalanceCardProps {
   wallets: Wallet[];
   selectedWalletId: string | null;
   onSelectWallet: (id: string | null) => void;
+  onManageWallets?: () => void;
   isBalanceHidden: boolean;
   toggleBalanceHidden: () => void;
 }
@@ -27,6 +28,7 @@ export const UnifiedBalanceCard = ({
   wallets,
   selectedWalletId,
   onSelectWallet,
+  onManageWallets,
   isBalanceHidden,
   toggleBalanceHidden,
 }: UnifiedBalanceCardProps) => {
@@ -152,6 +154,19 @@ export const UnifiedBalanceCard = ({
                 </Pressable>
               );
             })}
+            {onManageWallets ? (
+              <Pressable
+                onPress={onManageWallets}
+                accessibilityRole="button"
+                accessibilityLabel={t("manage_wallets")}
+                className="flex-row items-center gap-2 px-3 min-h-11 rounded-full border border-dashed border-muted-foreground/50"
+              >
+                <Ionicons name="add" size={16} color={mutedColor} />
+                <Text className="text-sm font-medium text-muted-foreground">
+                  {t("manage_wallets")}
+                </Text>
+              </Pressable>
+            ) : null}
           </ScrollView>
         </View>
       </CardContent>

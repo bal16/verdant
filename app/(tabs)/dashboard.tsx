@@ -1,9 +1,11 @@
-import type { IoniconsIconName } from "@react-native-vector-icons/ionicons";
-import { useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SectionList, View } from "react-native";
-import { TransactionCard } from "@/components/dashboard/transaction-card";
+import {
+  TransactionCard,
+  resolveTransactionDisplay,
+} from "@/components/dashboard/transaction-card";
 import { UnifiedBalanceCard } from "@/components/dashboard/unified-balance-card";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
@@ -31,10 +33,12 @@ export default function Dashboard() {
 
   const [selectedWalletId, setSelectedWalletId] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchDashboardTransactions();
-    fetchWallets();
-  }, [fetchDashboardTransactions, fetchWallets]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchDashboardTransactions();
+      fetchWallets();
+    }, [fetchDashboardTransactions, fetchWallets]),
+  );
 
   const displayTransactions = useMemo(() => {
     if (!selectedWalletId) return dashboardTransactions;
@@ -78,6 +82,7 @@ export default function Dashboard() {
           wallets={wallets as any[]}
           selectedWalletId={selectedWalletId}
           onSelectWallet={setSelectedWalletId}
+          onManageWallets={() => route.push("/wallets")}
           isBalanceHidden={isBalanceHidden}
           toggleBalanceHidden={toggleBalanceHidden}
         />
@@ -100,6 +105,7 @@ export default function Dashboard() {
       ) : null}
       <SectionList
         className="px-2 mb-0"
+        contentContainerStyle={{ paddingBottom: 24 }}
         sections={groupedRecent}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
@@ -108,9 +114,7 @@ export default function Dashboard() {
             isHidden={isBalanceHidden}
             transaction={{
               ...item,
-              name: item.notes || item.category?.name || t("untitled_transaction"),
-              category: item.category?.name || t("uncategorized"),
-              icon: item.category?.icon as IoniconsIconName,
+              ...resolveTransactionDisplay(item, wallets, t),
             }}
           />
         )}
