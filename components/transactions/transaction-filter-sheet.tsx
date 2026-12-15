@@ -5,13 +5,54 @@ import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
 import { Text } from "@/components/ui/text";
 import { useBottomSheetBackHandler } from "@/hooks/useBottomSheetBackHandler";
 import { useThemeColor } from "@/lib/colors";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { type TransactionFilters, useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
+
+interface FilterOption {
+  label: string;
+  value: string;
+}
+
+interface FilterRadioGroupProps {
+  title: string;
+  options: FilterOption[];
+  value: string;
+  onSelect: (value: string) => void;
+}
+
+const FilterRadioGroup = ({ title, options, value, onSelect }: FilterRadioGroupProps) => {
+  const primaryColor = useThemeColor("--primary");
+
+  return (
+    <View>
+      <Text className="text-sm font-medium text-muted-foreground mb-1">{title}</Text>
+      <View>
+        {options.map((option, index) => {
+          const isSelected = option.value === value;
+          return (
+            <Pressable
+              key={`${option.value}-${index}`}
+              onPress={() => onSelect(option.value)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: isSelected }}
+              accessibilityLabel={option.label}
+              className="flex-row items-center justify-between min-h-12 px-2 active:bg-muted"
+            >
+              <Text variant="p" className={isSelected ? "font-semibold" : ""} numberOfLines={1}>
+                {option.label}
+              </Text>
+              {isSelected ? <Ionicons name="checkmark" size={20} color={primaryColor} /> : null}
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+};
 
 export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
   const { t } = useTranslation();
@@ -34,20 +75,20 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
     setLocalFilters(filters);
   }, [filters]);
 
-  const transactionTypeOptions = [
+  const transactionTypeOptions: FilterOption[] = [
     { label: t("all_types"), value: "" },
     { label: t("expense"), value: "expense" },
     { label: t("income"), value: "income" },
     { label: t("transfer"), value: "transfer" },
   ];
 
-  const walletOptions = [
+  const walletOptions: FilterOption[] = [
     { label: t("all_wallets"), value: "" },
     ...wallets.map((w) => ({ label: w.name, value: w.id })),
   ];
 
   // If a type is selected, only show categories of that type
-  const categoryOptions = [
+  const categoryOptions: FilterOption[] = [
     { label: t("all_categories"), value: "" },
     ...categories
       .filter((c) =>
@@ -72,7 +113,7 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
   return (
     <BottomSheet
       ref={sheetRef}
-      snapPoints={["60%"]}
+      snapPoints={["70%"]}
       enableDynamicSizing={false}
       enablePanDownToClose
     >
@@ -91,50 +132,34 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
       </View>
 
       <BottomSheetScrollView className="flex-1 px-4 py-4" keyboardShouldPersistTaps="handled">
-        <View className="pb-8 space-y-6">
-          <View className="z-50 space-y-2">
-            <Text className="text-sm font-medium">{t("filter_type")}</Text>
-            <Select
-              label="Transaction type"
-              value={localFilters.type || ""}
-              onValueChange={(val) =>
-                setLocalFilters({
-                  ...localFilters,
-                  type: (val || undefined) as any,
-                  categoryId: undefined,
-                })
-              }
-              options={transactionTypeOptions}
-              className="w-full h-12 bg-card border-border"
-            />
-          </View>
+        <View className="pb-8 gap-6">
+          <FilterRadioGroup
+            title={t("filter_type")}
+            options={transactionTypeOptions}
+            value={localFilters.type || ""}
+            onSelect={(val) =>
+              setLocalFilters({
+                ...localFilters,
+                type: (val || undefined) as TransactionFilters["type"],
+                categoryId: undefined,
+              })
+            }
+          />
 
-          <View className="z-40 space-y-2">
-            <Text className="text-sm font-medium">{t("wallet")}</Text>
-            <Select
-              label="Wallet"
-              value={localFilters.walletId || ""}
-              onValueChange={(val) =>
-                setLocalFilters({ ...localFilters, walletId: val || undefined })
-              }
-              options={walletOptions}
-              className="w-full h-12 bg-card border-border"
-            />
-          </View>
+          <FilterRadioGroup
+            title={t("wallet")}
+            options={walletOptions}
+            value={localFilters.walletId || ""}
+            onSelect={(val) => setLocalFilters({ ...localFilters, walletId: val || undefined })}
+          />
 
           {localFilters.type !== "transfer" && (
-            <View className="z-30 space-y-2">
-              <Text className="text-sm font-medium">{t("category")}</Text>
-              <Select
-                label="Category"
-                value={localFilters.categoryId || ""}
-                onValueChange={(val) =>
-                  setLocalFilters({ ...localFilters, categoryId: val || undefined })
-                }
-                options={categoryOptions}
-                className="w-full h-12 bg-card border-border"
-              />
-            </View>
+            <FilterRadioGroup
+              title={t("category")}
+              options={categoryOptions}
+              value={localFilters.categoryId || ""}
+              onSelect={(val) => setLocalFilters({ ...localFilters, categoryId: val || undefined })}
+            />
           )}
         </View>
       </BottomSheetScrollView>

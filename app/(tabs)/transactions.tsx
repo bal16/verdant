@@ -8,9 +8,10 @@ import {
   TransactionCard,
   resolveTransactionDisplay,
 } from "@/components/dashboard/transaction-card";
+import { EmptyState } from "@/components/shared/empty-state";
+import { MonthNavigator } from "@/components/shared/month-navigator";
 import { TransactionFilterSheet } from "@/components/transactions/transaction-filter-sheet";
 import { Button } from "@/components/ui/button";
-import { MonthPicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
@@ -37,8 +38,8 @@ export default function Transactions() {
   const wallets = useWalletStore((state) => state.wallets);
   const fetchWallets = useWalletStore((state) => state.fetchWallets);
 
-  const foregroundColor = useThemeColor("--foreground");
   const primaryColor = useThemeColor("--primary");
+  const mutedColor = useThemeColor("--muted-foreground");
 
   const filterSheetRef = useRef<BottomSheetModal>(null);
 
@@ -80,53 +81,21 @@ export default function Transactions() {
     [searchedTransactions, language, t],
   );
 
-  const hasActiveFilters = Object.values(filters).some((val) => !!val);
-
-  const handlePrevMonth = () => {
-    const newDate = new Date(currentMonth);
-    newDate.setMonth(newDate.getMonth() - 1);
-    setMonth(newDate);
-  };
-
-  const handleNextMonth = () => {
-    const newDate = new Date(currentMonth);
-    newDate.setMonth(newDate.getMonth() + 1);
-    setMonth(newDate);
-  };
+  const activeFilterCount = Object.values(filters).filter((val) => !!val).length;
+  const hasActiveFilters = activeFilterCount > 0;
 
   const monthLocale = language === "id" ? "id-ID" : "en-US";
 
   return (
     <View className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-4 py-3 border-b border-border bg-card">
-        <View className="flex-row items-center space-x-4">
-          <Pressable
-            onPress={handlePrevMonth}
-            accessibilityRole="button"
-            accessibilityLabel="Previous month"
-            className="p-2.5 active:opacity-50"
-          >
-            <Ionicons name="chevron-back" size={24} color={foregroundColor} />
-          </Pressable>
-          <View className="flex-1 px-2">
-            <MonthPicker
-              value={currentMonth}
-              onChange={setMonth}
-              formatDate={(date) =>
-                date.toLocaleDateString(monthLocale, { month: "long", year: "numeric" })
-              }
-              className="justify-center min-h-0 py-2 bg-transparent border-0"
-            />
-          </View>
-          <Pressable
-            onPress={handleNextMonth}
-            accessibilityRole="button"
-            accessibilityLabel="Next month"
-            className="p-2.5 active:opacity-50"
-          >
-            <Ionicons name="chevron-forward" size={24} color={foregroundColor} />
-          </Pressable>
-        </View>
+      <View className="flex-row items-center gap-2 px-4 py-3 border-b border-border bg-card">
+        <MonthNavigator
+          value={currentMonth}
+          onChange={setMonth}
+          formatDate={(date) =>
+            date.toLocaleDateString(monthLocale, { month: "long", year: "numeric" })
+          }
+        />
 
         <Pressable
           onPress={() => filterSheetRef.current?.present()}
@@ -134,16 +103,22 @@ export default function Transactions() {
           accessibilityLabel={
             hasActiveFilters ? "Filter transactions, filters active" : "Filter transactions"
           }
-          className="relative p-2.5 active:opacity-50"
+          className="flex-row items-center gap-1.5 shrink-0 min-h-11 px-3 rounded-full border border-border bg-background active:opacity-60"
         >
           <Ionicons
             name={hasActiveFilters ? "filter" : "filter-outline"}
-            size={24}
-            color={hasActiveFilters ? primaryColor : foregroundColor}
+            size={18}
+            color={primaryColor}
           />
-          {hasActiveFilters && (
-            <View className="absolute top-1 right-1 size-2.5 rounded-full bg-destructive border border-background" />
-          )}
+          <Text
+            variant="small"
+            className={hasActiveFilters ? "font-semibold text-primary" : "font-medium"}
+            style={{ fontVariant: ["tabular-nums"] }}
+          >
+            {hasActiveFilters
+              ? `${t("filter_transactions")} ${activeFilterCount}`
+              : t("filter_transactions")}
+          </Text>
         </Pressable>
       </View>
 
@@ -172,7 +147,7 @@ export default function Transactions() {
       ) : null}
 
       <SectionList
-        className="px-4 py-2"
+        className="py-2"
         sections={groupedTransactions}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
@@ -186,11 +161,13 @@ export default function Transactions() {
           />
         )}
         renderSectionHeader={({ section: { title } }) => (
-          <Text className="mt-6 mb-3 ml-1 text-sm font-medium text-muted-foreground">{title}</Text>
+          <Text className="mt-6 mb-3 px-4 text-sm font-medium text-muted-foreground">{title}</Text>
         )}
         onEndReached={loadMoreTransactions}
         onEndReachedThreshold={0.5}
-        ListFooterComponent={hasMore ? <ActivityIndicator className="my-4" color="#888" /> : null}
+        ListFooterComponent={
+          hasMore ? <ActivityIndicator className="my-4" color={mutedColor} /> : null
+        }
         ListEmptyComponent={
           loadError ? (
             <View className="mt-10 items-center gap-3 px-4">
@@ -200,25 +177,22 @@ export default function Transactions() {
               </Button>
             </View>
           ) : hasActiveFilters || searchQuery.trim() ? (
-            <View className="mt-10 items-center gap-3 px-4">
-              <Text className="text-center text-muted-foreground">{t("no_results_filter")}</Text>
-              <Button
-                variant="outline"
-                onPress={() => {
-                  setFilters({});
-                  setSearchQuery("");
-                }}
-              >
-                {t("reset_filters")}
-              </Button>
-            </View>
+            <EmptyState
+              icon="search-outline"
+              title={t("no_results_filter")}
+              actionLabel={t("reset_filters")}
+              onAction={() => {
+                setFilters({});
+                setSearchQuery("");
+              }}
+            />
           ) : (
-            <View className="mt-10 items-center gap-3 px-4">
-              <Text className="text-center text-muted-foreground">{t("no_transactions_yet")}</Text>
-              <Button variant="outline" onPress={() => router.push("/add-transaction")}>
-                {t("add_transaction")}
-              </Button>
-            </View>
+            <EmptyState
+              icon="receipt-outline"
+              title={t("no_transactions_yet")}
+              actionLabel={t("add_transaction")}
+              onAction={() => router.push("/add-transaction")}
+            />
           )
         }
       />
