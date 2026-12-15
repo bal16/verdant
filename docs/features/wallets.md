@@ -25,7 +25,7 @@ Default Wallets (Onboarding Presets, localized by Step 1 language):
 
 - **Service:** `wallet.service.ts` (CRUD, safe deletion check) & `ledger.service.ts` (atomic balance mutations and balance recalculation).
   - *Balance Integrity:* `balance` is updated atomically inside SQLite transactions whenever transactions are created, edited, or deleted. After Local True Sync merges or Delete All Records, every wallet's `balance` is deterministically recalculated from `initial_balance + SUM(income) - SUM(expense) + SUM(transfer_in) - SUM(transfer_out)`.
-- **Store:** `useWalletStore` (stores `wallets`, derived `totalBalance`, the privacy flag `isBalanceHidden`, plus editing/error state). *Decided 2026-12-16 (implementation pending):* `isBalanceHidden` becomes a persisted user preference across launches (initial default remains hidden); until that code lands it still resets to `true` on every launch. See [../todo/in-progress.md](../todo/in-progress.md).
+- **Store:** `useWalletStore` (stores `wallets`, derived `totalBalance`, the privacy flag `isBalanceHidden`, plus editing/error state). `isBalanceHidden` is a persisted user preference across launches (Zustand `persist`, `partialize` keeps only that flag; initial default remains hidden).
 
 ## UI & Components
 

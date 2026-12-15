@@ -9,7 +9,7 @@ Record **income**, **expense**, and wallet-to-wallet **transfer** transactions. 
 ### `transactions`
 
 - `id` (CUID2, PK)
-- `wallet_id` (FK to `wallets.id`, `ON DELETE CASCADE`) — source wallet
+- `wallet_id` (FK to `wallets.id`, `ON DELETE RESTRICT`) — source wallet
 - `target_wallet_id` (FK to `wallets.id`, nullable, `ON DELETE RESTRICT`) — destination wallet, required when `type = 'transfer'`, `null` otherwise
 - `category_id` (FK to `categories.id`, nullable for `transfer`, `ON DELETE RESTRICT`)
 - `amount` (INTEGER — positive whole **IDR**, validated `> 0`)
@@ -65,7 +65,7 @@ Default Categories (Onboarding Presets, 8 items localized by selected language):
 - **TransactionCard:** A flat `ListRow` (no card-per-row border): title is the note or category name, subtitle adds non-duplicated information (category, origin wallet, or `from → to` route for transfers), and the amount is emerald/rose by direction or neutral while masked. Tapping opens Edit mode.
 - **SectionList Grouping:** Groups transactions by `transaction_date` with i18n-localized relative headers (`Today` / `Hari ini`, `Yesterday` / `Kemarin`, or locale-formatted date). On the Transactions tab each section header also shows the day's signed net.
 - **Transactions Tab Browsing (`app/(tabs)/transactions.tsx`):** Shared `MonthNavigator` header plus a labeled filter pill with the active filter count. `TransactionFilterSheet` uses radio lists for type/wallet/category and a bottom-sheet date-range picker. Text search is scoped to the active month/date-range period (notes, category, wallet names) and shows a result count with income/expense totals. A List/Calendar segmented toggle switches between the grouped list and `SpendCalendar`, which totals spending per day and filters the list to the tapped day.
-  - *Decided search completeness/labels (2026-12-16, implementation pending — see [../todo/in-progress.md](../todo/in-progress.md)):* when a query is active, loading auto-completes the active period before filtering (instead of only the already-loaded first batch), and the scope label is dynamic — the month name in month mode, the actual date-range text in range mode — in both the result summary and the empty state.
+  - *Search completeness/labels (landed 2026-12-16):* when a query is active, loading auto-completes the active period before filtering (instead of only the already-loaded first batch), and the scope label is dynamic — the month name in month mode, the actual date-range text in range mode — in the result summary (also shown above the empty state).
 
 ## Status & TODOs
 

@@ -26,7 +26,7 @@ Set and monitor flexible spending limits per expense category over a `daily`, `w
 
 ## UI & Components
 
-- **Budgets View:** Lists active budgets with progress bars inside the **Analytics** tab (`app/(tabs)/analytics.tsx`) as the **Budgets** sub-segment.
+- **Budgets View:** Lists budgets overlapping the viewed month with progress bars inside the **Analytics** tab (`app/(tabs)/analytics.tsx`) as the **Budgets** sub-segment; each card shows its own period range, and spent totals are computed over the budget's own period. Totals refresh after transaction create/update/delete and on `sync:completed`.
 - **BudgetCard (`components/budgets/budget-card.tsx`):** Flat row (hairline separator, income/expense iconography without a tinted box) with a 10-segment meter instead of a single capped bar:
   - Segments 1–7 use the primary (emerald) token while under the limit.
   - Segments 8–10 use the `--warning` token (light/dark values in `global.css`), so the near-limit zone is visible before the budget is exhausted.
