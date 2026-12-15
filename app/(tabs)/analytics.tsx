@@ -1,8 +1,8 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
 import { BudgetsView } from "@/components/analytics/budgets-view";
 import { CategoryCard } from "@/components/analytics/category-card";
@@ -14,6 +14,7 @@ import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { useCategoryStore } from "@/store/useCategoryStore";
+import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
 
 export default function Analytics() {
@@ -26,6 +27,9 @@ export default function Analytics() {
   const setSelectedDate = useCategoryStore((state) => state.setSelectedDate);
   const categoryError = useCategoryStore((state) => state.error);
   const isBalanceHidden = useWalletStore((state) => state.isBalanceHidden);
+  const setFilters = useTransactionStore((state) => state.setFilters);
+  const setTransactionMonth = useTransactionStore((state) => state.setMonth);
+  const router = useRouter();
   const iconColor = useThemeColor("--foreground");
 
   useFocusEffect(
@@ -55,6 +59,20 @@ export default function Analytics() {
   }));
 
   const monthlyExpense = filteredCategories.reduce((acc, c) => acc + (c.totalAmount || 0), 0);
+
+  const monthlyIncome = (categories || [])
+    .filter((c) => c.type === "income")
+    .reduce((acc, c) => acc + (c.totalAmount || 0), 0);
+
+  const netCashflow = monthlyIncome - monthlyExpense;
+  const formatSignedAmount = (amount: number) =>
+    `${amount < 0 ? "-" : "+"}${formatCurrency(Math.abs(amount))}`;
+
+  const handleCategoryPress = (categoryId: string) => {
+    setFilters({ categoryId });
+    setTransactionMonth(new Date(selectedYear, selectedMonth, 1));
+    router.push("/transactions");
+  };
 
   return (
     <View className="items-center flex-1 pt-4 bg-background text-foreground">
@@ -126,6 +144,41 @@ export default function Analytics() {
             </View>
           ) : null}
 
+          {monthlyIncome > 0 || monthlyExpense > 0 ? (
+            <View className="flex-row items-start justify-center gap-8 px-4 mb-6">
+              <View className="items-center">
+                <Text
+                  className="text-base font-bold text-income"
+                  style={{ fontVariant: ["tabular-nums"] }}
+                >
+                  {isBalanceHidden ? "********" : formatCurrency(monthlyIncome)}
+                </Text>
+                <Text variant="small" className="text-muted-foreground">
+                  {t("income")}
+                </Text>
+              </View>
+              <View className="items-center">
+                <Text
+                  className="text-base font-bold text-expense"
+                  style={{ fontVariant: ["tabular-nums"] }}
+                >
+                  {isBalanceHidden ? "********" : formatCurrency(monthlyExpense)}
+                </Text>
+                <Text variant="small" className="text-muted-foreground">
+                  {t("expense")}
+                </Text>
+              </View>
+              <View className="items-center">
+                <Text className="text-base font-bold" style={{ fontVariant: ["tabular-nums"] }}>
+                  {isBalanceHidden ? "********" : formatSignedAmount(netCashflow)}
+                </Text>
+                <Text variant="small" className="text-muted-foreground">
+                  {t("net_cashflow")}
+                </Text>
+              </View>
+            </View>
+          ) : null}
+
           {filteredCategories.length === 0 && !categoryError && (
             <Text className="text-center text-muted-foreground">{t("no_categories_found")}</Text>
           )}
@@ -134,18 +187,25 @@ export default function Analytics() {
             data={filteredCategories}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
-              <CategoryCard
-                isHidden={isBalanceHidden}
-                category={{
-                  id: item.id,
-                  name: item.name,
-                  totalTransaction: item.totalTransactions || 0,
-                  type: "expense",
-                  amount: item.totalAmount || 0,
-                  icon: item.icon as IoniconsIconName,
-                  color: item.color,
-                }}
-              />
+              <Pressable
+                onPress={() => handleCategoryPress(item.id)}
+                accessibilityRole="button"
+                accessibilityLabel={item.name}
+                className="active:opacity-80"
+              >
+                <CategoryCard
+                  isHidden={isBalanceHidden}
+                  category={{
+                    id: item.id,
+                    name: item.name,
+                    totalTransaction: item.totalTransactions || 0,
+                    type: "expense",
+                    amount: item.totalAmount || 0,
+                    icon: item.icon as IoniconsIconName,
+                    color: item.color,
+                  }}
+                />
+              </Pressable>
             )}
           />
         </TabsContent>

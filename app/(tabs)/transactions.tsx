@@ -1,7 +1,7 @@
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useMemo, useRef } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, SectionList, View } from "react-native";
 import {
@@ -11,6 +11,7 @@ import {
 import { TransactionFilterSheet } from "@/components/transactions/transaction-filter-sheet";
 import { Button } from "@/components/ui/button";
 import { MonthPicker } from "@/components/ui/date-picker";
+import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
 import { groupTransactionsByDate } from "@/lib/date-utils";
@@ -49,13 +50,34 @@ export default function Transactions() {
   );
 
   const language = useSettingsStore((s) => s.language);
+  const [searchQuery, setSearchQuery] = useState("");
+  const walletNamesById = useMemo(
+    () => new Map(wallets.map((wallet) => [wallet.id, wallet.name])),
+    [wallets],
+  );
+  const searchedTransactions = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return transactions;
+    return transactions.filter((item) => {
+      const haystack = [
+        item.notes,
+        item.category?.name,
+        item.walletId ? walletNamesById.get(item.walletId) : undefined,
+        item.targetWalletId ? walletNamesById.get(item.targetWalletId) : undefined,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+  }, [transactions, searchQuery, walletNamesById]);
   const groupedTransactions = useMemo(
     () =>
-      groupTransactionsByDate(transactions, language, {
+      groupTransactionsByDate(searchedTransactions, language, {
         today: t("today"),
         yesterday: t("yesterday"),
       }),
-    [transactions, language, t],
+    [searchedTransactions, language, t],
   );
 
   const hasActiveFilters = Object.values(filters).some((val) => !!val);
@@ -125,6 +147,21 @@ export default function Transactions() {
         </Pressable>
       </View>
 
+      <View className="px-4 pt-3">
+        <Input
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          accessibilityLabel="Search transactions"
+          placeholder={t("search_transactions")}
+          returnKeyType="search"
+          leadingIcon={
+            <Text className="mr-2 text-muted-foreground">
+              <Ionicons name="search-outline" size={18} color="currentColor" />
+            </Text>
+          }
+        />
+      </View>
+
       {loadError && groupedTransactions.length > 0 ? (
         <View className="flex-row items-center justify-between px-4 py-2 mx-4 mt-3 rounded-xl bg-destructive/10">
           <Text className="text-sm text-destructive">{t("error_load_transactions")}</Text>
@@ -162,10 +199,16 @@ export default function Transactions() {
                 {t("onboarding_retry")}
               </Button>
             </View>
-          ) : hasActiveFilters ? (
+          ) : hasActiveFilters || searchQuery.trim() ? (
             <View className="mt-10 items-center gap-3 px-4">
               <Text className="text-center text-muted-foreground">{t("no_results_filter")}</Text>
-              <Button variant="outline" onPress={() => setFilters({})}>
+              <Button
+                variant="outline"
+                onPress={() => {
+                  setFilters({});
+                  setSearchQuery("");
+                }}
+              >
                 {t("reset_filters")}
               </Button>
             </View>
