@@ -9,13 +9,17 @@
 - [x] **[Transactions]** **[Issue 4]** Wallet picker in transaction form
 - [x] **[Transactions]** **[Issue 5]** Date-grouped transaction list (`SectionList`) and paginated Transactions tab
 - [x] **[Wallets]** Wallet CRUD bottom sheet (create, edit, safe deletion guard) in Settings → Manage Wallets
-- [x] **[Dashboard]** **[Issue 6]** Dynamic `totalBalance` calculation, `UnifiedBalanceCard`, and interactive `WalletMiniChip` filtering (ID-based React keys)
-- [x] **[Analytics]** **[Issue 7]** Monthly Analytics screen with PieChart, category breakdown, and `MonthPicker`
+- [x] **[Dashboard]** **[Issue 6]** Dynamic `totalBalance` calculation, flat `BalanceHeader` with wallet chips (explicit All chip, check state, scroll fade), privacy toggle for masking balances (`isBalanceHidden`), and interactive wallet filtering (ID-based React keys)
+- [x] **[Analytics]** **[Issue 7]** Monthly Analytics screen with shared `MonthNavigator` + bottom-sheet month picker, PieChart/donut with synchronized legend selection and drill-down, cashflow summary with month-over-month comparison, 8-week `TrendChart`, and `WeekdayChart`
 - [x] **[Budgets]** Budget CRUD bottom sheet & store-connected progress bar view inside Analytics → Budgets segment
 - [x] **[Settings]** **[Issue 8]** Settings screen (Local Profile, Light/Dark/System Theme via `ThemeProvider`, Delete All Records with confirmation)
 - [x] **[Settings]** **[Issue 9]** Localization (`en`/`id` via `react-i18next`) & Virtual Display Currency (`IDR`/`USD`/`EUR`)
 - [x] **[Settings]** Local True Sync (JSON Export/Import) & CSV Export
 - [x] **[Security]** **[Issue 12]** App Lock (Biometrics + SHA-256 hashed 4-digit PIN in `expo-secure-store`, persistent cooldown, `background → active` guard, overlay mount)
-- [x] **[Onboarding]** 5-step first-run Onboarding Wizard with Skip button, hydration & existing-user bypass gate, offline-safe currency fetch, Display Currency → IDR conversion, localized presets, & Demo Data balance safeguard
+- [x] **[Onboarding]** 3-step first-run Onboarding Wizard (Welcome, Wallets, Summary with Demo Data toggle) with Skip button, hydration & existing-user bypass gate, offline-safe currency fetch, Display Currency → IDR conversion, localized preset categories installed automatically (customizable later in Manage Categories), & Demo Data balance safeguard
+- [x] **[Transactions]** Transactions-tab browsing expansion: shared `MonthNavigator`, labeled filter pill, radio-list filter sheet with bottom-sheet date-range picker, client-side text search over the loaded period with result totals, List/Calendar toggle with `SpendCalendar`, and per-day net section headers
+- [x] **[Settings]** Manage Categories screen (`/categories`) alongside Manage Wallets (`/wallets`), three-option theme segmented control, honest Cloud Sync placeholder (Coming Soon badge, no fake switch/Google button), dedicated Danger Zone for Delete Records, and app version read from Expo config
+- [x] **[UI]** Shared cross-feature components (`ListRow`, `EmptyState`, `SegmentedControl`, `MonthNavigator`, date-field sheets), flat list rows across Dashboard/Transactions/Wallets/Categories/Analytics, lock-screen `PinDotsInput` with auto-submit, and first-use label on the quick-add tab button
 - [x] **[Core Flows]** **[Issue 13]** SQLite WAL/busy_timeout/foreign_keys, transfer wallet delete guard, 2-way tombstone True Sync + balance recalculation, Analytics expense-only filter, Virtual Currency form conversion + offline alert, persistent Theme, & i18n relative dates
 - [x] **[Docs]** Cross-documentation audit & alignment (2026-12-05)
+- [x] **[Docs]** App-win documentation alignment (3-step onboarding, BalanceHeader/privacy, MonthNavigator, expanded Analytics/Transactions, sync order, ADR tokens) and 2026-12-16 grilling decision records (6-month trend closed as superseded; search completeness/labels, persisted hide-saldo, hybrid Settings PIN, and startup polish tracked as pending implementation in `todo/in-progress.md`; B1/A2/D1/I3/I4 deferred to post-v1.0 backlog in `todo/planned.md`)

@@ -16,7 +16,7 @@
 | State Management | `zustand` v5 |
 | Data Validation | `zod` + `drizzle-zod` |
 | Styling | `nativewind` v4 (TailwindCSS for RN) |
-| UI Primitives | Custom components + `@rn-primitives` |
+| UI Primitives | AniUI component set in `components/ui/` (installed from aniui.dev; see `AGENTS.md`) plus feature components and shared cross-feature components in `components/shared/` |
 | Icons | `@react-native-vector-icons/ionicons` |
 | Bottom Sheets | `@gorhom/bottom-sheet` v5 |
 | Animations | `react-native-reanimated` v4 |
@@ -32,8 +32,8 @@
 
 ```text
 money-tracker/
-├── app/                        # Expo Router screens & modals
-├── components/                 # UI components & design system primitives
+├── app/                        # Expo Router screens & modals (incl. /wallets and /categories)
+├── components/                 # Feature UI, AniUI primitives (ui/), and cross-feature shared UI (shared/)
 ├── db/                         # SQLite + Drizzle setup, schemas & seeds
 ├── hooks/                      # Custom React hooks (forms, app lock, etc.)
 ├── lib/                        # Utilities (i18n, currency, date formatting)
@@ -123,7 +123,6 @@ classDiagram
         class AsyncStorage {
             <<zustand-persist>>
             +settings-storage
-            +sync-cache
         }
         class SecureStore {
             <<expo-secure-store>>
@@ -143,15 +142,14 @@ classDiagram
         +boolean _hasHydrated
     }
 
-    class useSyncStore {
-        +integer lastSyncedAt
-    }
-
     AsyncStorage "1" *-- "1" useSettingsStore : persists
-    AsyncStorage "1" *-- "1" useSyncStore : persists
     SecureStore "1" *-- "1" SecurePinService : encrypts PIN hash & cooldown
 ```
 
+The SecureStore participant is the standalone function module `services/secure-pin.service.ts` (`setPin`/`hasPin`/`verifyPin`/`deletePin` plus cooldown getters/setters), not a service object. `store/useSyncStore.ts` (`sync-cache`, mock sync) is legacy code that the current Settings UI does not use.
+
 ## UI Design System
 
-Found in `components/ui/`, including primitives like `Text`, `Button`, `Card`, `BottomSheet`, `DatePicker`/`MonthPicker`, `ThemeProvider`, etc. Supports `Light`, `Dark` (Obsidian & Emerald), and `System` modes via semantic CSS variables in `global.css`.
+AniUI primitives live in `components/ui/` (`Text`, `Button`, `Card`, `BottomSheet`, `Calendar`, `ThemeProvider`, charts, etc.) and are composed — not forked — by feature components. Cross-feature components reused by more than one feature live in `components/shared/`: `ListRow` (flat rows with hairline separators), `EmptyState`, `SegmentedControl`, `MonthNavigator`, and the bottom-sheet date fields (`DateField`/`DateFieldSheet`). Dashboard balance is the flat `BalanceHeader` in `components/dashboard/`; Settings rows use `SettingRow` in `components/settings/`; the lock screen uses `PinDotsInput` in `components/app-lock/`. Supports `Light`, `Dark` (Obsidian & Emerald), and `System` modes via semantic CSS variables in `global.css`.
+
+Root startup (`app/_layout.tsx`) already provides a database-loading surface and an error state with a retry action. *Decided 2026-12-16 (implementation pending):* polish it to a brand-consistent loading surface and a plain-language error state (retry + app version), hiding raw `error.message` from users. See [../todo/in-progress.md](../todo/in-progress.md).

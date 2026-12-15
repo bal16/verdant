@@ -8,29 +8,30 @@ Customize appearance, localization, virtual display currency, wallet configurati
 
 - **`useSettingsStore` (AsyncStorage key: `settings-storage`):**
   - Persists **non-secret** preferences only: `theme` (`'light' | 'dark' | 'system'`), `language` (`'en' | 'id'`), `displayCurrency` (`'IDR' | 'USD' | 'EUR'`), `exchangeRate`, `lastRateUpdatedAt`, `isAppLockEnabled`, `hasCompletedOnboarding` (plus runtime `_hasHydrated`).
-- **`useSyncStore` (AsyncStorage key: `sync-cache`):**
-  - Persists `lastSyncedAt`.
-- **`services/secure-pin.ts` (`expo-secure-store`):**
+- **`useSyncStore` (AsyncStorage key: `sync-cache`) — legacy:** The store file still exists with a mock `triggerMockSync`, but the current Settings UI does not use it; local export/import busy state is local component state in `SyncCard`. Do not treat it as the active sync mechanism.
+- **`services/secure-pin.service.ts` (`expo-secure-store`):**
   - Exclusively owns security secrets. Stores SHA-256 hashed 4-digit PIN under key **`app_pin_hash`** (no `@` prefix) and lock cooldown metadata under **`app_lock_cooldown`**. Raw PINs are never persisted or stored in AsyncStorage.
 
 ## UI & Components
 
 - **Settings Screen (`app/(tabs)/settings.tsx`):**
-  - **User Profile:** Displays `"Local Account"` for v1.0 (Google Auth planned for v1.1).
-  - **Manage Wallets:** Entry point to Wallet CRUD screen/bottom sheet.
+  - **User Profile (`UserCard`):** One flat row showing the local profile (person icon, local-profile title/subtitle) for v1.0. There is no Google button until Google Auth actually ships in v1.1.
+  - **Manage Wallets / Manage Categories:** `SettingRow` links that push the `/wallets` and `/categories` modal screens (each list uses flat `ListRow` rows and opens its bottom-sheet form; their header add actions are labeled buttons).
   - **Preferences (`PreferencesSection`):**
-    - **Theme:** `Light` / `Dark` / `System` via `ThemeProvider`.
-    - **Language:** `EN` / `ID` via `react-i18next` for instant reactive re-rendering.
-    - **Display Currency:** `IDR` / `USD` / `EUR` using Virtual Conversion.
+    - **Theme:** Three-option `SegmentedControl` (`Light` / `System` / `Dark` with icons) via `ThemeProvider`; System remains selectable and restorable.
+    - **Language:** `EN` / `ID` via `react-i18next` for instant reactive re-rendering, selected from a bottom-sheet radio list.
+    - **Display Currency:** `IDR` / `USD` / `EUR` using Virtual Conversion, selected from a bottom-sheet radio list with the last-update label.
   - **Virtual Currency Model:**
     - SQLite permanently stores **whole IDR integers** (Base Currency).
-    - Switching `displayCurrency` to `USD`/`EUR` fetches the live rate from Frankfurter API (`api.frankfurter.app`, fallback `api.exchangerate.host`). If offline or fetch fails, the switch is **blocked** with an error toast and the previous currency/rate remain unchanged.
+    - Switching `displayCurrency` to `USD`/`EUR` fetches the live rate from Frankfurter API (`api.frankfurter.app`, fallback `api.exchangerate.host`). If offline or fetch fails, the switch is **blocked** with an error alert and the previous currency/rate remain unchanged.
     - UI presentation multiplies `idrAmount * exchangeRate` via `useCurrencyFormatter()`. Form inputs (Add/Edit Transaction, Wallet initial balance, Budget limit) accept the active `displayCurrency` and reverse-convert to IDR integers (`Math.round(input / exchangeRate)`) upon save.
-  - **Security (`SecuritySection`):** App Lock toggle (requires setting a 4-digit PIN first if none exists), Set/Change/Remove PIN. Hidden/disabled on web where `SecureStore` is unavailable.
-  - **Local Sync (True Sync):** Export/Import JSON via `services/sync.module.ts` & `services/sync-file.adapter.ts` (`expo-document-picker` + `expo-file-system`). Merges data using CUID2 IDs, `updated_at` (LWW), **two-way `tombstones`**, FK-safe table order (`wallets` → `categories` → `transactions` → `budgets`), and **atomic post-merge `wallets.balance` recalculation**.
+  - **Security (`SecuritySection`):** App Lock toggle (requires setting a 4-digit PIN first if none exists), Set/Change/Remove PIN. Hidden/disabled on web where `SecureStore` is unavailable. *Decided 2026-12-16 (implementation pending):* the Set/Change PIN sheets adopt the hybrid pattern — a dot indicator per field, auto-advance focus when a field reaches 4 digits, and the explicit Save/Change submit retained (no auto-submit in Settings, unlike the lock screen). See [../todo/in-progress.md](../todo/in-progress.md).
+  - **Cloud Sync row (`SyncCard`):** Honest placeholder state — a “Coming soon” badge and explanatory subtitle only. There is no disabled fake switch and no Google sign-in button until Cloud Sync ships.
+  - **Local Sync (True Sync):** Export/Import JSON via `services/sync.module.ts` & `services/sync-file.adapter.ts` (`expo-document-picker` + `expo-file-system`). Merges data using CUID2 IDs, `updated_at` (LWW), **two-way `tombstones`**, FK-safe table order (`categories` → `wallets` → `budgets` → `transactions`), and **atomic post-merge `wallets.balance` recalculation**.
   - **Export CSV:** Exports transactions to CSV for spreadsheet viewing via `services/sync-file.adapter.ts`.
-  - **Delete Records:** Deletes all transactions, records deleted transaction IDs in `tombstones` (preventing resurrection during future syncs), and resets every wallet's `balance` to its `initial_balance`. Preserves Wallets and Categories. Requires confirmation via `AlertDialog`.
-- **Lock Screen (`AppLockGate` + `AppLockScreen`):** Renders as an absolute overlay over `<Stack>` (without unmounting navigation state) on cold start or `background → active` transitions when enabled. Biometrics-first with 4-digit PIN fallback and 5 attempts / 30s persistent cooldown.
+  - **Danger Zone — Delete Records:** A dedicated destructive section (`danger_zone`) whose row explains that wallets/categories are preserved, followed by confirmation via `AlertDialog`. Deleting records removes all transactions, records deleted transaction IDs in `tombstones` (preventing resurrection during future syncs), and resets every wallet's `balance` to its `initial_balance`.
+  - **App Version:** Read from Expo config at runtime (`Constants.expoConfig.version`), not a hardcoded string.
+- **Lock Screen (`AppLockGate` + `AppLockScreen`):** Renders as an absolute overlay over `<Stack>` (without unmounting navigation state) on cold start or `background → active` transitions when enabled. Biometrics-first with 4-digit PIN fallback and 5 attempts / 30s persistent cooldown. On the lock screen itself, the only visible PIN indicator is `PinDotsInput`; the custom numpad auto-submits on the fourth digit, and the underlying text input is visually hidden for hardware keyboards/assistive tech.
 
 ## Status & TODOs
 
@@ -48,7 +49,7 @@ flowchart TD
     D --> E{Incoming deleted_at > Local updated_at?}
     E -->|Yes| F[Delete Local Record & Upsert Tombstone]
     E -->|No| G[Keep Local Record]
-    F --> H[Phase 2: Merge Tables in FK Order: wallets -> categories -> transactions -> budgets]
+    F --> H[Phase 2: Merge Tables in FK Order: categories -> wallets -> budgets -> transactions]
     G --> H
     H --> I{ID in Local Tombstones with deleted_at >= JSON updated_at?}
     I -->|Yes| J[Skip Record]
@@ -88,7 +89,7 @@ sequenceDiagram
         end
     end
 
-    loop Phase 2: In FK order (wallets, categories, transactions, budgets)
+    loop Phase 2: In FK order (categories, wallets, budgets, transactions)
         Sync->>DB: Check local tombstone (deleted_at >= record.updated_at)
         alt Superseded by tombstone
             Sync->>Sync: Skip record
