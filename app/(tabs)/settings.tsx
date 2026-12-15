@@ -18,6 +18,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Separator } from "@/components/ui/separator";
 import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
 import { useTransactionStore } from "@/store/useTransactionStore";
@@ -70,6 +71,22 @@ export default function Settings() {
                   <Ionicons name="wallet-outline" size={20} color={foregroundColor} />
                 </View>
                 <Text className="text-base font-medium">{t("manage_wallets")}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={mutedColor} />
+            </Pressable>
+          </Link>
+          <Separator />
+          <Link href="/categories" asChild>
+            <Pressable
+              className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-muted"
+              accessibilityRole="button"
+              onPressIn={() => Haptics.selectionAsync()}
+            >
+              <View className="flex-row items-center flex-1">
+                <View className="p-2 mr-3 rounded-xl bg-muted/40">
+                  <Ionicons name="pricetag-outline" size={20} color={foregroundColor} />
+                </View>
+                <Text className="text-base font-medium">{t("manage_categories")}</Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color={mutedColor} />
             </Pressable>
