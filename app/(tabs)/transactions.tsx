@@ -3,18 +3,24 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, SectionList, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, SectionList, View } from "react-native";
 import {
   TransactionCard,
   resolveTransactionDisplay,
 } from "@/components/dashboard/transaction-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MonthNavigator } from "@/components/shared/month-navigator";
+import type { DateRangeValue } from "@/components/shared/date-field";
+import { DateFieldSheet } from "@/components/shared/date-field-sheet";
+import { SegmentedControl } from "@/components/shared/segmented-control";
+import { SpendCalendar } from "@/components/transactions/spend-calendar";
 import { TransactionFilterSheet } from "@/components/transactions/transaction-filter-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
+import { useBottomSheetBackHandler } from "@/hooks/useBottomSheetBackHandler";
 import { useThemeColor } from "@/lib/colors";
+import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { groupTransactionsByDate } from "@/lib/date-utils";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
@@ -40,8 +46,25 @@ export default function Transactions() {
 
   const primaryColor = useThemeColor("--primary");
   const mutedColor = useThemeColor("--muted-foreground");
+  const formatCurrency = useCurrencyFormatter();
+  const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
 
   const filterSheetRef = useRef<BottomSheetModal>(null);
+  const rangeSheetRef = useRef<BottomSheetModal>(null);
+  const pendingRangeCallbackRef = useRef<((range: DateRangeValue | null) => void) | null>(null);
+  const [rangeInitial, setRangeInitial] = useState<DateRangeValue>({ start: null, end: null });
+  const [rangeResetKey, setRangeResetKey] = useState(0);
+  useBottomSheetBackHandler(rangeSheetRef);
+
+  const openRangePicker = (
+    current: DateRangeValue,
+    onPick: (range: DateRangeValue | null) => void,
+  ) => {
+    setRangeInitial(current);
+    pendingRangeCallbackRef.current = onPick;
+    setRangeResetKey((key) => key + 1);
+    rangeSheetRef.current?.present();
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -81,8 +104,35 @@ export default function Transactions() {
     [searchedTransactions, language, t],
   );
 
-  const activeFilterCount = Object.values(filters).filter((val) => !!val).length;
+  const activeFilterCount =
+    [filters.type, filters.walletId, filters.categoryId].filter(Boolean).length +
+    (filters.dateFrom || filters.dateTo ? 1 : 0);
   const hasActiveFilters = activeFilterCount > 0;
+  const isSearchOrFilterActive = hasActiveFilters || !!searchQuery.trim();
+
+  const searchedIncomeTotal = searchedTransactions
+    .filter((item) => item.type === "income")
+    .reduce((sum, item) => sum + item.amount, 0);
+  const searchedExpenseTotal = searchedTransactions
+    .filter((item) => item.type === "expense")
+    .reduce((sum, item) => sum + item.amount, 0);
+
+  const activeCalendarDate =
+    filters.dateFrom &&
+    filters.dateTo &&
+    filters.dateFrom.toDateString() === filters.dateTo.toDateString()
+      ? filters.dateFrom
+      : null;
+
+  const handleMonthChange = (date: Date) => {
+    if (filters.dateFrom || filters.dateTo) {
+      setFilters({ ...filters, dateFrom: undefined, dateTo: undefined });
+    }
+    setMonth(date);
+  };
+
+  const formatSignedAmount = (amount: number) =>
+    `${amount < 0 ? "-" : "+"}${formatCurrency(Math.abs(amount))}`;
 
   const monthLocale = language === "id" ? "id-ID" : "en-US";
 
@@ -91,9 +141,9 @@ export default function Transactions() {
       <View className="flex-row items-center gap-2 px-4 py-3 border-b border-border bg-card">
         <MonthNavigator
           value={currentMonth}
-          onChange={setMonth}
+          onChange={handleMonthChange}
           formatDate={(date) =>
-            date.toLocaleDateString(monthLocale, { month: "long", year: "numeric" })
+            date.toLocaleDateString(monthLocale, { month: "short", year: "numeric" })
           }
         />
 
@@ -137,6 +187,79 @@ export default function Transactions() {
         />
       </View>
 
+      <View className="px-4 pt-3">
+        <SegmentedControl
+          value={viewMode}
+          onChange={(value) => setViewMode(value)}
+          options={[
+            { label: t("list_view"), value: "list" as const, icon: "list-outline" },
+            { label: t("calendar_view"), value: "calendar" as const, icon: "calendar-outline" },
+          ]}
+        />
+      </View>
+
+      {isSearchOrFilterActive ? (
+        <View className="flex-row items-center justify-between px-4 pt-3">
+          <Text variant="small" className="text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
+            {t("search_results_count", { count: searchedTransactions.length })}
+          </Text>
+          <View className="flex-row gap-3">
+            <Text
+              variant="small"
+              className={`font-semibold ${isBalanceHidden ? "text-foreground" : "text-income"}`}
+              style={{ fontVariant: ["tabular-nums"] }}
+              numberOfLines={1}
+            >
+              {t("income")}{" "}
+              {isBalanceHidden ? "********" : formatCurrency(searchedIncomeTotal)}
+            </Text>
+            <Text
+              variant="small"
+              className={`font-semibold ${isBalanceHidden ? "text-foreground" : "text-expense"}`}
+              style={{ fontVariant: ["tabular-nums"] }}
+              numberOfLines={1}
+            >
+              {t("expense")}{" "}
+              {isBalanceHidden ? "********" : formatCurrency(searchedExpenseTotal)}
+            </Text>
+          </View>
+        </View>
+      ) : null}
+
+      {viewMode === "calendar" ? (
+        <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 24 }}>
+          <SpendCalendar
+            month={currentMonth}
+            onMonthChange={setMonth}
+            walletId={filters.walletId}
+            categoryId={filters.categoryId}
+            type={filters.type}
+            searchQuery={searchQuery}
+            activeDate={activeCalendarDate}
+            isBalanceHidden={isBalanceHidden}
+            onDayPress={(date) => {
+              if (!date) {
+                setFilters({ ...filters, dateFrom: undefined, dateTo: undefined });
+              } else {
+                setFilters({
+                  ...filters,
+                  dateFrom: new Date(date.getFullYear(), date.getMonth(), date.getDate()),
+                  dateTo: new Date(
+                    date.getFullYear(),
+                    date.getMonth(),
+                    date.getDate(),
+                    23,
+                    59,
+                    59,
+                    999,
+                  ),
+                });
+              }
+            }}
+          />
+        </ScrollView>
+      ) : (
+        <>
       {loadError && groupedTransactions.length > 0 ? (
         <View className="flex-row items-center justify-between px-4 py-2 mx-4 mt-3 rounded-xl bg-destructive/10">
           <Text className="text-sm text-destructive">{t("error_load_transactions")}</Text>
@@ -160,9 +283,33 @@ export default function Transactions() {
             }}
           />
         )}
-        renderSectionHeader={({ section: { title } }) => (
-          <Text className="mt-6 mb-3 px-4 text-sm font-medium text-muted-foreground">{title}</Text>
-        )}
+        renderSectionHeader={({ section }) => {
+          const dayNet = section.data.reduce((sum, item) => {
+            if (item.type === "income") return sum + item.amount;
+            if (item.type === "expense") return sum - item.amount;
+            return sum;
+          }, 0);
+          return (
+            <View className="flex-row items-center justify-between mt-6 mb-3 px-4">
+              <Text className="text-sm font-medium text-muted-foreground">{section.title}</Text>
+              <Text
+                variant="small"
+                className={`font-semibold ${
+                  isBalanceHidden
+                    ? "text-foreground"
+                    : dayNet > 0
+                      ? "text-income"
+                      : dayNet < 0
+                        ? "text-expense"
+                        : "text-muted-foreground"
+                }`}
+                style={{ fontVariant: ["tabular-nums"] }}
+              >
+                {isBalanceHidden ? "********" : formatSignedAmount(dayNet)}
+              </Text>
+            </View>
+          );
+        }}
         onEndReached={loadMoreTransactions}
         onEndReachedThreshold={0.5}
         ListFooterComponent={
@@ -196,8 +343,21 @@ export default function Transactions() {
           )
         }
       />
+        </>
+      )}
 
-      <TransactionFilterSheet ref={filterSheetRef} />
+      <TransactionFilterSheet ref={filterSheetRef} onRequestRangePicker={openRangePicker} />
+
+      <DateFieldSheet
+        ref={rangeSheetRef}
+        mode="range"
+        resetKey={rangeResetKey}
+        locale={monthLocale}
+        initialRangeStart={rangeInitial.start}
+        initialRangeEnd={rangeInitial.end}
+        onApplyRange={(range) => pendingRangeCallbackRef.current?.(range)}
+        onResetRange={() => pendingRangeCallbackRef.current?.(null)}
+      />
     </View>
   );
 }

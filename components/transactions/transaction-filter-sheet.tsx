@@ -3,12 +3,14 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
+import type { DateRangeValue } from "@/components/shared/date-field";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { useBottomSheetBackHandler } from "@/hooks/useBottomSheetBackHandler";
 import { useThemeColor } from "@/lib/colors";
 import { useCategoryStore } from "@/store/useCategoryStore";
+import { useSettingsStore } from "@/store/useSettingsStore";
 import { type TransactionFilters, useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
 
@@ -54,13 +56,25 @@ const FilterRadioGroup = ({ title, options, value, onSelect }: FilterRadioGroupP
   );
 };
 
-export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
+export interface TransactionFilterSheetProps {
+  onRequestRangePicker?: (
+    current: DateRangeValue,
+    onPick: (range: DateRangeValue | null) => void,
+  ) => void;
+}
+
+export const TransactionFilterSheet = forwardRef<
+  BottomSheetModal,
+  TransactionFilterSheetProps
+>(({ onRequestRangePicker }, ref) => {
   const { t } = useTranslation();
   const { dismiss } = useBottomSheetModal();
   const sheetRef = useRef<BottomSheetModal>(null);
   useImperativeHandle(ref, () => sheetRef.current as BottomSheetModal);
   useBottomSheetBackHandler(sheetRef);
   const foregroundColor = useThemeColor("--foreground");
+  const language = useSettingsStore((s) => s.language);
+  const rangeLocale = language === "id" ? "id-ID" : "en-US";
 
   const filters = useTransactionStore((state) => state.filters);
   const setFilters = useTransactionStore((state) => state.setFilters);
@@ -145,6 +159,38 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal>((_, ref) => {
               })
             }
           />
+
+          <View>
+            <Text className="text-sm font-medium text-muted-foreground mb-2">
+              {t("date_range")}
+            </Text>
+            <Pressable
+              onPress={() =>
+                onRequestRangePicker?.(
+                  {
+                    start: localFilters.dateFrom ?? null,
+                    end: localFilters.dateTo ?? null,
+                  },
+                  (range) =>
+                    setLocalFilters((prev) => ({
+                      ...prev,
+                      dateFrom: range?.start ?? undefined,
+                      dateTo: range?.end ?? undefined,
+                    })),
+                )
+              }
+              accessibilityRole="button"
+              accessibilityLabel={t("date_range")}
+              className="flex-row items-center justify-between min-h-11 px-3 rounded-lg border border-input bg-background active:opacity-70"
+            >
+              <Text variant="p" className="text-sm font-medium flex-1 min-w-0" numberOfLines={1}>
+                {localFilters.dateFrom && localFilters.dateTo
+                  ? `${localFilters.dateFrom.toLocaleDateString(rangeLocale, { day: "numeric", month: "short", year: "numeric" })} – ${localFilters.dateTo.toLocaleDateString(rangeLocale, { day: "numeric", month: "short", year: "numeric" })}`
+                  : t("preset_all_dates")}
+              </Text>
+              <Ionicons name="calendar-outline" size={16} color={foregroundColor} />
+            </Pressable>
+          </View>
 
           <FilterRadioGroup
             title={t("wallet")}
