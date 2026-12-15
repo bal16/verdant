@@ -7,6 +7,8 @@ import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
+import { EmptyState } from "@/components/shared/empty-state";
+import { ListRow } from "@/components/shared/list-row";
 import { WalletSheet } from "@/components/wallets/wallet-sheet";
 import { useThemeColor } from "@/lib/colors";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
@@ -23,7 +25,6 @@ export default function WalletsScreen() {
   const sheetRef = useRef<BottomSheetModal>(null);
   const foregroundColor = useThemeColor("--foreground");
   const primaryColor = useThemeColor("--primary");
-  const mutedColor = useThemeColor("--muted-foreground");
 
   useEffect(() => {
     fetchWallets();
@@ -53,77 +54,55 @@ export default function WalletsScreen() {
         </View>
         <Button
           variant="ghost"
-          size="icon"
-          className="h-11 w-11"
+          size="sm"
+          className="min-h-11 shrink-0"
           accessibilityLabel="Add wallet"
-          icon={<Ionicons name="add" size={24} color={foregroundColor} />}
+          icon={<Ionicons name="add" size={20} color={foregroundColor} />}
           onPress={handleAddWallet}
-        />
+        >
+          {t("new_wallet")}
+        </Button>
       </View>
 
-      <ScrollView className="flex-1 px-4 pt-4" contentContainerStyle={{ paddingBottom: 24 }}>
+      <ScrollView className="flex-1 pt-2" contentContainerStyle={{ paddingBottom: 24 }}>
         {wallets.length === 0 && walletError ? (
-          <View className="mt-10 items-center gap-3">
+          <View className="mt-10 items-center gap-3 px-4">
             <Text className="text-center text-destructive">{t("error_load_wallets")}</Text>
             <Button variant="outline" onPress={fetchWallets}>
               {t("onboarding_retry")}
             </Button>
           </View>
         ) : wallets.length === 0 ? (
-          <View className="mt-10 items-center gap-3">
-            <Text className="text-center text-muted-foreground">{t("no_wallets_found")}</Text>
-            <Button variant="outline" onPress={handleAddWallet}>
-              {t("onboarding_add_wallet")}
-            </Button>
-          </View>
+          <EmptyState
+            icon="wallet-outline"
+            title={t("no_wallets_found")}
+            actionLabel={t("onboarding_add_wallet")}
+            onAction={handleAddWallet}
+          />
         ) : null}
-        <View className="space-y-3 gap-3">
-          {wallets.map((wallet) => (
-            <Pressable
+        <View>
+          {wallets.map((wallet, index) => (
+            <ListRow
               key={wallet.id}
-              accessibilityRole="button"
-              accessibilityLabel={wallet.name}
-              className="flex-row items-center justify-between p-4 border rounded-2xl border-border bg-card active:scale-[0.98] active:bg-muted"
+              icon={(wallet.icon as any) || "wallet-outline"}
+              iconColor={primaryColor}
+              title={wallet.name}
+              subtitle={t(
+                wallet.type === "bank"
+                  ? "wallet_type_bank"
+                  : wallet.type === "e-wallet"
+                    ? "wallet_type_ewallet"
+                    : "wallet_type_cash",
+              )}
+              amountLabel={isBalanceHidden ? "********" : formatCurrency(wallet.balance)}
               onPress={() => {
                 Haptics.selectionAsync();
                 setEditingWallet(wallet);
                 sheetRef.current?.present();
               }}
-            >
-              <View className="flex-row items-center gap-4">
-                <View className="items-center justify-center w-12 h-12 rounded-xl bg-primary/10">
-                  <Ionicons
-                    name={(wallet.icon as any) || "wallet-outline"}
-                    size={24}
-                    color={primaryColor}
-                  />
-                </View>
-                <View>
-                  <Text variant="p" className="font-semibold text-lg">
-                    {wallet.name}
-                  </Text>
-                  <Text variant="small" className="text-muted-foreground capitalize">
-                    {t(
-                      wallet.type === "bank"
-                        ? "wallet_type_bank"
-                        : wallet.type === "e-wallet"
-                          ? "wallet_type_ewallet"
-                          : "wallet_type_cash",
-                    )}
-                  </Text>
-                </View>
-              </View>
-              <View className="items-end gap-1">
-                <Text
-                  variant="p"
-                  className="font-semibold text-lg"
-                  style={{ fontVariant: ["tabular-nums"] }}
-                >
-                  {isBalanceHidden ? "********" : formatCurrency(wallet.balance)}
-                </Text>
-                <Ionicons name="create-outline" size={16} color={mutedColor} />
-              </View>
-            </Pressable>
+              accessibilityLabel={wallet.name}
+              isLast={index === wallets.length - 1}
+            />
           ))}
         </View>
       </ScrollView>

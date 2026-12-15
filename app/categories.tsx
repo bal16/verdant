@@ -5,6 +5,8 @@ import { router } from "expo-router";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
+import { EmptyState } from "@/components/shared/empty-state";
+import { ListRow } from "@/components/shared/list-row";
 import { CategorySheet } from "@/components/settings/category-sheet";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
@@ -32,40 +34,22 @@ export default function CategoriesScreen() {
     sheetRef.current?.present();
   };
 
-  const renderCategoryRow = (category: Category) => (
-    <Pressable
+  const renderCategoryRow = (category: Category, index: number, listLength: number) => (
+    <ListRow
       key={category.id}
-      accessibilityRole="button"
-      accessibilityLabel={category.name}
-      className="flex-row items-center justify-between p-4 border rounded-2xl border-border bg-card active:scale-[0.98] active:bg-muted"
+      icon={(category.icon as IoniconsIconName) || "pricetag-outline"}
+      iconColor={category.color || foregroundColor}
+      title={category.name}
+      subtitle={t(category.type)}
+      trailing={<Ionicons name="chevron-forward" size={18} color={mutedColor} />}
       onPress={() => {
         Haptics.selectionAsync();
         setEditingCategory(category);
         sheetRef.current?.present();
       }}
-    >
-      <View className="flex-row items-center gap-4 flex-1 mr-3">
-        <View
-          className="items-center justify-center w-12 h-12 rounded-xl"
-          style={{ backgroundColor: `${category.color}22` }}
-        >
-          <Ionicons
-            name={(category.icon as IoniconsIconName) || "pricetag-outline"}
-            size={24}
-            color={category.color}
-          />
-        </View>
-        <View className="flex-1">
-          <Text variant="p" className="font-semibold text-lg" numberOfLines={1}>
-            {category.name}
-          </Text>
-          <Text variant="small" className="text-muted-foreground">
-            {t(category.type)}
-          </Text>
-        </View>
-      </View>
-      <Ionicons name="create-outline" size={18} color={mutedColor} />
-    </Pressable>
+      accessibilityLabel={category.name}
+      isLast={index === listLength - 1}
+    />
   );
 
   const expenseCategories = categories.filter((category) => category.type === "expense");
@@ -89,17 +73,19 @@ export default function CategoriesScreen() {
         </View>
         <Button
           variant="ghost"
-          size="icon"
-          className="h-11 w-11"
+          size="sm"
+          className="min-h-11 shrink-0"
           accessibilityLabel="Add category"
-          icon={<Ionicons name="add" size={24} color={foregroundColor} />}
+          icon={<Ionicons name="add" size={20} color={foregroundColor} />}
           onPress={handleAddCategory}
-        />
+        >
+          {t("new_category")}
+        </Button>
       </View>
 
-      <ScrollView className="flex-1 px-4 pt-4" contentContainerStyle={{ paddingBottom: 24 }}>
+      <ScrollView className="flex-1 pt-2" contentContainerStyle={{ paddingBottom: 24 }}>
         {categoryError ? (
-          <View className="mt-10 items-center gap-3">
+          <View className="mt-10 items-center gap-3 px-4">
             <Text className="text-center text-destructive">{t("error_load_categories")}</Text>
             <Button variant="outline" onPress={fetchCategories}>
               {t("onboarding_retry")}
@@ -107,18 +93,29 @@ export default function CategoriesScreen() {
           </View>
         ) : (
           <>
-            <Text className="mb-3 text-sm font-semibold text-muted-foreground">
+            <Text className="mb-1 px-4 text-sm font-semibold text-muted-foreground">
               {t("expense")} ({expenseCategories.length})
             </Text>
-            <View className="gap-3 mb-6">{expenseCategories.map(renderCategoryRow)}</View>
-            <Text className="mb-3 text-sm font-semibold text-muted-foreground">
+            <View className="mb-6">
+              {expenseCategories.map((category, index) =>
+                renderCategoryRow(category, index, expenseCategories.length),
+              )}
+            </View>
+            <Text className="mb-1 px-4 text-sm font-semibold text-muted-foreground">
               {t("income")} ({incomeCategories.length})
             </Text>
-            <View className="gap-3">{incomeCategories.map(renderCategoryRow)}</View>
+            <View>
+              {incomeCategories.map((category, index) =>
+                renderCategoryRow(category, index, incomeCategories.length),
+              )}
+            </View>
             {categories.length === 0 ? (
-              <Text className="text-center text-muted-foreground mt-10">
-                {t("no_categories_found")}
-              </Text>
+              <EmptyState
+                icon="pricetag-outline"
+                title={t("no_categories_found")}
+                actionLabel={t("new_category")}
+                onAction={handleAddCategory}
+              />
             ) : null}
           </>
         )}
