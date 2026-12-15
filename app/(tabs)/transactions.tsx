@@ -200,7 +200,11 @@ export default function Transactions() {
 
       {isSearchOrFilterActive ? (
         <View className="flex-row items-center justify-between px-4 pt-3">
-          <Text variant="small" className="text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
+          <Text
+            variant="small"
+            className="text-muted-foreground"
+            style={{ fontVariant: ["tabular-nums"] }}
+          >
             {t("search_results_count", { count: searchedTransactions.length })}
           </Text>
           <View className="flex-row gap-3">
@@ -210,8 +214,7 @@ export default function Transactions() {
               style={{ fontVariant: ["tabular-nums"] }}
               numberOfLines={1}
             >
-              {t("income")}{" "}
-              {isBalanceHidden ? "********" : formatCurrency(searchedIncomeTotal)}
+              {t("income")} {isBalanceHidden ? "********" : formatCurrency(searchedIncomeTotal)}
             </Text>
             <Text
               variant="small"
@@ -219,8 +222,7 @@ export default function Transactions() {
               style={{ fontVariant: ["tabular-nums"] }}
               numberOfLines={1}
             >
-              {t("expense")}{" "}
-              {isBalanceHidden ? "********" : formatCurrency(searchedExpenseTotal)}
+              {t("expense")} {isBalanceHidden ? "********" : formatCurrency(searchedExpenseTotal)}
             </Text>
           </View>
         </View>
@@ -260,89 +262,91 @@ export default function Transactions() {
         </ScrollView>
       ) : (
         <>
-      {loadError && groupedTransactions.length > 0 ? (
-        <View className="flex-row items-center justify-between px-4 py-2 mx-4 mt-3 rounded-xl bg-destructive/10">
-          <Text className="text-sm text-destructive">{t("error_load_transactions")}</Text>
-          <Button variant="outline" size="sm" onPress={fetchTransactions}>
-            {t("onboarding_retry")}
-          </Button>
-        </View>
-      ) : null}
-
-      <SectionList
-        className="py-2"
-        sections={groupedTransactions}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <TransactionCard
-            onPress={() => setEditingTransaction(item)}
-            isHidden={isBalanceHidden}
-            transaction={{
-              ...item,
-              ...resolveTransactionDisplay(item, wallets, t),
-            }}
-          />
-        )}
-        renderSectionHeader={({ section }) => {
-          const dayNet = section.data.reduce((sum, item) => {
-            if (item.type === "income") return sum + item.amount;
-            if (item.type === "expense") return sum - item.amount;
-            return sum;
-          }, 0);
-          return (
-            <View className="flex-row items-center justify-between mt-6 mb-3 px-4">
-              <Text className="text-sm font-medium text-muted-foreground">{section.title}</Text>
-              <Text
-                variant="small"
-                className={`font-semibold ${
-                  isBalanceHidden
-                    ? "text-foreground"
-                    : dayNet > 0
-                      ? "text-income"
-                      : dayNet < 0
-                        ? "text-expense"
-                        : "text-muted-foreground"
-                }`}
-                style={{ fontVariant: ["tabular-nums"] }}
-              >
-                {isBalanceHidden ? "********" : formatSignedAmount(dayNet)}
-              </Text>
-            </View>
-          );
-        }}
-        onEndReached={loadMoreTransactions}
-        onEndReachedThreshold={0.5}
-        ListFooterComponent={
-          hasMore ? <ActivityIndicator className="my-4" color={mutedColor} /> : null
-        }
-        ListEmptyComponent={
-          loadError ? (
-            <View className="mt-10 items-center gap-3 px-4">
-              <Text className="text-center text-destructive">{t("error_load_transactions")}</Text>
-              <Button variant="outline" onPress={fetchTransactions}>
+          {loadError && groupedTransactions.length > 0 ? (
+            <View className="flex-row items-center justify-between px-4 py-2 mx-4 mt-3 rounded-xl bg-destructive/10">
+              <Text className="text-sm text-destructive">{t("error_load_transactions")}</Text>
+              <Button variant="outline" size="sm" onPress={fetchTransactions}>
                 {t("onboarding_retry")}
               </Button>
             </View>
-          ) : hasActiveFilters || searchQuery.trim() ? (
-            <EmptyState
-              icon="search-outline"
-              title={t("no_results_filter")}
-              actionLabel={t("reset_filters")}
-              onAction={() => {
-                setFilters({});
-                setSearchQuery("");
-              }}
-            />
-          ) : (
-            <EmptyState
-              icon="receipt-outline"
-              title={t("no_transactions_yet")}
-              actionLabel={t("add_transaction")}
-              onAction={() => router.push("/add-transaction")}
-            />
-          )
-        }
-      />
+          ) : null}
+
+          <SectionList
+            className="py-2"
+            sections={groupedTransactions}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => (
+              <TransactionCard
+                onPress={() => setEditingTransaction(item)}
+                isHidden={isBalanceHidden}
+                transaction={{
+                  ...item,
+                  ...resolveTransactionDisplay(item, wallets, t),
+                }}
+              />
+            )}
+            renderSectionHeader={({ section }) => {
+              const dayNet = section.data.reduce((sum, item) => {
+                if (item.type === "income") return sum + item.amount;
+                if (item.type === "expense") return sum - item.amount;
+                return sum;
+              }, 0);
+              return (
+                <View className="flex-row items-center justify-between mt-6 mb-3 px-4">
+                  <Text className="text-sm font-medium text-muted-foreground">{section.title}</Text>
+                  <Text
+                    variant="small"
+                    className={`font-semibold ${
+                      isBalanceHidden
+                        ? "text-foreground"
+                        : dayNet > 0
+                          ? "text-income"
+                          : dayNet < 0
+                            ? "text-expense"
+                            : "text-muted-foreground"
+                    }`}
+                    style={{ fontVariant: ["tabular-nums"] }}
+                  >
+                    {isBalanceHidden ? "********" : formatSignedAmount(dayNet)}
+                  </Text>
+                </View>
+              );
+            }}
+            onEndReached={loadMoreTransactions}
+            onEndReachedThreshold={0.5}
+            ListFooterComponent={
+              hasMore ? <ActivityIndicator className="my-4" color={mutedColor} /> : null
+            }
+            ListEmptyComponent={
+              loadError ? (
+                <View className="mt-10 items-center gap-3 px-4">
+                  <Text className="text-center text-destructive">
+                    {t("error_load_transactions")}
+                  </Text>
+                  <Button variant="outline" onPress={fetchTransactions}>
+                    {t("onboarding_retry")}
+                  </Button>
+                </View>
+              ) : hasActiveFilters || searchQuery.trim() ? (
+                <EmptyState
+                  icon="search-outline"
+                  title={t("no_results_filter")}
+                  actionLabel={t("reset_filters")}
+                  onAction={() => {
+                    setFilters({});
+                    setSearchQuery("");
+                  }}
+                />
+              ) : (
+                <EmptyState
+                  icon="receipt-outline"
+                  title={t("no_transactions_yet")}
+                  actionLabel={t("add_transaction")}
+                  onAction={() => router.push("/add-transaction")}
+                />
+              )
+            }
+          />
         </>
       )}
 

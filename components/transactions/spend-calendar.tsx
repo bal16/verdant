@@ -89,7 +89,11 @@ export const SpendCalendar = ({
     });
     for (const [key, totals] of totalsByDay) {
       if (totals.net === 0) continue;
-      const displayAmount = convertIdrToDisplay(Math.abs(totals.net), displayCurrency, exchangeRate);
+      const displayAmount = convertIdrToDisplay(
+        Math.abs(totals.net),
+        displayCurrency,
+        exchangeRate,
+      );
       map.set(key, {
         label: `${totals.net < 0 ? "-" : "+"}${getSymbol(displayCurrency)}${compact.format(displayAmount)}`,
         tone: totals.net > 0 ? "income" : "expense",
