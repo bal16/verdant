@@ -1,5 +1,5 @@
 import { BottomSheetModal, useBottomSheetModal } from "@gorhom/bottom-sheet";
-import { forwardRef, useEffect, useState } from "react";
+import { forwardRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 import { DateRangeValue } from "@/components/shared/date-field";
@@ -62,16 +62,17 @@ export const DateFieldSheet = forwardRef<BottomSheetModal, DateFieldSheetProps>(
       end: initialRangeEnd ?? null,
     });
 
-    const resetFromInitial = () => {
+    // Adjust state during render when owners bump resetKey before
+    // presenting: re-seeds temp state before commit so the presented
+    // sheet never shows stale picks. An effect keyed on resetKey would
+    // lag one commit behind and need suppressed exhaustive-deps.
+    const [prevResetKey, setPrevResetKey] = useState(resetKey);
+    if (resetKey !== prevResetKey) {
+      setPrevResetKey(resetKey);
       setViewingMonth(firstOfMonth(initialDate ?? initialRangeStart ?? new Date()));
       setTempDate(startOfDay(initialDate ?? new Date()));
       setTempRange({ start: initialRangeStart ?? null, end: initialRangeEnd ?? null });
-    };
-
-    useEffect(() => {
-      resetFromInitial();
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [resetKey]);
+    }
 
     const today = startOfDay(new Date());
     const yesterday = new Date(today);
