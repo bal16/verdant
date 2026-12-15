@@ -5,7 +5,7 @@ import * as Haptics from "expo-haptics";
 import { Tabs, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
 import { useTransactionStore } from "@/store/useTransactionStore";
@@ -30,6 +30,14 @@ const TabBar = ({ state, descriptors, navigation, insets }: BottomTabBarProps) =
   const backgroundColor = useThemeColor("--background");
   const borderColor = useThemeColor("--border");
   const mutedColor = useThemeColor("--muted-foreground");
+  const { width: windowWidth } = useWindowDimensions();
+  const showTabLabels = windowWidth >= 360;
+  const transactionCount = useTransactionStore((state) => state.transactions.length);
+  const dashboardTransactionCount = useTransactionStore(
+    (state) => state.dashboardTransactions.length,
+  );
+  const showQuickAddLabel = transactionCount === 0 && dashboardTransactionCount === 0;
+  const quickAddSize = showQuickAddLabel ? 48 : 56;
 
   const renderTab = (route: (typeof state.routes)[number], index: number) => {
     const descriptor = descriptors[route.key];
@@ -61,9 +69,11 @@ const TabBar = ({ state, descriptors, navigation, insets }: BottomTabBarProps) =
         style={{ minHeight: 56 }}
       >
         <Ionicons name={isFocused ? config.iconFocused : config.icon} size={24} color={tintColor} />
-        <Text className="text-xs" style={{ color: tintColor }} numberOfLines={1}>
-          {title}
-        </Text>
+        {showTabLabels ? (
+          <Text className="text-xs" style={{ color: tintColor }} numberOfLines={1}>
+            {title}
+          </Text>
+        ) : null}
       </Pressable>
     );
   };
@@ -90,15 +100,29 @@ const TabBar = ({ state, descriptors, navigation, insets }: BottomTabBarProps) =
     >
       {firstHalf.map((route, index) => renderTab(route, index))}
       <View className="flex-1 items-center justify-center">
-        <Pressable
-          onPress={handleQuickAdd}
-          accessibilityRole="button"
-          accessibilityLabel={t("quick_add")}
-          className="items-center justify-center rounded-full shadow-lg active:scale-95"
-          style={{ backgroundColor: primaryColor, width: 56, height: 56, minHeight: 56 }}
-        >
-          <Ionicons name="add" size={28} color={primaryForegroundColor} />
-        </Pressable>
+        <View className="items-center" style={{ transform: [{ translateY: -10 }] }}>
+          <Pressable
+            onPress={handleQuickAdd}
+            accessibilityRole="button"
+            accessibilityLabel={t("quick_add")}
+            className="items-center justify-center rounded-full shadow-lg active:scale-95"
+            style={{
+              backgroundColor: primaryColor,
+              borderWidth: 3,
+              borderColor: backgroundColor,
+              width: quickAddSize,
+              height: quickAddSize,
+              minHeight: quickAddSize,
+            }}
+          >
+            <Ionicons name="add" size={28} color={primaryForegroundColor} />
+          </Pressable>
+          {showQuickAddLabel ? (
+            <Text className="text-[10px] mt-0.5" style={{ color: mutedColor }} numberOfLines={1}>
+              {t("add_short")}
+            </Text>
+          ) : null}
+        </View>
       </View>
       {secondHalf.map((route, index) => renderTab(route, index + firstHalf.length))}
     </View>
