@@ -252,15 +252,43 @@ export default function RootLayout() {
         <ThemeProvider defaultTheme="system">
           <SafeArea variant="default" edges={["top", "left", "right"]}>
             <AppLockGate>
-              <Stack screenOptions={{ headerShown: false }}>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  animation: "slide_from_right",
+                  gestureEnabled: true,
+                }}
+              >
                 <Stack.Screen
                   name="onboarding"
                   options={{ headerShown: false, gestureEnabled: false }}
                 />
                 <Stack.Screen name="(tabs)" />
-                <Stack.Screen name="wallets" options={{ presentation: "modal" }} />
-                <Stack.Screen name="categories" options={{ presentation: "modal" }} />
-                <Stack.Screen name="add-transaction" options={{ presentation: "modal" }} />
+                <Stack.Screen
+                  name="wallets"
+                  options={{
+                    presentation: "modal",
+                    animation: "slide_from_bottom",
+                    gestureEnabled: true,
+                  }}
+                />
+                <Stack.Screen
+                  name="categories"
+                  options={{
+                    presentation: "modal",
+                    animation: "slide_from_bottom",
+                    gestureEnabled: true,
+                  }}
+                />
+                {/* Gesture dismiss disabled so a half-entered transaction is never discarded by an accidental swipe; close button/back remain. */}
+                <Stack.Screen
+                  name="add-transaction"
+                  options={{
+                    presentation: "modal",
+                    animation: "slide_from_bottom",
+                    gestureEnabled: false,
+                  }}
+                />
               </Stack>
             </AppLockGate>
           </SafeArea>

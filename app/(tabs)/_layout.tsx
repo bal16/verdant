@@ -149,7 +149,14 @@ export default function TabsLayout() {
 
   return (
     <>
-      <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
+      <Tabs
+        tabBar={(props) => <TabBar {...props} />}
+        screenOptions={{
+          headerShown: false,
+          animation: "fade",
+          transitionSpec: { animation: "timing", config: { duration: 200 } },
+        }}
+      >
         {tabs.map((tab) => (
           <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title }} />
         ))}
