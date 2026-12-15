@@ -1,9 +1,9 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Text } from "@/components/ui/text";
 import type { TransactionType } from "@/hooks/useTransactionForm";
+import { useThemeColor } from "@/lib/colors";
 import { cn } from "@/lib/utils";
 
 interface Category {
@@ -11,6 +11,7 @@ interface Category {
   name: string;
   icon: string;
   type: string;
+  totalTransactions?: number;
 }
 
 export interface CategorySelectorProps {
@@ -27,117 +28,71 @@ export const CategorySelector = ({
   setSelectedCategory,
 }: CategorySelectorProps) => {
   const { t } = useTranslation();
+  const primaryForegroundColor = useThemeColor("--primary-foreground");
+
   if (transactionType === "transfer") {
     return null;
   }
 
-  const filteredCategories = categories.filter((c) => c.type === transactionType);
-  const initialCategories = filteredCategories.slice(0, 4);
-  const collapsibleCategories = filteredCategories.slice(4);
+  // Frequent categories first so the usual choice is visible without hunting.
+  const filteredCategories = categories
+    .filter((c) => c.type === transactionType)
+    .sort((a, b) => (b.totalTransactions ?? 0) - (a.totalTransactions ?? 0));
 
   return (
     <View className="px-4 pb-6">
-      <Collapsible>
-        <View className="flex-row items-center justify-between mb-3">
-          <Text className="text-sm font-semibold text-muted-foreground">{t("category")}</Text>
-          {collapsibleCategories.length > 0 && (
-            <CollapsibleTrigger>
-              <Text className="font-semibold text-primary">{t("more")}</Text>
-            </CollapsibleTrigger>
-          )}
-        </View>
+      <Text className="text-sm font-semibold text-muted-foreground mb-3">{t("category")}</Text>
 
-        {filteredCategories.length === 0 && (
-          <Text className="py-4 text-sm text-center text-muted-foreground">
-            {t("no_categories_found")}
-          </Text>
-        )}
+      {filteredCategories.length === 0 && (
+        <Text className="py-4 text-sm text-center text-muted-foreground">
+          {t("no_categories_found")}
+        </Text>
+      )}
 
-        <View className="flex-row flex-wrap justify-center gap-4">
-          {initialCategories.map((category) => (
+      <View className="flex-row flex-wrap justify-center gap-4">
+        {filteredCategories.map((category) => {
+          const isSelected = selectedCategory === category.id;
+          return (
             <Pressable
               key={category.id}
               onPress={() => setSelectedCategory(category.id)}
               accessibilityRole="radio"
-              accessibilityState={{ selected: selectedCategory === category.id }}
+              accessibilityState={{ selected: isSelected }}
               accessibilityLabel={category.name}
-              className="items-center w-20 space-y-2"
+              className="items-center w-20"
             >
               <View
-                className={`size-14 items-center justify-center rounded-2xl border-2 ${
-                  selectedCategory === category.id
-                    ? "bg-primary/20 border-primary"
-                    : "bg-card border-transparent"
-                }`}
+                className={cn(
+                  "size-14 items-center justify-center rounded-2xl border-2",
+                  isSelected ? "bg-primary/20 border-primary" : "bg-card border-transparent",
+                )}
               >
-                <Text
-                  className={
-                    selectedCategory === category.id ? "text-primary" : "text-muted-foreground"
-                  }
-                >
+                <Text className={isSelected ? "text-primary" : "text-muted-foreground"}>
                   <Ionicons
                     name={category.icon as IoniconsIconName}
                     size={28}
                     color="currentColor"
                   />
                 </Text>
+                {isSelected ? (
+                  <View className="absolute -top-1.5 -right-1.5 size-5 rounded-full bg-primary items-center justify-center">
+                    <Ionicons name="checkmark" size={12} color={primaryForegroundColor} />
+                  </View>
+                ) : null}
               </View>
               <Text
                 className={cn(
-                  "text-center",
-                  `text-xs font-semibold ${
-                    selectedCategory === category.id ? "text-primary" : "text-muted-foreground"
-                  }`,
+                  "text-center text-xs leading-4 font-semibold h-8 mt-2",
+                  isSelected ? "text-primary" : "text-muted-foreground",
                 )}
+                numberOfLines={2}
               >
                 {category.name}
               </Text>
             </Pressable>
-          ))}
-        </View>
-
-        <CollapsibleContent>
-          <View className="flex-row flex-wrap justify-center gap-4 mt-4">
-            {collapsibleCategories.map((category) => (
-              <Pressable
-                key={category.id}
-                onPress={() => setSelectedCategory(category.id)}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: selectedCategory === category.id }}
-                accessibilityLabel={category.name}
-                className="items-center w-20 space-y-2"
-              >
-                <View
-                  className={`size-14 items-center justify-center rounded-2xl border-2 ${
-                    selectedCategory === category.id
-                      ? "bg-primary/20 border-primary"
-                      : "bg-card border-transparent"
-                  }`}
-                >
-                  <Text
-                    className={
-                      selectedCategory === category.id ? "text-primary" : "text-muted-foreground"
-                    }
-                  >
-                    <Ionicons
-                      name={category.icon as IoniconsIconName}
-                      size={28}
-                      color="currentColor"
-                    />
-                  </Text>
-                </View>
-                <Text
-                  className={`text-xs font-semibold text-center ${
-                    selectedCategory === category.id ? "text-primary" : "text-muted-foreground"
-                  }`}
-                >
-                  {category.name}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </CollapsibleContent>
-      </Collapsible>
+          );
+        })}
+      </View>
     </View>
   );
 };

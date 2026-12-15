@@ -1,6 +1,7 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { SegmentedControl } from "@/components/shared/segmented-control";
 import { Numpad, numpadKeys } from "@/components/transactions/numpad";
 import { AmountDisplay } from "@/components/transactions/amount-display";
 import { CategorySelector } from "@/components/transactions/category-selector";
@@ -65,46 +66,40 @@ export default function AddTransactionScreen() {
               </Pressable>
             </View>
           </View>
-          <View className="flex-row p-1 bg-muted/50 rounded-xl">
-            {[
-              { label: t("expense"), value: "expense" },
-              { label: t("income"), value: "income" },
-              { label: t("transfer"), value: "transfer" },
-            ].map((type) => (
-              <Pressable
-                key={type.value}
-                onPress={() => actions.handleTypeChange(type.value as TransactionType)}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: state.transactionType === type.value }}
-                accessibilityLabel={type.label}
-                className={`flex-1 min-h-11 items-center justify-center px-3 rounded-lg ${
-                  state.transactionType === type.value
-                    ? state.transactionType === "expense"
-                      ? "bg-expense"
-                      : state.transactionType === "income"
-                        ? "bg-income"
-                        : "bg-primary"
-                    : "bg-transparent"
-                }`}
-              >
-                <Text
-                  className={`text-sm font-medium ${
-                    state.transactionType === type.value
-                      ? state.transactionType === "expense"
-                        ? "text-white"
-                        : "text-primary-foreground"
-                      : "text-muted-foreground"
-                  }`}
-                >
-                  {type.label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          <SegmentedControl<TransactionType>
+            value={state.transactionType}
+            onChange={(value) => actions.handleTypeChange(value)}
+            options={[
+              {
+                label: t("expense"),
+                value: "expense",
+                icon: "trending-down-outline",
+                activeClassName: "bg-expense/15 border-expense/40",
+                activeTextClassName: "text-expense",
+              },
+              {
+                label: t("income"),
+                value: "income",
+                icon: "trending-up-outline",
+                activeClassName: "bg-income/15 border-income/40",
+                activeTextClassName: "text-income",
+              },
+              {
+                label: t("transfer"),
+                value: "transfer",
+                icon: "swap-horizontal-outline",
+                activeClassName: "bg-primary/15 border-primary/40",
+                activeTextClassName: "text-primary",
+              },
+            ]}
+          />
         </View>
 
         <View className="flex-1">
-          <ScrollView keyboardShouldPersistTaps="handled">
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ paddingBottom: 16 }}
+          >
             <AmountDisplay
               transactionType={state.transactionType}
               currencySymbol={state.currencySymbol}
@@ -161,6 +156,11 @@ export default function AddTransactionScreen() {
                   ? t("save_income")
                   : t("save_transfer")}
             </Button>
+            {!state.isValid && !state.validationError ? (
+              <Text variant="small" className="text-center text-muted-foreground mt-2">
+                {t("enter_amount")}
+              </Text>
+            ) : null}
           </View>
         </View>
       </KeyboardAvoidingView>

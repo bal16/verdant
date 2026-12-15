@@ -1,4 +1,3 @@
-import Ionicons from "@react-native-vector-icons/ionicons";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, View } from "react-native";
@@ -8,11 +7,12 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DateSheet } from "@/components/shared/date-sheet";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import type { TransactionType } from "@/hooks/useTransactionForm";
 import { useThemeColor } from "@/lib/colors";
+import { useSettingsStore } from "@/store/useSettingsStore";
 
 const ReanimatedBlink = ({ children }: { children: ReactNode }) => {
   const opacity = useSharedValue(1);
@@ -52,14 +52,19 @@ const ReanimatedBlink = ({ children }: { children: ReactNode }) => {
   return <Animated.View style={animatedStyle}>{children}</Animated.View>;
 };
 
-const formatHumanDate = (date: Date, todayLabel: string, yesterdayLabel: string) => {
+const formatHumanDate = (
+  date: Date,
+  todayLabel: string,
+  yesterdayLabel: string,
+  locale: string,
+) => {
   const today = new Date();
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
 
   if (date.toDateString() === today.toDateString()) return todayLabel;
   if (date.toDateString() === yesterday.toDateString()) return yesterdayLabel;
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return date.toLocaleDateString(locale, { month: "short", day: "numeric" });
 };
 
 export interface AmountDisplayProps {
@@ -85,8 +90,10 @@ export const AmountDisplay = ({
 }: AmountDisplayProps) => {
   const { t } = useTranslation();
   const mutedColor = useThemeColor("--muted-foreground");
+  const language = useSettingsStore((s) => s.language);
+  const locale = language === "id" ? "id-ID" : "en-US";
   return (
-    <View className="items-center py-6 border-b border-border">
+    <View className="items-center py-5 border-b border-border">
       <View className="flex-row items-baseline space-x-2">
         <Text
           className={`text-2xl font-semibold ${
@@ -126,12 +133,11 @@ export const AmountDisplay = ({
         </View>
       </View>
 
-      <View className="flex-row items-center mt-6 space-x-2 w-72">
-        <DatePicker
+      <View className="flex-row items-center gap-2 self-stretch px-4 mt-6">
+        <DateSheet
           value={transactionDate}
           onChange={setTransactionDate}
-          formatDate={(date) => formatHumanDate(date, t("today"), t("yesterday"))}
-          className="bg-transparent border-border px-3 min-h-[44px] w-[120px]"
+          formatDate={(date) => formatHumanDate(date, t("today"), t("yesterday"), locale)}
         />
         <Input
           value={notes}
@@ -140,12 +146,7 @@ export const AmountDisplay = ({
           placeholder={t("note_placeholder")}
           placeholderTextColor={mutedColor}
           returnKeyType="done"
-          className="flex-1 px-4 min-h-[44px] text-sm border rounded-lg border-border"
-          leadingIcon={
-            <Text className="mr-3 text-muted-foreground">
-              <Ionicons name="pencil-outline" size={16} color="currentColor" />
-            </Text>
-          }
+          className="flex-1 px-4 min-h-[44px] text-sm border rounded-lg border-border bg-transparent"
         />
       </View>
       {validationError && (
