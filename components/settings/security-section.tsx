@@ -9,6 +9,7 @@ import { useThemeColor } from "@/lib/colors";
 import { deletePin, hasPin, setPin, verifyPin } from "@/services/secure-pin.service";
 import { useBottomSheetBackHandler } from "@/hooks/useBottomSheetBackHandler";
 import { useSettingsStore } from "@/store/useSettingsStore";
+import { PinDotsInput } from "@/components/app-lock/pin-dots-input";
 import { SettingRow } from "@/components/settings/setting-row";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Separator } from "@/components/ui/separator";
@@ -40,6 +41,24 @@ export const SecuritySection = () => {
   const mutedColor = useThemeColor("--muted-foreground");
   const primaryColor = useThemeColor("--primary");
   const primaryForegroundColor = useThemeColor("--primary-foreground");
+
+  const confirmPinInputRef = useRef<TextInput>(null);
+  const nextPinInputRef = useRef<TextInput>(null);
+  const confirmNextPinInputRef = useRef<TextInput>(null);
+
+  // Hybrid Settings flow: entering the 4th digit moves focus to the next
+  // field, but submission stays explicit via the Save/Change button.
+  const handlePinChange = (
+    value: string,
+    setter: (value: string) => void,
+    nextInputRef?: { current: TextInput | null },
+  ) => {
+    const sanitized = value.replace(/\D/g, "").slice(0, 4);
+    setter(sanitized);
+    if (sanitized.length === 4) {
+      nextInputRef?.current?.focus();
+    }
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -251,7 +270,7 @@ export const SecuritySection = () => {
       </View>
 
       {/* Set PIN Sheet */}
-      <BottomSheet ref={setPinSheetRef} snapPoints={["55%"]} enableDynamicSizing={false}>
+      <BottomSheet ref={setPinSheetRef} snapPoints={["75%"]} enableDynamicSizing={false}>
         <View className="pb-6">
           <Text variant="h3" className="mb-1 text-center">
             {t("set_pin", "Set PIN")}
@@ -265,7 +284,7 @@ export const SecuritySection = () => {
           </Text>
           <TextInput
             value={newPin}
-            onChangeText={(v) => setNewPin(v.replace(/\D/g, "").slice(0, 4))}
+            onChangeText={(v) => handlePinChange(v, setNewPin, confirmPinInputRef)}
             maxLength={4}
             keyboardType="number-pad"
             secureTextEntry
@@ -274,13 +293,15 @@ export const SecuritySection = () => {
             className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
             accessibilityLabel="New PIN"
           />
+          <PinDotsInput filledCount={newPin.length} />
 
           <Text variant="small" className="mb-2 mt-4 font-semibold text-muted-foreground">
             {t("confirm_pin", "Confirm PIN")}
           </Text>
           <TextInput
+            ref={confirmPinInputRef}
             value={confirmPin}
-            onChangeText={(v) => setConfirmPin(v.replace(/\D/g, "").slice(0, 4))}
+            onChangeText={(v) => handlePinChange(v, setConfirmPin)}
             maxLength={4}
             keyboardType="number-pad"
             secureTextEntry
@@ -289,6 +310,7 @@ export const SecuritySection = () => {
             className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
             accessibilityLabel="Confirm PIN"
           />
+          <PinDotsInput filledCount={confirmPin.length} />
 
           {setPinError ? (
             <Text variant="small" className="mt-3 text-center font-medium text-destructive">
@@ -315,7 +337,7 @@ export const SecuritySection = () => {
       </BottomSheet>
 
       {/* Change PIN Sheet */}
-      <BottomSheet ref={changePinSheetRef} snapPoints={["70%"]} enableDynamicSizing={false}>
+      <BottomSheet ref={changePinSheetRef} snapPoints={["95%"]} enableDynamicSizing={false}>
         <View className="pb-6">
           <Text variant="h3" className="mb-1 text-center">
             {t("change_pin", "Change PIN")}
@@ -329,7 +351,7 @@ export const SecuritySection = () => {
           </Text>
           <TextInput
             value={oldPin}
-            onChangeText={(v) => setOldPin(v.replace(/\D/g, "").slice(0, 4))}
+            onChangeText={(v) => handlePinChange(v, setOldPin, nextPinInputRef)}
             maxLength={4}
             keyboardType="number-pad"
             secureTextEntry
@@ -338,13 +360,15 @@ export const SecuritySection = () => {
             className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
             accessibilityLabel="Current PIN"
           />
+          <PinDotsInput filledCount={oldPin.length} />
 
           <Text variant="small" className="mb-2 mt-4 font-semibold text-muted-foreground">
             {t("new_pin", "New PIN")}
           </Text>
           <TextInput
+            ref={nextPinInputRef}
             value={nextPin}
-            onChangeText={(v) => setNextPin(v.replace(/\D/g, "").slice(0, 4))}
+            onChangeText={(v) => handlePinChange(v, setNextPin, confirmNextPinInputRef)}
             maxLength={4}
             keyboardType="number-pad"
             secureTextEntry
@@ -353,13 +377,15 @@ export const SecuritySection = () => {
             className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
             accessibilityLabel="New PIN"
           />
+          <PinDotsInput filledCount={nextPin.length} />
 
           <Text variant="small" className="mb-2 mt-4 font-semibold text-muted-foreground">
             {t("confirm_new_pin", "Confirm New PIN")}
           </Text>
           <TextInput
+            ref={confirmNextPinInputRef}
             value={confirmNextPin}
-            onChangeText={(v) => setConfirmNextPin(v.replace(/\D/g, "").slice(0, 4))}
+            onChangeText={(v) => handlePinChange(v, setConfirmNextPin)}
             maxLength={4}
             keyboardType="number-pad"
             secureTextEntry
@@ -368,6 +394,7 @@ export const SecuritySection = () => {
             className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
             accessibilityLabel="Confirm New PIN"
           />
+          <PinDotsInput filledCount={confirmNextPin.length} />
 
           {changePinError ? (
             <Text variant="small" className="mt-3 text-center font-medium text-destructive">
