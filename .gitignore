@@ -31,7 +31,9 @@ yarn-error.*
 *.pem
 
 # local env files
-.env*.local
+.env
+.env.*
+!.env.example
 
 # typescript
 *.tsbuildinfo
@@ -48,10 +50,5 @@ assets/images/.original/
 /ios
 /android
 /jdk-*/
-/docs/superpowers/
-docs/adr/
-/docs/draft_issues.md
-CONTEXT.md
 openjdk-17.0.2_linux-x64_bin.tar.gz
-my-upload-key.keystore
-.gitignore
+*.keystore
