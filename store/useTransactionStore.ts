@@ -17,6 +17,8 @@ export interface TransactionFilters {
   walletId?: string;
   categoryId?: string;
   type?: "income" | "expense" | "transfer";
+  dateFrom?: Date;
+  dateTo?: Date;
 }
 
 interface TransactionState {
@@ -62,7 +64,8 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
   fetchTransactions: () => {
     try {
       const { currentMonth, filters } = get();
-      const { data, nextCursor } = getTransactions(20, undefined, currentMonth, filters);
+      const month = filters.dateFrom || filters.dateTo ? undefined : currentMonth;
+      const { data, nextCursor } = getTransactions(20, undefined, month, filters);
       set({ transactions: data, cursor: nextCursor, hasMore: !!nextCursor, error: null });
     } catch (error) {
       logger.error("Failed to fetch transactions", { err: error, cause: error });
@@ -83,12 +86,8 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
     if (!state.hasMore || !state.cursor) return;
 
     try {
-      const { data, nextCursor } = getTransactions(
-        20,
-        state.cursor,
-        state.currentMonth,
-        state.filters,
-      );
+      const month = state.filters.dateFrom || state.filters.dateTo ? undefined : state.currentMonth;
+      const { data, nextCursor } = getTransactions(20, state.cursor, month, state.filters);
       set({
         transactions: [...state.transactions, ...data],
         cursor: nextCursor,

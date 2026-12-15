@@ -36,7 +36,13 @@ export const getTransactions = (
   limit = 20,
   cursor?: { transactionDate: Date; id: string },
   month?: Date,
-  filters?: { walletId?: string; categoryId?: string; type?: "income" | "expense" | "transfer" },
+  filters?: {
+    walletId?: string;
+    categoryId?: string;
+    type?: "income" | "expense" | "transfer";
+    dateFrom?: Date;
+    dateTo?: Date;
+  },
 ): { data: Transaction[]; nextCursor: { transactionDate: Date; id: string } | null } => {
   try {
     const conditions = [];
@@ -50,6 +56,28 @@ export const getTransactions = (
           lte(Transactions.transactionDate, endOfMonth),
         ),
       );
+    }
+
+    if (filters?.dateFrom) {
+      const startOfDay = new Date(
+        filters.dateFrom.getFullYear(),
+        filters.dateFrom.getMonth(),
+        filters.dateFrom.getDate(),
+      );
+      conditions.push(gte(Transactions.transactionDate, startOfDay));
+    }
+
+    if (filters?.dateTo) {
+      const endOfDay = new Date(
+        filters.dateTo.getFullYear(),
+        filters.dateTo.getMonth(),
+        filters.dateTo.getDate(),
+        23,
+        59,
+        59,
+        999,
+      );
+      conditions.push(lte(Transactions.transactionDate, endOfDay));
     }
 
     if (filters?.walletId) {
