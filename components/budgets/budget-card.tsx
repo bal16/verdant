@@ -12,6 +12,7 @@ export interface BudgetCardProps {
     spent: number;
     total: number;
     icon: IoniconsIconName;
+    periodLabel?: string;
   };
   onPress?: () => void;
 }
@@ -54,6 +55,11 @@ export const BudgetCard = ({ budget }: BudgetCardProps) => {
             >
               {formatCurrency(budget.spent)} / {formatCurrency(budget.total)}
             </Text>
+            {budget.periodLabel ? (
+              <Text variant="small" className="mt-0.5 text-muted-foreground" numberOfLines={1}>
+                {budget.periodLabel}
+              </Text>
+            ) : null}
           </View>
         </View>
         <View className="items-end justify-center">

@@ -17,6 +17,15 @@ export interface BudgetsViewProps {
   selectedYear?: number;
 }
 
+const formatBudgetPeriodRange = (startDate: Date, endDate: Date, locale: string) => {
+  const formatter = new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  return `${formatter.format(startDate)} – ${formatter.format(endDate)}`;
+};
+
 export const BudgetsView = ({ selectedMonth, selectedYear }: BudgetsViewProps) => {
   const { t } = useTranslation();
   const budgets = useBudgetStore((state) => state.budgets);
@@ -31,10 +40,22 @@ export const BudgetsView = ({ selectedMonth, selectedYear }: BudgetsViewProps) =
     fetchBudgets();
   }, [fetchBudgets]);
   const now = new Date();
-  const currentMonth = new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-US", {
+  const monthLocale = language === "id" ? "id-ID" : "en-US";
+  const viewedYear = selectedYear ?? now.getFullYear();
+  const viewedMonth = selectedMonth ?? now.getMonth();
+  const currentMonth = new Intl.DateTimeFormat(monthLocale, {
     month: "long",
     year: "numeric",
-  }).format(new Date(selectedYear ?? now.getFullYear(), selectedMonth ?? now.getMonth(), 1));
+  }).format(new Date(viewedYear, viewedMonth, 1));
+  // The heading names the viewed month, so only budgets overlapping that month
+  // belong in the list; each card still shows its own period and spent total.
+  const monthStart = new Date(viewedYear, viewedMonth, 1);
+  const monthEnd = new Date(viewedYear, viewedMonth + 1, 0, 23, 59, 59, 999);
+  const visibleBudgets = budgets.filter(
+    (budget) =>
+      budget.startDate.getTime() <= monthEnd.getTime() &&
+      budget.endDate.getTime() >= monthStart.getTime(),
+  );
 
   return (
     <View className="flex-1 bg-background text-foreground">
@@ -56,13 +77,13 @@ export const BudgetsView = ({ selectedMonth, selectedYear }: BudgetsViewProps) =
             </Button>
           </View>
         ) : null}
-        {budgets.length === 0 && !budgetError ? (
+        {visibleBudgets.length === 0 && !budgetError ? (
           <EmptyState icon="wallet-outline" title={t("no_budgets_found")} />
         ) : null}
         <View className="mb-4">
-          {budgets.map((budget, index) => (
+          {visibleBudgets.map((budget) => (
             <Pressable
-              key={index}
+              key={budget.id}
               accessibilityRole="button"
               accessibilityLabel={budget.categoryName ?? undefined}
               onPress={() => {
@@ -78,6 +99,11 @@ export const BudgetsView = ({ selectedMonth, selectedYear }: BudgetsViewProps) =
                   spent: budget.totalSpent!,
                   total: budget.amount,
                   icon: budget.categoryIcon as IoniconsIconName,
+                  periodLabel: formatBudgetPeriodRange(
+                    budget.startDate,
+                    budget.endDate,
+                    monthLocale,
+                  ),
                 }}
               />
             </Pressable>
