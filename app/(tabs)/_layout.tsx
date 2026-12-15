@@ -6,6 +6,7 @@ import { Tabs, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, useWindowDimensions, View } from "react-native";
+import { AnimatedPressable } from "@/components/shared/animated-pressable";
 import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
 import { useTransactionStore } from "@/store/useTransactionStore";
@@ -101,11 +102,11 @@ const TabBar = ({ state, descriptors, navigation, insets }: BottomTabBarProps) =
       {firstHalf.map((route, index) => renderTab(route, index))}
       <View className="flex-1 items-center justify-center">
         <View className="items-center" style={{ transform: [{ translateY: -10 }] }}>
-          <Pressable
+          <AnimatedPressable
             onPress={handleQuickAdd}
             accessibilityRole="button"
             accessibilityLabel={t("quick_add")}
-            className="items-center justify-center rounded-full shadow-lg active:scale-95"
+            className="items-center justify-center rounded-full shadow-lg"
             style={{
               backgroundColor: primaryColor,
               borderWidth: 3,
@@ -116,7 +117,7 @@ const TabBar = ({ state, descriptors, navigation, insets }: BottomTabBarProps) =
             }}
           >
             <Ionicons name="add" size={28} color={primaryForegroundColor} />
-          </Pressable>
+          </AnimatedPressable>
           {showQuickAddLabel ? (
             <Text className="text-[10px] mt-0.5" style={{ color: mutedColor }} numberOfLines={1}>
               {t("add_short")}
