@@ -1,9 +1,11 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
+import Constants from "expo-constants";
 import * as Haptics from "expo-haptics";
-import { Link } from "expo-router";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { SettingRow } from "@/components/settings/setting-row";
 import { PreferencesSection } from "@/components/settings/preferences-section";
 import { SecuritySection } from "@/components/settings/security-section";
 import { SyncCard } from "@/components/settings/sync-card";
@@ -29,9 +31,9 @@ export default function Settings() {
   const deleteAllTransactions = useTransactionStore((state) => state.deleteAllTransactions);
   const fetchWallets = useWalletStore((state) => state.fetchWallets);
   const { t } = useTranslation();
-  const foregroundColor = useThemeColor("--foreground");
+  const router = useRouter();
   const mutedColor = useThemeColor("--muted-foreground");
-  const destructiveColor = useThemeColor("--destructive");
+  const appVersion = Constants.expoConfig?.version ?? "1.0.0";
 
   const handleDeleteRecords = () => {
     deleteAllTransactions();
@@ -41,7 +43,7 @@ export default function Settings() {
 
   return (
     <View className="flex-1 pt-1 bg-background">
-      <View className="items-center px-6 pt-2 pb-6">
+      <View className="px-6 pt-2 pb-6">
         <Text variant="h3" className="font-bold">
           {t("settings")}
         </Text>
@@ -60,37 +62,25 @@ export default function Settings() {
         {/* Configuration */}
         <SectionTitle title={t("configuration")} />
         <View className="mx-4 mb-6 overflow-hidden border rounded-2xl border-border bg-card">
-          <Link href="/wallets" asChild>
-            <Pressable
-              className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-muted"
-              accessibilityRole="button"
-              onPressIn={() => Haptics.selectionAsync()}
-            >
-              <View className="flex-row items-center flex-1">
-                <View className="p-2 mr-3 rounded-xl bg-muted/40">
-                  <Ionicons name="wallet-outline" size={20} color={foregroundColor} />
-                </View>
-                <Text className="text-base font-medium">{t("manage_wallets")}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color={mutedColor} />
-            </Pressable>
-          </Link>
+          <SettingRow
+            icon="wallet-outline"
+            title={t("manage_wallets")}
+            onPress={() => {
+              Haptics.selectionAsync();
+              router.push("/wallets");
+            }}
+            trailing={<Ionicons name="chevron-forward" size={16} color={mutedColor} />}
+          />
           <Separator />
-          <Link href="/categories" asChild>
-            <Pressable
-              className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-muted"
-              accessibilityRole="button"
-              onPressIn={() => Haptics.selectionAsync()}
-            >
-              <View className="flex-row items-center flex-1">
-                <View className="p-2 mr-3 rounded-xl bg-muted/40">
-                  <Ionicons name="pricetag-outline" size={20} color={foregroundColor} />
-                </View>
-                <Text className="text-base font-medium">{t("manage_categories")}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color={mutedColor} />
-            </Pressable>
-          </Link>
+          <SettingRow
+            icon="pricetag-outline"
+            title={t("manage_categories")}
+            onPress={() => {
+              Haptics.selectionAsync();
+              router.push("/categories");
+            }}
+            trailing={<Ionicons name="chevron-forward" size={16} color={mutedColor} />}
+          />
         </View>
 
         {/* Preferences */}
@@ -102,31 +92,22 @@ export default function Settings() {
         <SecuritySection />
 
         {/* Danger Zone */}
-        {/* <SectionTitle title="Danger Zone" /> */}
+        <SectionTitle title={t("danger_zone")} />
         <View className="mx-4 mb-8 overflow-hidden border rounded-2xl border-border bg-card">
-          <Pressable
-            className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-destructive/10"
-            accessibilityRole="button"
-            accessible={true}
+          <SettingRow
+            icon="trash-outline"
+            title={t("delete_all_records")}
+            subtitle={t("danger_zone_subtitle")}
+            destructive
             onPress={() => {
               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
               setDeleteRecordsOpen(true);
             }}
-          >
-            <View className="flex-row items-center flex-1">
-              <View className="p-2 mr-3 rounded-xl bg-destructive/20">
-                <Ionicons name="trash-outline" size={20} color={destructiveColor} />
-              </View>
-              <Text className="text-sm font-medium text-destructive">
-                {t("delete_all_records")}
-              </Text>
-            </View>
-          </Pressable>
+          />
         </View>
 
-        {/* App Version */}
         <Text variant="small" className="text-center text-muted-foreground">
-          Version 1.0.0
+          {t("app_version", { version: appVersion })}
         </Text>
       </ScrollView>
 

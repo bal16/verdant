@@ -9,6 +9,7 @@ import { useThemeColor } from "@/lib/colors";
 import { deletePin, hasPin, setPin, verifyPin } from "@/services/secure-pin.service";
 import { useBottomSheetBackHandler } from "@/hooks/useBottomSheetBackHandler";
 import { useSettingsStore } from "@/store/useSettingsStore";
+import { SettingRow } from "@/components/settings/setting-row";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
@@ -37,7 +38,6 @@ export const SecuritySection = () => {
   const [changePinError, setChangePinError] = useState("");
 
   const mutedColor = useThemeColor("--muted-foreground");
-  const foregroundColor = useThemeColor("--foreground");
   const primaryColor = useThemeColor("--primary");
   const primaryForegroundColor = useThemeColor("--primary-foreground");
 
@@ -204,87 +204,48 @@ export const SecuritySection = () => {
   return (
     <>
       <View className="mx-4 mb-6 overflow-hidden rounded-2xl border border-border bg-card">
-        {/* App Lock toggle */}
-        <Pressable
-          className="flex-row items-center justify-between px-4 py-4 active:bg-muted"
-          onPress={() => void handleToggle(!isLockedEnabled)}
-          accessibilityRole="button"
-          accessibilityLabel={t("app_lock", "App Lock")}
-        >
-          <View className="flex-1 flex-row items-center">
-            <View className="mr-3 rounded-xl bg-muted/40 p-2">
-              <Ionicons name="shield-checkmark-outline" size={20} color={foregroundColor} />
-            </View>
-            <View className="flex-1">
-              <Text variant="p" className="font-medium">
-                {t("app_lock", "App Lock")}
-              </Text>
-              <Text variant="small" className="mt-0.5 text-muted-foreground">
-                {isLockedEnabled
-                  ? t("app_lock_enabled", "App Lock enabled")
-                  : t("app_lock_disabled", "App Lock disabled")}
-              </Text>
-            </View>
-          </View>
-          <Switch
-            value={isLockedEnabled}
-            onValueChange={(v) => void handleToggle(v)}
-            accessibilityRole="switch"
-            accessibilityLabel={t("app_lock", "App Lock")}
-          />
-        </Pressable>
+        <SettingRow
+          icon="shield-checkmark-outline"
+          title={t("app_lock", "App Lock")}
+          subtitle={
+            isLockedEnabled
+              ? t("app_lock_enabled", "App Lock enabled")
+              : t("app_lock_disabled", "App Lock disabled")
+          }
+          trailing={
+            <Switch
+              value={isLockedEnabled}
+              onValueChange={(v) => void handleToggle(v)}
+              accessibilityRole="switch"
+              accessibilityLabel={t("app_lock", "App Lock")}
+              trackColorOn={primaryColor}
+              thumbColor="#ffffff"
+            />
+          }
+        />
 
-        {/* Set PIN when no pin yet */}
         {hasPinState === false && (
           <>
             <Separator />
-            <Pressable
-              className="flex-row items-center justify-between px-4 py-4 active:bg-muted"
+            <SettingRow
+              icon="keypad-outline"
+              title={t("set_pin", "Set PIN")}
               onPress={openSetSheet}
-              accessibilityRole="button"
-              accessibilityLabel={t("set_pin", "Set PIN")}
-            >
-              <View className="flex-1 flex-row items-center">
-                <View className="mr-3 rounded-xl bg-muted/40 p-2">
-                  <Ionicons name="keypad-outline" size={20} color={foregroundColor} />
-                </View>
-                <Text variant="p" className="font-medium">
-                  {t("set_pin", "Set PIN")}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color={mutedColor} />
-            </Pressable>
+              trailing={<Ionicons name="chevron-forward" size={16} color={mutedColor} />}
+            />
           </>
         )}
 
-        {/* Change PIN when pin exists */}
         {hasPinState === true && (
           <>
             <Separator />
-            <Pressable
-              className="flex-row items-center justify-between px-4 py-4 active:bg-muted"
+            <SettingRow
+              icon="key-outline"
+              title={t("change_pin", "Change PIN")}
+              subtitle={t("change_pin_hint")}
               onPress={openChangeSheet}
-              onLongPress={handleDeletePin}
-              delayLongPress={600}
-              accessibilityRole="button"
-              accessibilityLabel={t("change_pin", "Change PIN")}
-              accessibilityHint="Long press to remove PIN"
-            >
-              <View className="flex-1 flex-row items-center">
-                <View className="mr-3 rounded-xl bg-muted/40 p-2">
-                  <Ionicons name="key-outline" size={20} color={foregroundColor} />
-                </View>
-                <View className="flex-1">
-                  <Text variant="p" className="font-medium">
-                    {t("change_pin", "Change PIN")}
-                  </Text>
-                  <Text variant="small" className="mt-0.5 text-muted-foreground">
-                    {t("change_pin_hint")}
-                  </Text>
-                </View>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color={mutedColor} />
-            </Pressable>
+              trailing={<Ionicons name="chevron-forward" size={16} color={mutedColor} />}
+            />
           </>
         )}
       </View>
@@ -309,7 +270,7 @@ export const SecuritySection = () => {
             keyboardType="number-pad"
             secureTextEntry
             placeholder="••••"
-            placeholderTextColor="#6b7280"
+            placeholderTextColor={mutedColor}
             className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
             accessibilityLabel="New PIN"
           />
@@ -324,7 +285,7 @@ export const SecuritySection = () => {
             keyboardType="number-pad"
             secureTextEntry
             placeholder="••••"
-            placeholderTextColor="#6b7280"
+            placeholderTextColor={mutedColor}
             className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
             accessibilityLabel="Confirm PIN"
           />
@@ -373,7 +334,7 @@ export const SecuritySection = () => {
             keyboardType="number-pad"
             secureTextEntry
             placeholder="••••"
-            placeholderTextColor="#6b7280"
+            placeholderTextColor={mutedColor}
             className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
             accessibilityLabel="Current PIN"
           />
@@ -388,7 +349,7 @@ export const SecuritySection = () => {
             keyboardType="number-pad"
             secureTextEntry
             placeholder="••••"
-            placeholderTextColor="#6b7280"
+            placeholderTextColor={mutedColor}
             className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
             accessibilityLabel="New PIN"
           />
@@ -403,7 +364,7 @@ export const SecuritySection = () => {
             keyboardType="number-pad"
             secureTextEntry
             placeholder="••••"
-            placeholderTextColor="#6b7280"
+            placeholderTextColor={mutedColor}
             className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
             accessibilityLabel="Confirm New PIN"
           />

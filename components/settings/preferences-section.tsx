@@ -8,38 +8,27 @@ import { useBottomSheetBackHandler } from "@/hooks/useBottomSheetBackHandler";
 import { useThemeColor } from "@/lib/colors";
 import { fetchExchangeRate } from "@/lib/currency-utils";
 import { createLogger } from "@/lib/logger";
-import { type Currency, useSettingsStore } from "@/store/useSettingsStore";
+import { SettingRow } from "@/components/settings/setting-row";
+import { SegmentedControl } from "@/components/shared/segmented-control";
+import { type Currency, type ThemeMode, useSettingsStore } from "@/store/useSettingsStore";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Separator } from "@/components/ui/separator";
-import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/components/ui/theme-provider";
 
 const logger = createLogger("PreferencesSection");
 
-const DarkModeToggle = () => {
-  const { resolvedTheme, toggleTheme } = useTheme();
+const ThemePicker = () => {
+  const { theme, setTheme } = useTheme();
   const { t } = useTranslation();
   const foregroundColor = useThemeColor("--foreground");
 
   return (
-    <Pressable
-      className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-muted"
-      onPress={() => {
-        Haptics.selectionAsync();
-        toggleTheme();
-      }}
-    >
-      <View className="flex-row items-center flex-1">
-        <View className="p-2 rounded-xl bg-muted/40 mr-3">
-          <Ionicons
-            name={resolvedTheme === "dark" ? "moon" : "sunny"}
-            size={20}
-            color={foregroundColor}
-          />
-        </View>
-        <View>
-          <Text variant="p" className="font-medium">
+    <View className="px-4 py-4">
+      <View className="flex-row items-center mb-3">
+        <Ionicons name="contrast-outline" size={22} color={foregroundColor} />
+        <View className="ml-3">
+          <Text variant="p" className="text-base font-medium">
             {t("theme")}
           </Text>
           <Text variant="small" className="text-muted-foreground mt-0.5">
@@ -47,15 +36,16 @@ const DarkModeToggle = () => {
           </Text>
         </View>
       </View>
-      <Switch
-        value={resolvedTheme === "dark"}
-        onValueChange={() => {
-          Haptics.selectionAsync();
-          toggleTheme();
-        }}
-        accessibilityRole="switch"
+      <SegmentedControl<ThemeMode>
+        value={theme}
+        onChange={(value) => setTheme(value)}
+        options={[
+          { label: t("theme_light"), value: "light", icon: "sunny-outline" },
+          { label: t("theme_system"), value: "system", icon: "phone-portrait-outline" },
+          { label: t("theme_dark"), value: "dark", icon: "moon-outline" },
+        ]}
       />
-    </Pressable>
+    </View>
   );
 };
 
@@ -75,7 +65,12 @@ export const PreferencesSection = () => {
   useBottomSheetBackHandler(currencySheetRef);
   const mutedColor = useThemeColor("--muted-foreground");
   const primaryColor = useThemeColor("--primary");
-  const foregroundColor = useThemeColor("--foreground");
+  const rateLocale = language === "id" ? "id-ID" : "en-US";
+  const lastUpdatedLabel = lastRateUpdatedAt
+    ? t("last_updated", {
+        date: new Date(lastRateUpdatedAt).toLocaleDateString(rateLocale),
+      })
+    : undefined;
 
   const handleCurrencyChange = async (val: string) => {
     const curr = val as Currency;
@@ -88,13 +83,10 @@ export const PreferencesSection = () => {
       setDisplayCurrency(curr);
     } catch (e) {
       const stale = lastRateUpdatedAt ? new Date(lastRateUpdatedAt).toLocaleDateString() : null;
-      logger.error(
-        t("currency_update_failed") + (stale ? ` — using last rate from ${stale}` : ""),
-        {
-          err: e,
-          cause: e,
-        },
-      );
+      logger.error(t("currency_update_failed") + (stale ? `, using last rate from ${stale}` : ""), {
+        err: e,
+        cause: e,
+      });
       Alert.alert(t("currency"), t("currency_update_failed") + (stale ? `\n(${stale})` : ""));
     } finally {
       setLoadingCurrency(null);
@@ -109,67 +101,43 @@ export const PreferencesSection = () => {
   return (
     <>
       <View className="mx-4 mb-6 overflow-hidden border rounded-2xl border-border bg-card">
-        <DarkModeToggle />
+        <ThemePicker />
         <Separator />
 
-        <Pressable
-          className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-muted"
+        <SettingRow
+          icon="globe-outline"
+          title={t("language")}
           onPress={() => {
             Haptics.selectionAsync();
             languageSheetRef.current?.present();
           }}
-        >
-          <View className="flex-row items-center flex-1">
-            <View className="p-2 rounded-xl bg-muted/40 mr-3">
-              <Ionicons name="globe-outline" size={20} color={foregroundColor} />
+          trailing={
+            <View className="flex-row items-center gap-1">
+              <Text className="text-muted-foreground">
+                {language === "id" ? "Indonesia" : "English"}
+              </Text>
+              <Ionicons name="chevron-forward" size={16} color={mutedColor} />
             </View>
-            <Text variant="p" className="font-medium">
-              {t("language")}
-            </Text>
-          </View>
-          <View className="flex-row items-center space-x-2">
-            <Text className="text-muted-foreground">
-              {language === "id" ? "Indonesia" : "English"}
-            </Text>
-            <Ionicons name="chevron-forward" size={16} color={mutedColor} />
-          </View>
-        </Pressable>
+          }
+        />
 
         <Separator />
 
-        <Pressable
-          className="flex-row items-center justify-between px-4 py-4 active:scale-[0.98] active:bg-muted"
+        <SettingRow
+          icon="cash-outline"
+          title={t("currency")}
+          subtitle={loadingCurrency ? t("updating_currency") : lastUpdatedLabel}
           onPress={() => {
             Haptics.selectionAsync();
             currencySheetRef.current?.present();
           }}
-        >
-          <View className="flex-row items-center flex-1">
-            <View className="p-2 rounded-xl bg-muted/40 mr-3">
-              <Ionicons name="cash-outline" size={20} color={foregroundColor} />
+          trailing={
+            <View className="flex-row items-center gap-1">
+              <Text className="text-muted-foreground">{displayCurrency}</Text>
+              <Ionicons name="chevron-forward" size={16} color={mutedColor} />
             </View>
-            <View>
-              <Text variant="p" className="font-medium">
-                {t("currency")}
-                {loadingCurrency && (
-                  <Text variant="small" className="text-muted-foreground ml-2">
-                    {" "}
-                    (Updating...)
-                  </Text>
-                )}
-              </Text>
-              {lastRateUpdatedAt && (
-                <Text variant="small" className="text-muted-foreground mt-0.5">
-                  Last updated: {new Date(lastRateUpdatedAt).toLocaleDateString()}
-                </Text>
-              )}
-            </View>
-          </View>
-          <View className="flex-row items-center space-x-2">
-            <Text className="text-muted-foreground">{displayCurrency}</Text>
-            <Ionicons name="chevron-forward" size={16} color={mutedColor} />
-          </View>
-        </Pressable>
+          }
+        />
       </View>
 
       <BottomSheet ref={languageSheetRef} snapPoints={["30%"]} enableDynamicSizing={false}>
@@ -208,16 +176,16 @@ export const PreferencesSection = () => {
             >
               <Text className="text-lg">
                 {curr}
-                {loadingCurrency === curr ? " (Updating...)" : ""}
+                {loadingCurrency === curr ? ` (${t("updating_currency")})` : ""}
               </Text>
               {displayCurrency === curr && (
                 <Ionicons name="checkmark" size={20} color={primaryColor} />
               )}
             </Pressable>
           ))}
-          {lastRateUpdatedAt && (
+          {lastUpdatedLabel && (
             <Text variant="small" className="text-muted-foreground mt-3 text-center">
-              Last updated: {new Date(lastRateUpdatedAt).toLocaleDateString()}
+              {lastUpdatedLabel}
             </Text>
           )}
         </View>

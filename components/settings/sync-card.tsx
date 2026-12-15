@@ -7,7 +7,6 @@ import {
   importSyncDataJSON,
 } from "@/services/sync-file.adapter";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 
 export const SyncCard = () => {
@@ -61,7 +60,11 @@ export const SyncCard = () => {
             {t("cloud_sync_subtitle")}
           </Text>
         </View>
-        <Switch value={false} disabled={true} accessibilityRole="switch" />
+        <View className="shrink-0 ml-3 px-2.5 py-1 rounded-full border border-border bg-muted/40">
+          <Text variant="small" className="text-xs font-medium text-muted-foreground">
+            {t("coming_soon_title")}
+          </Text>
+        </View>
       </View>
 
       <View className="p-4">
