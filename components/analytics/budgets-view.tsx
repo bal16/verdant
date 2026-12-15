@@ -5,13 +5,19 @@ import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
 import { BudgetCard } from "@/components/budgets/budget-card";
 import { BudgetSheet } from "@/components/budgets/budget-sheet";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 
-export const BudgetsView = () => {
+export interface BudgetsViewProps {
+  selectedMonth?: number;
+  selectedYear?: number;
+}
+
+export const BudgetsView = ({ selectedMonth, selectedYear }: BudgetsViewProps) => {
   const { t } = useTranslation();
   const budgets = useBudgetStore((state) => state.budgets);
   const fetchBudgets = useBudgetStore((state) => state.fetchBudgets);
@@ -24,10 +30,11 @@ export const BudgetsView = () => {
   useEffect(() => {
     fetchBudgets();
   }, [fetchBudgets]);
+  const now = new Date();
   const currentMonth = new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-US", {
     month: "long",
     year: "numeric",
-  }).format(new Date());
+  }).format(new Date(selectedYear ?? now.getFullYear(), selectedMonth ?? now.getMonth(), 1));
 
   return (
     <View className="flex-1 bg-background text-foreground">
@@ -40,23 +47,19 @@ export const BudgetsView = () => {
         </Text>
       </View>
 
-      <ScrollView className="p-4">
+      <ScrollView>
         {budgetError ? (
-          <View className="flex-row items-center justify-between px-4 py-2 mb-4 rounded-xl bg-destructive/10">
+          <View className="flex-row items-center justify-between px-4 py-2 mx-4 mb-4 rounded-xl bg-destructive/10">
             <Text className="text-sm text-destructive">{t("error_load_budgets")}</Text>
             <Button variant="outline" size="sm" onPress={fetchBudgets}>
               {t("onboarding_retry")}
             </Button>
           </View>
         ) : null}
-        <View className="">
-          {budgets.length === 0 && (
-            <Text variant="p" className="text-center text-muted-foreground text-wrap">
-              {t("no_budgets_found")}
-            </Text>
-          )}
-        </View>
-        <View className="mb-4 space-y-2">
+        {budgets.length === 0 && !budgetError ? (
+          <EmptyState icon="wallet-outline" title={t("no_budgets_found")} />
+        ) : null}
+        <View className="mb-4">
           {budgets.map((budget, index) => (
             <Pressable
               key={index}
@@ -80,17 +83,19 @@ export const BudgetsView = () => {
             </Pressable>
           ))}
         </View>
-        <Button
-          variant="outline"
-          textClassName="font-semibold"
-          icon={<Ionicons name="add" size={18} color={foregroundColor} />}
-          onPress={() => {
-            setEditingBudget(null);
-            sheetRef.current?.present();
-          }}
-        >
-          {t("create_new_budget")}
-        </Button>
+        <View className="px-4">
+          <Button
+            variant="outline"
+            textClassName="font-semibold"
+            icon={<Ionicons name="add" size={18} color={foregroundColor} />}
+            onPress={() => {
+              setEditingBudget(null);
+              sheetRef.current?.present();
+            }}
+          >
+            {t("create_new_budget")}
+          </Button>
+        </View>
       </ScrollView>
 
       <BudgetSheet ref={sheetRef} />

@@ -1,7 +1,8 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
+import { useThemeColor } from "@/lib/colors";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
-import { Progress } from "@/components/ui/progress";
 import { Text } from "@/components/ui/text";
 
 export interface BudgetCardProps {
@@ -15,31 +16,41 @@ export interface BudgetCardProps {
   onPress?: () => void;
 }
 
-export const BudgetCard = ({ budget, onPress }: BudgetCardProps) => {
+const METER_SEGMENTS = 10;
+
+export const BudgetCard = ({ budget }: BudgetCardProps) => {
+  const { t } = useTranslation();
   const formatCurrency = useCurrencyFormatter();
-  const spentPercentage = calculatePercentage(budget.spent, budget.total);
-  const spentPercentageCategory = categorizeSpentPercentage(spentPercentage);
+  const foregroundColor = useThemeColor("--foreground");
+  const primaryColor = useThemeColor("--primary");
+  const warningColor = useThemeColor("--warning");
+  const expenseColor = useThemeColor("--expense");
+
+  const spentPercentage = budget.total === 0 ? 0 : (budget.spent / budget.total) * 100;
   const remaining = budget.total - budget.spent;
   const isOverbudget = remaining < 0;
+  const filledSegments =
+    spentPercentage >= 100 ? METER_SEGMENTS : Math.ceil((spentPercentage / 100) * METER_SEGMENTS);
+
+  const segmentColor = (index: number) => {
+    if (isOverbudget) return expenseColor;
+    return index < 7 ? primaryColor : warningColor;
+  };
 
   return (
-    <View className="p-4 mb-4 border rounded-xl bg-card border-border">
+    <View className="px-4 py-4 border-b border-border">
       <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center flex-1 gap-3">
-          <View className="p-3 rounded-xl bg-primary/10">
-            <Text className="text-primary">
-              <Ionicons name={budget.icon} size={24} color="currentColor" />
-            </Text>
-          </View>
-
-          <View className="flex-1 pr-2">
-            <Text variant="p" className="font-medium text-foreground" numberOfLines={1}>
+        <View className="flex-row items-center flex-1 min-w-0 gap-3 mr-3">
+          <Ionicons name={budget.icon} size={24} color={foregroundColor} />
+          <View className="flex-1 min-w-0">
+            <Text variant="p" className="font-semibold text-foreground" numberOfLines={1}>
               {budget.name}
             </Text>
             <Text
               variant="small"
               className="font-semibold text-muted-foreground mt-0.5"
               style={{ fontVariant: ["tabular-nums"] }}
+              numberOfLines={1}
             >
               {formatCurrency(budget.spent)} / {formatCurrency(budget.total)}
             </Text>
@@ -50,51 +61,39 @@ export const BudgetCard = ({ budget, onPress }: BudgetCardProps) => {
             {spentPercentage.toFixed(0)}%
           </Text>
           <Text variant="small" className="text-muted-foreground">
-            Spent
+            {t("spent")}
           </Text>
         </View>
       </View>
 
-      <View className="mt-4">
-        <Progress
-          value={Math.min(spentPercentage, 100)}
-          indicatorClassName={
-            spentPercentageCategory === "Low"
-              ? "bg-primary"
-              : spentPercentageCategory === "Medium"
-                ? "bg-amber-500"
-                : "bg-expense"
-          }
-        />
+      <View className="mt-3">
+        <View className="flex-row gap-1">
+          {Array.from({ length: METER_SEGMENTS }, (_, index) => (
+            <View
+              key={index}
+              className="flex-1 h-2 rounded-full bg-secondary"
+              style={index < filledSegments ? { backgroundColor: segmentColor(index) } : undefined}
+            />
+          ))}
+        </View>
         <View className="flex-row justify-end mt-2">
           {isOverbudget ? (
             <Text
               className="text-xs font-medium text-expense"
               style={{ fontVariant: ["tabular-nums"] }}
             >
-              Overbudget: {formatCurrency(Math.abs(remaining))}
+              {t("budget_overbudget", { amount: formatCurrency(Math.abs(remaining)) })}
             </Text>
           ) : (
             <Text
               className="text-xs font-medium text-muted-foreground"
               style={{ fontVariant: ["tabular-nums"] }}
             >
-              Remaining: {formatCurrency(remaining)}
+              {t("budget_remaining", { amount: formatCurrency(remaining) })}
             </Text>
           )}
         </View>
       </View>
     </View>
   );
-};
-
-const calculatePercentage = (spent: number, total: number) => {
-  if (total === 0) return 0;
-  return (spent / total) * 100;
-};
-
-const categorizeSpentPercentage = (percentage: number) => {
-  if (percentage <= 50) return "Low";
-  if (percentage < 80) return "Medium";
-  return "High";
 };
