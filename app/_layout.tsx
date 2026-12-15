@@ -6,17 +6,10 @@ import "@/lib/i18n";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 import { useDrizzleStudio } from "expo-drizzle-studio-plugin";
+import Constants from "expo-constants";
 import { SplashScreen, Stack } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Appearance,
-  AppState,
-  type AppStateStatus,
-  DevSettings,
-  Platform,
-  Text,
-  View,
-} from "react-native";
+import { AppState, type AppStateStatus, DevSettings, Platform, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -116,6 +109,7 @@ function AppLockGate({ children }: { children: React.ReactNode }) {
 
 export default function RootLayout() {
   const { t } = useTranslation();
+  const appVersion = Constants.expoConfig?.version ?? "1.0.0";
   // @ts-expect-error
   const { success, error } = useMigrations(db, migrations);
   const [isReady, setIsReady] = useState(false);
@@ -198,7 +192,7 @@ export default function RootLayout() {
                 }}
               >
                 <Text style={{ fontSize: 18, fontWeight: "600" }}>{t("database_error_title")}</Text>
-                <Text style={{ textAlign: "center" }}>{error.message}</Text>
+                <Text style={{ textAlign: "center" }}>{t("database_error_message")}</Text>
                 <Button
                   variant="outline"
                   onPress={() => {
@@ -214,6 +208,9 @@ export default function RootLayout() {
                 >
                   {t("onboarding_retry")}
                 </Button>
+                <Text style={{ fontSize: 12, opacity: 0.6 }}>
+                  {t("app_version", { version: appVersion })}
+                </Text>
               </View>
             </SafeArea>
           </ThemeProvider>
@@ -228,7 +225,8 @@ export default function RootLayout() {
   }
   // Tampilkan loading DB jika masih migrasi, tapi jangan null (biar splash sudah hide)
   if (!success && !hasTimedOut && !error) {
-    const isDarkScheme = Appearance.getColorScheme() !== "light";
+    // Match the splash surface (app.json: #09090b in both modes) so the
+    // handoff from splash to loading does not flash a different background.
     return (
       <GestureHandlerRootView style={{ flex: 1 }}>
         <View
@@ -236,10 +234,14 @@ export default function RootLayout() {
             flex: 1,
             justifyContent: "center",
             alignItems: "center",
-            backgroundColor: isDarkScheme ? "#09090b" : "#fafafa",
+            gap: 12,
+            backgroundColor: "#09090b",
           }}
         >
-          <Text style={{ color: isDarkScheme ? "#fff" : "#09090b" }}>{t("loading_database")}</Text>
+          <Text style={{ color: "#ffffff" }}>{t("loading_database")}</Text>
+          <Text style={{ color: "#a1a1aa", fontSize: 12 }}>
+            {t("app_version", { version: appVersion })}
+          </Text>
         </View>
       </GestureHandlerRootView>
     );

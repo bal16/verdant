@@ -60,6 +60,8 @@ const resources = {
       app_version: "Version {{version}}",
       loading_database: "Loading database...",
       database_error_title: "Database failed to load",
+      database_error_message:
+        "SpendSense could not open its local database. Reopen the app; if the problem keeps happening, update the app or reinstall it — your wallet and transaction data is stored on this device.",
       last_updated: "Last updated {{date}}",
       updating_currency: "Updating...",
       enter_amount: "Enter an amount",
@@ -318,6 +320,8 @@ const resources = {
       app_version: "Versi {{version}}",
       loading_database: "Memuat basis data...",
       database_error_title: "Basis data gagal dimuat",
+      database_error_message:
+        "SpendSense tidak dapat membuka basis data lokalnya. Buka ulang aplikasi; bila masalah berlanjut, perbarui aplikasi atau instal ulang — data dompet dan transaksi tersimpan di perangkat ini.",
       last_updated: "Terakhir diperbarui {{date}}",
       updating_currency: "Memperbarui...",
       enter_amount: "Masukkan nominal",
