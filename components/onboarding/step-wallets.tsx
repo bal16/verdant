@@ -55,7 +55,6 @@ export const StepWallets = ({
 }: StepWalletsProps) => {
   const { t } = useTranslation();
   const primaryColor = useThemeColor("--primary");
-  const mutedColor = useThemeColor("--muted-foreground");
   const destructiveColor = useThemeColor("--destructive");
 
   const [modalVisible, setModalVisible] = useState(false);
@@ -118,13 +117,16 @@ export const StepWallets = ({
         {/* Wallet List */}
         <View className="gap-3 mb-5">
           {wallets.map((wallet) => (
-            <Pressable
+            <View
               key={wallet.tempId}
-              onPress={() => handleOpenEdit(wallet)}
-              accessibilityRole="button"
-              className="flex-row items-center justify-between p-4 rounded-2xl border border-border bg-card active:scale-[0.99] active:bg-muted/40"
+              className="flex-row items-center p-4 rounded-2xl border border-border bg-card"
             >
-              <View className="flex-row items-center gap-3.5 flex-1 mr-2">
+              <Pressable
+                onPress={() => handleOpenEdit(wallet)}
+                accessibilityRole="button"
+                accessibilityLabel={`${wallet.name}, ${t("onboarding_edit_wallet")}`}
+                className="flex-row items-center gap-3.5 flex-1 min-w-0 mr-2 active:opacity-70"
+              >
                 <View className="w-11 h-11 rounded-xl bg-primary/15 items-center justify-center">
                   <Ionicons
                     name={(wallet.icon as IoniconsIconName) || "wallet-outline"}
@@ -132,7 +134,7 @@ export const StepWallets = ({
                     color={primaryColor}
                   />
                 </View>
-                <View className="flex-1">
+                <View className="flex-1 min-w-0">
                   <Text variant="p" className="font-semibold leading-5" numberOfLines={1}>
                     {wallet.name}
                   </Text>
@@ -144,38 +146,29 @@ export const StepWallets = ({
                     </View>
                   </View>
                 </View>
-              </View>
-
-              <View className="flex-row items-center gap-2">
                 <Text
                   variant="p"
                   className="font-semibold text-base"
                   style={{ fontVariant: ["tabular-nums"] }}
+                  numberOfLines={1}
                 >
                   {formatDisplayBalance(wallet.balanceDisplay, displayCurrency)}
                 </Text>
-                <Pressable
-                  onPress={() => handleOpenEdit(wallet)}
-                  hitSlop={3}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("onboarding_edit_wallet")}
-                  className="p-2.5 rounded-lg active:bg-muted"
-                >
-                  <Ionicons name="create-outline" size={18} color={mutedColor} />
-                </Pressable>
-                <Pressable
-                  onPress={() => handleDelete(wallet.tempId)}
-                  hitSlop={3}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("delete")}
-                  className={`p-2.5 rounded-lg active:bg-destructive/15 ${
-                    wallets.length <= 1 ? "opacity-40" : ""
-                  }`}
-                >
-                  <Ionicons name="trash-outline" size={18} color={destructiveColor} />
-                </Pressable>
-              </View>
-            </Pressable>
+              </Pressable>
+              <Pressable
+                onPress={() => handleDelete(wallet.tempId)}
+                hitSlop={6}
+                disabled={wallets.length <= 1}
+                accessibilityRole="button"
+                accessibilityLabel={t("delete")}
+                accessibilityState={{ disabled: wallets.length <= 1 }}
+                className={`p-3 rounded-lg active:bg-destructive/15 ${
+                  wallets.length <= 1 ? "opacity-40" : ""
+                }`}
+              >
+                <Ionicons name="trash-outline" size={18} color={destructiveColor} />
+              </Pressable>
+            </View>
           ))}
         </View>
 

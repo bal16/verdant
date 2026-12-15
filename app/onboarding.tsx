@@ -6,8 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, View } from "react-native";
 import Animated, { FadeInLeft, FadeInRight } from "react-native-reanimated";
-import { StepCategories } from "@/components/onboarding/step-categories";
-import { StepDemoData } from "@/components/onboarding/step-demo-data";
+
 import { StepSummary } from "@/components/onboarding/step-summary";
 import { StepWallets } from "@/components/onboarding/step-wallets";
 import { StepWelcome } from "@/components/onboarding/step-welcome";
@@ -28,8 +27,8 @@ import { type Currency, type Language, useSettingsStore } from "@/store/useSetti
 
 const logger = createLogger("OnboardingScreen");
 
-const TOTAL_STEPS = 5;
-const STEP_NUMBERS = [1, 2, 3, 4, 5] as const;
+const TOTAL_STEPS = 3;
+const STEP_NUMBERS = [1, 2, 3] as const;
 type OnboardingStep = (typeof STEP_NUMBERS)[number];
 
 export default function OnboardingScreen() {
@@ -196,29 +195,6 @@ export default function OnboardingScreen() {
     setWallets((prev) => (prev.length <= 1 ? prev : prev.filter((w) => w.tempId !== tempId)));
   }, []);
 
-  const handleAddCategory = useCallback(
-    (data: { name: string; type: "expense" | "income"; icon: string; color: string }) => {
-      setCategories((prev) => [
-        ...prev,
-        {
-          tempId: createId(),
-          ...data,
-        },
-      ]);
-    },
-    [],
-  );
-
-  const handleDeleteCategory = useCallback((tempId: string) => {
-    setCategories((prev) => {
-      const target = prev.find((c) => c.tempId === tempId);
-      if (!target) return prev;
-      const sameTypeCount = prev.filter((c) => c.type === target.type).length;
-      if (sameTypeCount <= 1) return prev;
-      return prev.filter((c) => c.tempId !== tempId);
-    });
-  }, []);
-
   const handleSkipConfirm = useCallback(() => {
     if (submittingRef.current) return;
     submittingRef.current = true;
@@ -366,28 +342,14 @@ export default function OnboardingScreen() {
         ) : null}
 
         {step === 3 ? (
-          <StepCategories
-            categories={categories}
-            onAddCategory={handleAddCategory}
-            onDeleteCategory={handleDeleteCategory}
-          />
-        ) : null}
-
-        {step === 4 ? (
-          <StepDemoData
-            includeDemo={includeDemo}
-            hasNonZeroBalance={hasNonZeroBalance}
-            onToggleDemo={setIncludeDemo}
-          />
-        ) : null}
-
-        {step === 5 ? (
           <StepSummary
             language={language}
             displayCurrency={displayCurrency}
             walletCount={wallets.length}
             categoryCount={categories.length}
             includeDemo={includeDemo}
+            hasNonZeroBalance={hasNonZeroBalance}
+            onToggleDemo={setIncludeDemo}
           />
         ) : null}
       </Animated.View>

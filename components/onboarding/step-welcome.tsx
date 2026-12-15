@@ -133,6 +133,11 @@ export const StepWelcome = ({
                 <Text variant="small" className="text-xs text-muted-foreground mt-0.5">
                   {item.name}
                 </Text>
+                <View className="h-5 mt-1 items-center justify-center">
+                  {selected && !isLoading ? (
+                    <Ionicons name="checkmark-circle" size={18} color={primaryColor} />
+                  ) : null}
+                </View>
               </Pressable>
             );
           })}

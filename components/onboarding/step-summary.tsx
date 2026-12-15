@@ -1,6 +1,8 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
+import { SettingRow } from "@/components/settings/setting-row";
+import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 import { useThemeColor } from "@/lib/colors";
 import { getSymbol } from "@/lib/currency-utils";
@@ -12,6 +14,8 @@ export interface StepSummaryProps {
   walletCount: number;
   categoryCount: number;
   includeDemo: boolean;
+  hasNonZeroBalance?: boolean;
+  onToggleDemo?: (value: boolean) => void;
 }
 
 interface SummaryRowItem {
@@ -27,9 +31,12 @@ export const StepSummary = ({
   walletCount,
   categoryCount,
   includeDemo,
+  hasNonZeroBalance = false,
+  onToggleDemo,
 }: StepSummaryProps) => {
   const { t } = useTranslation();
   const primaryColor = useThemeColor("--primary");
+  const warningColor = useThemeColor("--warning");
 
   const rows: SummaryRowItem[] = [
     {
@@ -55,7 +62,7 @@ export const StepSummary = ({
       tabular: true,
     },
     {
-      icon: "flask-outline",
+      icon: "bar-chart-outline",
       label: t("onboarding_summary_demo"),
       value: includeDemo ? t("onboarding_summary_yes") : t("onboarding_summary_no"),
     },
@@ -107,6 +114,40 @@ export const StepSummary = ({
           </View>
         ))}
       </View>
+
+      {onToggleDemo ? (
+        <View className="mt-4 overflow-hidden rounded-2xl border border-border bg-card">
+          <SettingRow
+            icon="bar-chart-outline"
+            title={t("onboarding_demo_toggle_title")}
+            subtitle={t("onboarding_demo_toggle_desc")}
+            trailing={
+              <Switch
+                value={includeDemo}
+                onValueChange={onToggleDemo}
+                accessibilityRole="switch"
+                accessibilityLabel={t("onboarding_demo_toggle_title")}
+                trackColorOn={primaryColor}
+                thumbColor="#ffffff"
+              />
+            }
+          />
+        </View>
+      ) : null}
+
+      {includeDemo && hasNonZeroBalance ? (
+        <View className="flex-row items-start gap-3 p-4 mt-4 rounded-2xl border border-warning/40 bg-warning/15">
+          <Ionicons
+            name="warning-outline"
+            size={20}
+            color={warningColor}
+            style={{ marginTop: 1 }}
+          />
+          <Text variant="small" className="flex-1 text-xs leading-5 text-foreground">
+            {t("onboarding_demo_balance_warning")}
+          </Text>
+        </View>
+      ) : null}
     </ScrollView>
   );
 };

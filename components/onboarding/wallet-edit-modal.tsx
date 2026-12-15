@@ -113,12 +113,15 @@ export const WalletEditModal = ({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        className="flex-1 items-center justify-center bg-black/60 px-4"
+        className="flex-1 justify-end bg-black/60"
       >
-        <View className="w-full max-w-md max-h-[85%] rounded-2xl border border-border bg-card overflow-hidden">
+        <View className="w-full max-h-[85%] rounded-t-2xl border border-border bg-card overflow-hidden">
+          <View className="items-center pt-2 pb-1">
+            <View className="w-10 h-1 rounded-full bg-border" />
+          </View>
           {/* Header */}
           <View className="flex-row items-center justify-between px-5 py-4 border-b border-border">
             <Text variant="h4" className="font-bold">
