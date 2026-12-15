@@ -2,12 +2,13 @@ import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ioni
 import * as Haptics from "expo-haptics";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useThemeColor } from "@/lib/colors";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { cn } from "@/lib/utils";
 import type { Wallet } from "@/services/wallet.service";
+import { AnimatedPressable } from "@/components/shared/animated-pressable";
 import { Text } from "@/components/ui/text";
 
 export interface BalanceHeaderProps {
@@ -52,8 +53,9 @@ export const BalanceHeader = ({
               })
             : t("total_balance")}
         </Text>
-        <Pressable
+        <AnimatedPressable
           onPress={toggleBalanceHidden}
+          pressScale={0.9}
           accessibilityRole="button"
           accessibilityLabel={isBalanceHidden ? t("show_balance") : t("hide_balance")}
           accessibilityState={{ selected: isBalanceHidden }}
@@ -64,7 +66,7 @@ export const BalanceHeader = ({
             size={20}
             color={mutedColor}
           />
-        </Pressable>
+        </AnimatedPressable>
       </View>
       <Text
         variant="h2"
@@ -90,7 +92,7 @@ export const BalanceHeader = ({
           {wallets.length === 0 && (
             <Text className="text-sm text-muted-foreground">{t("no_wallets_found")}</Text>
           )}
-          <Pressable
+          <AnimatedPressable
             onPress={() => {
               Haptics.selectionAsync();
               onSelectWallet(null);
@@ -114,11 +116,11 @@ export const BalanceHeader = ({
             {selectedWalletId === null ? (
               <Ionicons name="checkmark" size={16} color={primaryColor} />
             ) : null}
-          </Pressable>
+          </AnimatedPressable>
           {wallets.map((wallet) => {
             const isSelected = selectedWalletId === wallet.id;
             return (
-              <Pressable
+              <AnimatedPressable
                 key={wallet.id}
                 onPress={() => {
                   Haptics.selectionAsync();
@@ -159,11 +161,11 @@ export const BalanceHeader = ({
                   </Text>
                 </View>
                 {isSelected ? <Ionicons name="checkmark" size={16} color={primaryColor} /> : null}
-              </Pressable>
+              </AnimatedPressable>
             );
           })}
           {onManageWallets ? (
-            <Pressable
+            <AnimatedPressable
               onPress={onManageWallets}
               accessibilityRole="button"
               accessibilityLabel={t("manage_wallets")}
@@ -173,7 +175,7 @@ export const BalanceHeader = ({
               <Text className="text-sm font-medium text-muted-foreground">
                 {t("manage_wallets")}
               </Text>
-            </Pressable>
+            </AnimatedPressable>
           ) : null}
         </ScrollView>
         {canScrollChipsRight ? (
