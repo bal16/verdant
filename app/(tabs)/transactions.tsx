@@ -1,7 +1,7 @@
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, ScrollView, SectionList, View } from "react-native";
 import {
@@ -40,6 +40,7 @@ export default function Transactions() {
   const filters = useTransactionStore((state) => state.filters);
   const setFilters = useTransactionStore((state) => state.setFilters);
   const loadError = useTransactionStore((state) => state.error);
+  const cursor = useTransactionStore((state) => state.cursor);
   const isBalanceHidden = useWalletStore((state) => state.isBalanceHidden);
   const wallets = useWalletStore((state) => state.wallets);
   const fetchWallets = useWalletStore((state) => state.fetchWallets);
@@ -104,6 +105,14 @@ export default function Transactions() {
     [searchedTransactions, language, t],
   );
 
+  // Searching must cover the whole active period, not only the first loaded
+  // batch: keep paging (within the store's month/range scope) until the
+  // cursor runs out. The cursor changes on every page, so it retriggers this.
+  useEffect(() => {
+    if (!searchQuery.trim() || !cursor || loadError) return;
+    loadMoreTransactions();
+  }, [searchQuery, cursor, loadError, loadMoreTransactions]);
+
   const activeFilterCount =
     [filters.type, filters.walletId, filters.categoryId].filter(Boolean).length +
     (filters.dateFrom || filters.dateTo ? 1 : 0);
@@ -135,6 +144,15 @@ export default function Transactions() {
     `${amount < 0 ? "-" : "+"}${formatCurrency(Math.abs(amount))}`;
 
   const monthLocale = language === "id" ? "id-ID" : "en-US";
+
+  const formatScopeDate = (date: Date) =>
+    date.toLocaleDateString(monthLocale, { day: "numeric", month: "short", year: "numeric" });
+  const scopeLabel =
+    filters.dateFrom || filters.dateTo
+      ? filters.dateFrom && filters.dateTo
+        ? `${formatScopeDate(filters.dateFrom)} – ${formatScopeDate(filters.dateTo)}`
+        : formatScopeDate((filters.dateFrom ?? filters.dateTo) as Date)
+      : currentMonth.toLocaleDateString(monthLocale, { month: "long", year: "numeric" });
 
   return (
     <View className="flex-1 bg-background">
@@ -200,13 +218,18 @@ export default function Transactions() {
 
       {isSearchOrFilterActive ? (
         <View className="flex-row items-center justify-between px-4 pt-3">
-          <Text
-            variant="small"
-            className="text-muted-foreground"
-            style={{ fontVariant: ["tabular-nums"] }}
-          >
-            {t("search_results_count", { count: searchedTransactions.length })}
-          </Text>
+          <View className="gap-0.5">
+            <Text
+              variant="small"
+              className="text-muted-foreground"
+              style={{ fontVariant: ["tabular-nums"] }}
+            >
+              {t("search_results_count", { count: searchedTransactions.length })}
+            </Text>
+            <Text variant="small" className="text-muted-foreground" numberOfLines={1}>
+              {scopeLabel}
+            </Text>
+          </View>
           <View className="flex-row gap-3">
             <Text
               variant="small"
