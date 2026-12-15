@@ -3,14 +3,26 @@ import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, TextInput, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PinDotsInput } from "@/components/app-lock/pin-dots-input";
+import { AnimatedPressable } from "@/components/shared/animated-pressable";
+import { easing } from "@/components/ui/animate";
 import { Text } from "@/components/ui/text";
 import { useAppLock } from "@/hooks/useAppLock";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useThemeColor } from "@/lib/colors";
 import { createLogger } from "@/lib/logger";
 
 const logger = createLogger("AppLockScreen");
+
+const SHAKE_DURATION_MS = 280;
+const SUCCESS_DELAY_MS = 120;
 
 export interface AppLockScreenProps {
   onUnlock?: () => void;
@@ -34,12 +46,30 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
     attempts,
   } = useAppLock();
 
+  const isReducedMotionEnabled = useReducedMotion();
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
+  const [isFeedbackPending, setIsFeedbackPending] = useState(false);
   const inputRef = useRef<TextInput>(null);
   const hasAutoPromptedRef = useRef(false);
+  const pendingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onUnlockRef = useRef(onUnlock);
   onUnlockRef.current = onUnlock;
+  const shakeX = useSharedValue(0);
+  const shakeStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: shakeX.value }],
+  }));
+
+  // Clear any pending shake/success delay on unmount so its callback never
+  // calls setState after the screen is gone.
+  useEffect(() => {
+    return () => {
+      if (pendingTimeoutRef.current !== null) {
+        clearTimeout(pendingTimeoutRef.current);
+        pendingTimeoutRef.current = null;
+      }
+    };
+  }, []);
 
   // Auto biometrics on mount after initial biometric & cooldown state finishes loading
   useEffect(() => {
@@ -64,12 +94,14 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
     };
   }, [isLoading, isBiometricAvailable, isCooldown, authenticateWithBiometrics]);
 
-  // Clear error when pin changes or cooldown starts
+  // Clear error when pin changes or cooldown starts. While a feedback delay
+  // is pending the filled PIN stays on screen during the shake, so clearing
+  // on pin.length alone would erase the error before it can be read.
   useEffect(() => {
-    if (error && (pin.length > 0 || isCooldown)) {
+    if (error && !isFeedbackPending && (pin.length > 0 || isCooldown)) {
       setError("");
     }
-  }, [pin, error, isCooldown]);
+  }, [pin, error, isCooldown, isFeedbackPending]);
 
   const handleBiometrics = async () => {
     if (isLoading || isCooldown) return;
@@ -88,8 +120,44 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
     }
   };
 
+  const playShake = () => {
+    if (isReducedMotionEnabled) return;
+    shakeX.value = withSequence(
+      withTiming(-8, { duration: 70, easing: easing.easeOut }),
+      withTiming(8, { duration: 70, easing: easing.easeOut }),
+      withTiming(-6, { duration: 50, easing: easing.easeOut }),
+      withTiming(6, { duration: 50, easing: easing.easeOut }),
+      withTiming(0, { duration: 40, easing: easing.easeOut }),
+    );
+  };
+
+  // Single pending-delay mechanism for the shake-clear and success-unlock
+  // windows: while the timeout is live, entry is locked so a hardware
+  // keyboard or rapid tap cannot submit a stale or second PIN.
+  const scheduleFeedbackDelay = (delayMs: number, action: () => void) => {
+    if (pendingTimeoutRef.current !== null) {
+      clearTimeout(pendingTimeoutRef.current);
+    }
+    setIsFeedbackPending(true);
+    pendingTimeoutRef.current = setTimeout(() => {
+      pendingTimeoutRef.current = null;
+      setIsFeedbackPending(false);
+      action();
+    }, delayMs);
+  };
+
+  const handlePinFailure = (errorText: string) => {
+    setError(errorText);
+    if (isReducedMotionEnabled) {
+      setPin("");
+      return;
+    }
+    playShake();
+    scheduleFeedbackDelay(SHAKE_DURATION_MS, () => setPin(""));
+  };
+
   const appendDigit = (digit: string) => {
-    if (isCooldown) return;
+    if (isCooldown || pendingTimeoutRef.current !== null) return;
     if (pin.length >= 4) return;
     Haptics.selectionAsync();
     const next = `${pin}${digit}`;
@@ -101,18 +169,20 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
   };
 
   const handleBackspace = () => {
+    if (pendingTimeoutRef.current !== null) return;
     if (pin.length === 0) return;
     Haptics.selectionAsync();
     setPin((prev) => prev.slice(0, -1));
   };
 
   const handleBackspaceLongPress = () => {
+    if (pendingTimeoutRef.current !== null) return;
     Haptics.selectionAsync();
     setPin("");
   };
 
   const handlePinChange = (value: string) => {
-    if (isCooldown) return;
+    if (isCooldown || pendingTimeoutRef.current !== null) return;
     const digits = value.replace(/\D/g, "").slice(0, 4);
     setPin(digits);
     if (digits.length === 4 && pin.length < 4) {
@@ -125,32 +195,40 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
       logger.warn("Submit blocked by cooldown");
       return;
     }
+    if (pendingTimeoutRef.current !== null) return;
     if (pinToVerify.length !== 4) return;
     let ok = false;
     try {
       ok = await verifyPinAndUnlock(pinToVerify);
     } catch (err) {
       logger.error("Failed to verify PIN on submit", { err, cause: err });
-      setError(t("biometrics_failed", "Biometrics failed, try PIN"));
-      setPin("");
+      // The hook already fires Error for handled wrong PINs; this catch is an
+      // unexpected throw before that point, so only here does the screen fire it.
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      handlePinFailure(t("biometrics_failed", "Biometrics failed, try PIN"));
       return;
     }
     if (ok) {
-      setPin("");
-      setError("");
-      onUnlock?.();
+      if (isReducedMotionEnabled) {
+        setPin("");
+        setError("");
+        onUnlock?.();
+        return;
+      }
+      scheduleFeedbackDelay(SUCCESS_DELAY_MS, () => {
+        setPin("");
+        setError("");
+        onUnlock?.();
+      });
       return;
     }
     // Failure: if cooldown was triggered, the live cooldown banner displays remainingSeconds
     const remaining = Math.max(0, 5 - (attempts + 1));
-    if (remaining > 0) {
-      setError(
-        t("attempts_remaining", "{{count}} attempts left").replace("{{count}}", String(remaining)),
-      );
-    } else {
-      setError("");
-    }
-    setPin("");
+    handlePinFailure(
+      remaining > 0
+        ? t("attempts_remaining", "{{count}} attempts left").replace("{{count}}", String(remaining))
+        : "",
+    );
   };
 
   const handleUsePinPress = () => {
@@ -239,7 +317,9 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
           {/* PIN dots: the only visible PIN indicator. The input below is
               visually hidden and exists for hardware keyboards and autofill. */}
           <Pressable onPress={handleUsePinPress} accessibilityLabel="PIN dots">
-            <PinDotsInput filledCount={pin.length} />
+            <Animated.View style={shakeStyle}>
+              <PinDotsInput filledCount={pin.length} />
+            </Animated.View>
           </Pressable>
 
           <TextInput
@@ -252,7 +332,7 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
             textContentType="password"
             autoCorrect={false}
             autoComplete="off"
-            editable={!isCooldown}
+            editable={!isCooldown && !isFeedbackPending}
             accessibilityLabel="PIN input"
             accessibilityHint="Enter 4 digit PIN"
             placeholder="••••"
@@ -309,14 +389,14 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
             }
             const isBackspace = key.value === "backspace";
             return (
-              <Pressable
+              <AnimatedPressable
                 key={`${key.value}-${idx}`}
                 onPress={() => (isBackspace ? handleBackspace() : appendDigit(key.value!))}
                 onLongPress={isBackspace ? handleBackspaceLongPress : undefined}
-                disabled={isCooldown}
+                disabled={isCooldown || isFeedbackPending}
                 accessibilityRole="button"
                 accessibilityLabel={isBackspace ? "Backspace" : `Digit ${key.value}`}
-                className="m-1 h-16 w-[31%] items-center justify-center rounded-2xl border border-border bg-card active:scale-[0.98] active:bg-muted disabled:opacity-30"
+                className="m-1 h-16 w-[31%] items-center justify-center rounded-2xl border border-border bg-card active:bg-muted disabled:opacity-30"
               >
                 {isBackspace ? (
                   <Ionicons name="backspace-outline" size={24} color={foregroundColor} />
@@ -325,7 +405,7 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
                     {key.label}
                   </Text>
                 )}
-              </Pressable>
+              </AnimatedPressable>
             );
           })}
         </View>
