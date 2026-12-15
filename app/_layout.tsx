@@ -8,7 +8,17 @@ import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
 import { useDrizzleStudio } from "expo-drizzle-studio-plugin";
 import { SplashScreen, Stack } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Appearance, AppState, type AppStateStatus, Platform, Text, View } from "react-native";
+import {
+  Appearance,
+  AppState,
+  type AppStateStatus,
+  DevSettings,
+  Platform,
+  Text,
+  View,
+} from "react-native";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AppLockScreen } from "@/components/app-lock/app-lock-screen";
 import { createLogger } from "@/lib/logger";
@@ -105,6 +115,7 @@ function AppLockGate({ children }: { children: React.ReactNode }) {
 }
 
 export default function RootLayout() {
+  const { t } = useTranslation();
   // @ts-expect-error
   const { success, error } = useMigrations(db, migrations);
   const [isReady, setIsReady] = useState(false);
@@ -178,12 +189,31 @@ export default function RootLayout() {
           <ThemeProvider defaultTheme="system">
             <SafeArea variant="default">
               <View
-                style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20 }}
+                style={{
+                  flex: 1,
+                  justifyContent: "center",
+                  alignItems: "center",
+                  padding: 20,
+                  gap: 12,
+                }}
               >
-                <Text style={{ color: "red", fontSize: 18, marginBottom: 10 }}>
-                  Database Migration Error
-                </Text>
-                <Text>{error.message}</Text>
+                <Text style={{ fontSize: 18, fontWeight: "600" }}>{t("database_error_title")}</Text>
+                <Text style={{ textAlign: "center" }}>{error.message}</Text>
+                <Button
+                  variant="outline"
+                  onPress={() => {
+                    try {
+                      DevSettings.reload();
+                    } catch (reloadError) {
+                      logger.warn("Database reload retry failed", {
+                        err: reloadError,
+                        cause: reloadError,
+                      });
+                    }
+                  }}
+                >
+                  {t("onboarding_retry")}
+                </Button>
               </View>
             </SafeArea>
           </ThemeProvider>
@@ -209,7 +239,7 @@ export default function RootLayout() {
             backgroundColor: isDarkScheme ? "#09090b" : "#fafafa",
           }}
         >
-          <Text style={{ color: isDarkScheme ? "#fff" : "#09090b" }}>Loading database...</Text>
+          <Text style={{ color: isDarkScheme ? "#fff" : "#09090b" }}>{t("loading_database")}</Text>
         </View>
       </GestureHandlerRootView>
     );
