@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import type { Wallet } from "@/services/wallet.service";
 import { AnimatedPressable } from "@/components/shared/animated-pressable";
 import { Text } from "@/components/ui/text";
+import { AnimatedCurrencyText } from "./animated-currency-text";
 
 export interface BalanceHeaderProps {
   balance: number;
@@ -68,16 +69,7 @@ export const BalanceHeader = ({
           />
         </AnimatedPressable>
       </View>
-      <Text
-        variant="h2"
-        className="text-4xl font-bold"
-        style={{ fontVariant: ["tabular-nums"] }}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.6}
-      >
-        {isBalanceHidden ? "********" : formatCurrency(balance)}
-      </Text>
+      <AnimatedCurrencyText amount={balance} isHidden={isBalanceHidden} />
 
       <View className="relative mt-4 mb-3">
         <ScrollView
