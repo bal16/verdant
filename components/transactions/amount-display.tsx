@@ -7,7 +7,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
-import { DateSheet } from "@/components/shared/date-sheet";
+import { DateField } from "@/components/shared/date-field";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import type { TransactionType } from "@/hooks/useTransactionForm";
@@ -134,7 +134,8 @@ export const AmountDisplay = ({
       </View>
 
       <View className="flex-row items-center gap-2 self-stretch px-4 mt-6">
-        <DateSheet
+        <DateField
+          mode="single"
           value={transactionDate}
           onChange={setTransactionDate}
           formatDate={(date) => formatHumanDate(date, t("today"), t("yesterday"), locale)}

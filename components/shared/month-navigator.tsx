@@ -1,13 +1,9 @@
-import { BottomSheetModal, useBottomSheetModal } from "@gorhom/bottom-sheet";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { useRef } from "react";
-import { Pressable, View } from "react-native";
-import { useBottomSheetBackHandler } from "@/hooks/useBottomSheetBackHandler";
+import { View } from "react-native";
 import { useThemeColor } from "@/lib/colors";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import { Text } from "@/components/ui/text";
+import { DateField } from "@/components/shared/date-field";
+import { useSettingsStore } from "@/store/useSettingsStore";
 
 export interface MonthNavigatorProps {
   value: Date;
@@ -15,16 +11,15 @@ export interface MonthNavigatorProps {
   formatDate?: (date: Date) => string;
 }
 
-// The middle label is flex-1 with min-w-0 so a long month name truncates
+// The middle field is flex-1 with min-w-0 so a long month name truncates
 // instead of pushing the chevrons or the filter button off-screen.
 export const MonthNavigator = ({ value, onChange, formatDate }: MonthNavigatorProps) => {
-  const sheetRef = useRef<BottomSheetModal>(null);
   const foregroundColor = useThemeColor("--foreground");
-  useBottomSheetBackHandler(sheetRef);
-
-  const label = formatDate
-    ? formatDate(value)
-    : value.toLocaleString("default", { month: "long", year: "numeric" });
+  const language = useSettingsStore((s) => s.language);
+  const locale = language === "id" ? "id-ID" : "en-US";
+  const monthFormat =
+    formatDate ??
+    ((date: Date) => date.toLocaleDateString(locale, { month: "short", year: "numeric" }));
 
   const shiftMonth = (offset: number) => {
     onChange(new Date(value.getFullYear(), value.getMonth() + offset, 1));
@@ -40,16 +35,15 @@ export const MonthNavigator = ({ value, onChange, formatDate }: MonthNavigatorPr
         onPress={() => shiftMonth(-1)}
         icon={<Ionicons name="chevron-back" size={24} color={foregroundColor} />}
       />
-      <Pressable
-        onPress={() => sheetRef.current?.present()}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        className="flex-1 min-w-0 min-h-11 items-center justify-center px-2 active:opacity-60"
-      >
-        <Text variant="p" className="text-base font-medium" numberOfLines={1}>
-          {label}
-        </Text>
-      </Pressable>
+      <DateField
+        mode="month"
+        value={value}
+        onChange={onChange}
+        formatDate={monthFormat}
+        showIcon={false}
+        triggerClassName="border-0 bg-transparent justify-center min-h-11 px-2"
+        className="flex-1 min-w-0"
+      />
       <Button
         variant="ghost"
         size="icon"
@@ -58,30 +52,6 @@ export const MonthNavigator = ({ value, onChange, formatDate }: MonthNavigatorPr
         onPress={() => shiftMonth(1)}
         icon={<Ionicons name="chevron-forward" size={24} color={foregroundColor} />}
       />
-      <MonthSheet sheetRef={sheetRef} value={value} onChange={onChange} />
     </View>
-  );
-};
-
-interface MonthSheetProps {
-  sheetRef: React.RefObject<BottomSheetModal | null>;
-  value: Date;
-  onChange: (date: Date) => void;
-}
-
-const MonthSheet = ({ sheetRef, value, onChange }: MonthSheetProps) => {
-  const { dismiss } = useBottomSheetModal();
-
-  return (
-    <BottomSheet ref={sheetRef} snapPoints={["55%"]} enableDynamicSizing={false}>
-      <Calendar
-        pickMode="month"
-        selected={value}
-        onSelect={(date) => {
-          onChange(date);
-          dismiss();
-        }}
-      />
-    </BottomSheet>
   );
 };
