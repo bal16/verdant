@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PinDotsInput } from "@/components/app-lock/pin-dots-input";
 import { Text } from "@/components/ui/text";
 import { useAppLock } from "@/hooks/useAppLock";
@@ -22,6 +23,7 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
   const foregroundColor = useThemeColor("--foreground");
   const mutedColor = useThemeColor("--muted-foreground");
   const destructiveColor = useThemeColor("--destructive");
+  const insets = useSafeAreaInsets();
   const {
     isBiometricAvailable,
     isLoading,
@@ -176,6 +178,7 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
       className="absolute inset-0 z-50 flex-1 items-center justify-center bg-background px-6"
       accessibilityViewIsModal
       testID="app-lock-screen"
+      style={{ paddingBottom: insets.bottom }}
     >
       <View className="w-full max-w-[360px] items-center">
         {/* Brand / icon */}

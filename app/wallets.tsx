@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -23,6 +24,7 @@ export default function WalletsScreen() {
   const walletError = useWalletStore((state) => state.error);
   const isBalanceHidden = useWalletStore((state) => state.isBalanceHidden);
   const sheetRef = useRef<BottomSheetModal>(null);
+  const insets = useSafeAreaInsets();
   const foregroundColor = useThemeColor("--foreground");
   const primaryColor = useThemeColor("--primary");
 
@@ -64,7 +66,10 @@ export default function WalletsScreen() {
         </Button>
       </View>
 
-      <ScrollView className="flex-1 pt-2" contentContainerStyle={{ paddingBottom: 24 }}>
+      <ScrollView
+        className="flex-1 pt-2"
+        contentContainerStyle={{ paddingBottom: 24 + insets.bottom }}
+      >
         {wallets.length === 0 && walletError ? (
           <View className="mt-10 items-center gap-3 px-4">
             <Text className="text-center text-destructive">{t("error_load_wallets")}</Text>

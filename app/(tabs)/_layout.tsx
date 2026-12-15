@@ -93,7 +93,7 @@ const TabBar = ({ state, descriptors, navigation, insets }: BottomTabBarProps) =
         backgroundColor,
         borderTopWidth: 1,
         borderTopColor: borderColor,
-        height: 70 + insets.bottom,
+        height: 64 + insets.bottom,
         paddingBottom: insets.bottom,
         paddingHorizontal: 8,
       }}

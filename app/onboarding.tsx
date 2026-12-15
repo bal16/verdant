@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { FadeInLeft, FadeInRight } from "react-native-reanimated";
 
 import { StepSummary } from "@/components/onboarding/step-summary";
@@ -34,6 +35,7 @@ type OnboardingStep = (typeof STEP_NUMBERS)[number];
 export default function OnboardingScreen() {
   const { t } = useTranslation();
   const primaryForegroundColor = useThemeColor("--primary-foreground");
+  const insets = useSafeAreaInsets();
 
   const language = useSettingsStore((s) => s.language);
   const setLanguage = useSettingsStore((s) => s.setLanguage);
@@ -355,7 +357,10 @@ export default function OnboardingScreen() {
       </Animated.View>
 
       {/* Footer Navigation */}
-      <View className="flex-row items-center gap-3 px-5 py-4 border-t border-border bg-background">
+      <View
+        className="flex-row items-center gap-3 px-5 pt-4 border-t border-border bg-background"
+        style={{ paddingBottom: 16 + insets.bottom }}
+      >
         {step > 1 ? (
           <Button
             variant="outline"

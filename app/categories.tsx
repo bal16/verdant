@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ListRow } from "@/components/shared/list-row";
 import { CategorySheet } from "@/components/settings/category-sheet";
@@ -21,6 +22,7 @@ export default function CategoriesScreen() {
   const setEditingCategory = useCategoryStore((state) => state.setEditingCategory);
   const categoryError = useCategoryStore((state) => state.error);
   const sheetRef = useRef<BottomSheetModal>(null);
+  const insets = useSafeAreaInsets();
   const foregroundColor = useThemeColor("--foreground");
   const mutedColor = useThemeColor("--muted-foreground");
 
@@ -83,7 +85,10 @@ export default function CategoriesScreen() {
         </Button>
       </View>
 
-      <ScrollView className="flex-1 pt-2" contentContainerStyle={{ paddingBottom: 24 }}>
+      <ScrollView
+        className="flex-1 pt-2"
+        contentContainerStyle={{ paddingBottom: 24 + insets.bottom }}
+      >
         {categoryError ? (
           <View className="mt-10 items-center gap-3 px-4">
             <Text className="text-center text-destructive">{t("error_load_categories")}</Text>

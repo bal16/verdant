@@ -187,7 +187,7 @@ export default function RootLayout() {
       <GestureHandlerRootView style={{ flex: 1 }}>
         <BottomSheetModalProvider>
           <ThemeProvider defaultTheme="system">
-            <SafeArea variant="default">
+            <SafeArea variant="default" edges={["top", "left", "right"]}>
               <View
                 style={{
                   flex: 1,
@@ -250,7 +250,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <BottomSheetModalProvider>
         <ThemeProvider defaultTheme="system">
-          <SafeArea variant="default">
+          <SafeArea variant="default" edges={["top", "left", "right"]}>
             <AppLockGate>
               <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen
