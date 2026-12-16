@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AppLockScreen } from "@/components/app-lock/app-lock-screen";
+import { useThemeColor } from "@/lib/colors";
 import { createLogger } from "@/lib/logger";
 import { hasPin } from "@/services/secure-pin.service";
 import { useSettingsStore } from "@/store/useSettingsStore";
@@ -104,6 +105,51 @@ function AppLockGate({ children }: { children: React.ReactNode }) {
       {children}
       {isLocked && <AppLockScreen onUnlock={handleUnlock} />}
     </View>
+  );
+}
+
+function RootStack() {
+  const backgroundColor = useThemeColor("--background");
+
+  // Navigator card background defaults to white and shows through during
+  // transitions; paint it with the theme background.
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        animation: "slide_from_right",
+        gestureEnabled: true,
+        contentStyle: { backgroundColor },
+      }}
+    >
+      <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen
+        name="wallets"
+        options={{
+          presentation: "modal",
+          animation: "slide_from_bottom",
+          gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen
+        name="categories"
+        options={{
+          presentation: "modal",
+          animation: "slide_from_bottom",
+          gestureEnabled: true,
+        }}
+      />
+      {/* Gesture dismiss disabled so a half-entered transaction is never discarded by an accidental swipe; close button/back remain. */}
+      <Stack.Screen
+        name="add-transaction"
+        options={{
+          presentation: "modal",
+          animation: "slide_from_bottom",
+          gestureEnabled: false,
+        }}
+      />
+    </Stack>
   );
 }
 
@@ -254,44 +300,7 @@ export default function RootLayout() {
         <ThemeProvider defaultTheme="system">
           <SafeArea variant="default" edges={["top", "left", "right"]}>
             <AppLockGate>
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  animation: "slide_from_right",
-                  gestureEnabled: true,
-                }}
-              >
-                <Stack.Screen
-                  name="onboarding"
-                  options={{ headerShown: false, gestureEnabled: false }}
-                />
-                <Stack.Screen name="(tabs)" />
-                <Stack.Screen
-                  name="wallets"
-                  options={{
-                    presentation: "modal",
-                    animation: "slide_from_bottom",
-                    gestureEnabled: true,
-                  }}
-                />
-                <Stack.Screen
-                  name="categories"
-                  options={{
-                    presentation: "modal",
-                    animation: "slide_from_bottom",
-                    gestureEnabled: true,
-                  }}
-                />
-                {/* Gesture dismiss disabled so a half-entered transaction is never discarded by an accidental swipe; close button/back remain. */}
-                <Stack.Screen
-                  name="add-transaction"
-                  options={{
-                    presentation: "modal",
-                    animation: "slide_from_bottom",
-                    gestureEnabled: false,
-                  }}
-                />
-              </Stack>
+              <RootStack />
             </AppLockGate>
           </SafeArea>
         </ThemeProvider>

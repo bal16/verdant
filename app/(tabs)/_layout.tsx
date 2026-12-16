@@ -133,6 +133,9 @@ const TabBar = ({ state, descriptors, navigation, insets }: BottomTabBarProps) =
 export default function TabsLayout() {
   const { t } = useTranslation();
   const router = useRouter();
+  // Paint the scene background with the theme color so the tab crossfade
+  // never reveals the navigator's default white background.
+  const backgroundColor = useThemeColor("--background");
   const editingTransaction = useTransactionStore((state) => state.editingTransaction);
 
   useEffect(() => {
@@ -156,6 +159,7 @@ export default function TabsLayout() {
           headerShown: false,
           animation: "fade",
           transitionSpec: { animation: "timing", config: { duration: 200 } },
+          sceneStyle: { backgroundColor },
         }}
       >
         {tabs.map((tab) => (
