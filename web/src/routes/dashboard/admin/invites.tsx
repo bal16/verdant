@@ -145,10 +145,7 @@ function CreateInviteSection() {
 
   return (
     <section className='flex flex-col gap-4 rounded-xl border p-4 sm:p-6'>
-      <div className='flex flex-col gap-1'>
-        <h2 className='text-base font-medium'>{copy.admin.invites.createTitle}</h2>
-        <p className='text-sm text-muted-foreground'>{copy.admin.invites.createDescription}</p>
-      </div>
+      <h2 className='text-base font-medium'>{copy.admin.invites.createTitle}</h2>
       <form
         noValidate
         onSubmit={(e) => {
@@ -157,7 +154,7 @@ function CreateInviteSection() {
         }}
       >
         <div className='flex flex-col gap-4 sm:flex-row sm:items-start'>
-          <div className='min-w-0 flex-1'>
+          <div className='w-full max-w-md min-w-0'>
             <form.AppField
               name='email'
               children={(field) => (
@@ -173,7 +170,9 @@ function CreateInviteSection() {
             />
           </div>
           <form.AppForm>
-            <SubmitButton>{copy.admin.invites.createButton}</SubmitButton>
+            {/* WHY mt-7 on sm+: offsets the field's label row+gaps so the
+                button aligns with the input itself, not the label. */}
+            <SubmitButton className='sm:mt-7'>{copy.admin.invites.createButton}</SubmitButton>
           </form.AppForm>
         </div>
       </form>

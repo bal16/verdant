@@ -208,7 +208,6 @@ export interface WebCopy {
       title: string;
       subtitle: string;
       createTitle: string;
-      createDescription: string;
       emailLabel: string;
       emailPlaceholder: string;
       emailDescription: string;
@@ -450,10 +449,10 @@ const en: WebCopy = {
       subtitle:
         'Email addresses allowed to sign up. An invite is used once, when its owner first signs in with Google.',
       createTitle: 'Invite someone',
-      createDescription: 'Add an email address to the allowlist.',
       emailLabel: 'Email',
-      emailPlaceholder: 'name@example.com',
-      emailDescription: 'Stored in lowercase; sign-up matching is case-insensitive.',
+      emailPlaceholder: 'name@yourcompany.com',
+      emailDescription:
+        'Capitalization does not matter — we match it however they type it at sign-in.',
       emailRequired: 'Email must not be empty.',
       emailInvalid: 'Enter a valid email address.',
       createButton: 'Create invite',
@@ -665,11 +664,10 @@ const id: WebCopy = {
       subtitle:
         'Alamat email yang diizinkan mendaftar. Undangan dipakai sekali, saat pemiliknya pertama kali masuk dengan Google.',
       createTitle: 'Undang seseorang',
-      createDescription: 'Tambahkan alamat email ke daftar izin.',
       emailLabel: 'Email',
-      emailPlaceholder: 'nama@contoh.com',
+      emailPlaceholder: 'nama@perusahaan.com',
       emailDescription:
-        'Disimpan dengan huruf kecil; pencocokan pendaftaran tidak membedakan huruf besar/kecil.',
+        'Huruf besar/kecil tidak berpengaruh — kami mencocokkannya bagaimana pun mereka mengetiknya saat masuk.',
       emailRequired: 'Email tidak boleh kosong.',
       emailInvalid: 'Masukkan alamat email yang valid.',
       createButton: 'Buat undangan',
