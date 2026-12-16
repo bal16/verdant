@@ -43,6 +43,9 @@ export const Route = createFileRoute('/dashboard')({
 });
 
 function DashboardLayout() {
+  // The user narrowed by this route's beforeLoad; the sidebar uses
+  // isAdmin to append the admin-only nav group for admins.
+  const { user } = Route.useRouteContext();
   return (
     <CommandPalette>
       {/* Fixed-height shell: the sidebar sits on the --sidebar canvas and the page is an
@@ -58,7 +61,7 @@ function DashboardLayout() {
         >
           Skip to content
         </a>
-        <AppSidebar />
+        <AppSidebar isAdmin={user.isAdmin} />
         <SidebarInset
           id='main-content'
           tabIndex={-1}

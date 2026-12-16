@@ -33,12 +33,14 @@ export interface WebCopy {
   auth: AuthCopy;
   nav: {
     groupFinance: string;
+    groupAdmin: string;
     dashboard: string;
     transactions: string;
     analytics: string;
     budgets: string;
     settings: string;
     settingsSubtitle: string;
+    adminInvites: string;
   };
   locale: {
     label: string;
@@ -182,6 +184,43 @@ export interface WebCopy {
     periodMonthly: string;
     ofLimit: string;
   };
+  admin: {
+    invites: {
+      documentTitle: string;
+      title: string;
+      subtitle: string;
+      createTitle: string;
+      createDescription: string;
+      emailLabel: string;
+      emailPlaceholder: string;
+      emailDescription: string;
+      emailRequired: string;
+      emailInvalid: string;
+      createButton: string;
+      createdToast: string;
+      alreadyInvitedToast: string;
+      createFailedToast: string;
+      listTitle: string;
+      loading: string;
+      noInvites: string;
+      emailColumn: string;
+      statusColumn: string;
+      statusPending: string;
+      statusRedeemed: string;
+      invitedAtColumn: string;
+      redeemedAtColumn: string;
+      actionsColumn: string;
+      notRedeemed: string;
+      revokeButton: string;
+      revokeDialogTitle: string;
+      revokeDialogDescription: string;
+      revokeConfirm: string;
+      revokedToast: string;
+      revokeFailedToast: string;
+      alreadyRedeemedToast: string;
+      inviteNotFoundToast: string;
+    };
+  };
 }
 
 const enAuth: AuthCopy = {
@@ -208,12 +247,14 @@ const en: WebCopy = {
   auth: enAuth,
   nav: {
     groupFinance: 'Finance',
+    groupAdmin: 'Administration',
     dashboard: 'Dashboard',
     transactions: 'Transactions',
     analytics: 'Analytics',
     budgets: 'Budgets',
     settings: 'Settings',
-    settingsSubtitle: 'Account & preferences'
+    settingsSubtitle: 'Account & preferences',
+    adminInvites: 'Invites'
   },
   locale: {
     label: 'Language',
@@ -360,6 +401,45 @@ const en: WebCopy = {
     periodWeekly: 'Weekly',
     periodMonthly: 'Monthly',
     ofLimit: 'of limit'
+  },
+  admin: {
+    invites: {
+      documentTitle: 'SpendSense: Admin invites',
+      title: 'Invites',
+      subtitle:
+        'Email addresses allowed to sign up. An invite is used once, when its owner first signs in with Google.',
+      createTitle: 'Invite someone',
+      createDescription: 'Add an email address to the allowlist.',
+      emailLabel: 'Email',
+      emailPlaceholder: 'name@example.com',
+      emailDescription: 'Stored in lowercase; sign-up matching is case-insensitive.',
+      emailRequired: 'Email must not be empty.',
+      emailInvalid: 'Enter a valid email address.',
+      createButton: 'Create invite',
+      createdToast: 'Invite created',
+      alreadyInvitedToast: 'This email is already invited.',
+      createFailedToast: 'Could not create this invite. Please try again.',
+      listTitle: 'Allowlist',
+      loading: 'Loading invites…',
+      noInvites: 'No invites yet.',
+      emailColumn: 'Email',
+      statusColumn: 'Status',
+      statusPending: 'Pending',
+      statusRedeemed: 'Redeemed',
+      invitedAtColumn: 'Invited',
+      redeemedAtColumn: 'Redeemed',
+      actionsColumn: 'Actions',
+      notRedeemed: '—',
+      revokeButton: 'Revoke',
+      revokeDialogTitle: 'Revoke this invite?',
+      revokeDialogDescription:
+        'Revoke the invite for {email}? This email will no longer be able to sign up.',
+      revokeConfirm: 'Revoke invite',
+      revokedToast: 'Invite revoked',
+      revokeFailedToast: 'Could not revoke this invite. Please try again.',
+      alreadyRedeemedToast: 'This invite was already redeemed and cannot be revoked.',
+      inviteNotFoundToast: 'This invite no longer exists.'
+    }
   }
 };
 
@@ -367,12 +447,14 @@ const id: WebCopy = {
   auth: idAuth,
   nav: {
     groupFinance: 'Keuangan',
+    groupAdmin: 'Administrasi',
     dashboard: 'Dashboard',
     transactions: 'Transaksi',
     analytics: 'Analisis',
     budgets: 'Anggaran',
     settings: 'Pengaturan',
-    settingsSubtitle: 'Akun & preferensi'
+    settingsSubtitle: 'Akun & preferensi',
+    adminInvites: 'Undangan'
   },
   locale: {
     label: 'Bahasa',
@@ -519,6 +601,46 @@ const id: WebCopy = {
     periodWeekly: 'Mingguan',
     periodMonthly: 'Bulanan',
     ofLimit: 'dari batas'
+  },
+  admin: {
+    invites: {
+      documentTitle: 'SpendSense: Undangan admin',
+      title: 'Undangan',
+      subtitle:
+        'Alamat email yang diizinkan mendaftar. Undangan dipakai sekali, saat pemiliknya pertama kali masuk dengan Google.',
+      createTitle: 'Undang seseorang',
+      createDescription: 'Tambahkan alamat email ke daftar izin.',
+      emailLabel: 'Email',
+      emailPlaceholder: 'nama@contoh.com',
+      emailDescription:
+        'Disimpan dengan huruf kecil; pencocokan pendaftaran tidak membedakan huruf besar/kecil.',
+      emailRequired: 'Email tidak boleh kosong.',
+      emailInvalid: 'Masukkan alamat email yang valid.',
+      createButton: 'Buat undangan',
+      createdToast: 'Undangan dibuat',
+      alreadyInvitedToast: 'Email ini sudah diundang.',
+      createFailedToast: 'Tidak dapat membuat undangan ini. Silakan coba lagi.',
+      listTitle: 'Daftar izin',
+      loading: 'Memuat undangan…',
+      noInvites: 'Belum ada undangan.',
+      emailColumn: 'Email',
+      statusColumn: 'Status',
+      statusPending: 'Menunggu',
+      statusRedeemed: 'Sudah dipakai',
+      invitedAtColumn: 'Diundang',
+      redeemedAtColumn: 'Dipakai',
+      actionsColumn: 'Aksi',
+      notRedeemed: '—',
+      revokeButton: 'Cabut',
+      revokeDialogTitle: 'Cabut undangan ini?',
+      revokeDialogDescription:
+        'Cabut undangan untuk {email}? Email ini tidak akan lagi dapat mendaftar.',
+      revokeConfirm: 'Cabut undangan',
+      revokedToast: 'Undangan dicabut',
+      revokeFailedToast: 'Tidak dapat mencabut undangan ini. Silakan coba lagi.',
+      alreadyRedeemedToast: 'Undangan ini sudah dipakai dan tidak dapat dicabut.',
+      inviteNotFoundToast: 'Undangan ini sudah tidak ada.'
+    }
   }
 };
 

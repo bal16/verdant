@@ -22,7 +22,7 @@ import {
   SidebarMenuSubItem,
   useSidebar
 } from '@/components/ui/sidebar';
-import { navGroups } from '@/config/nav-config';
+import { adminNavGroup, navGroups } from '@/config/nav-config';
 import { useFilteredNavGroups } from '@/hooks/use-nav';
 import { useLocaleCopy } from '@/lib/locale-context';
 import type { WebCopy } from '@/lib/i18n';
@@ -49,11 +49,14 @@ function resolveNavTitle(item: NavItem, copy: WebCopy): string {
   return item.titleKey ? copy.nav[item.titleKey] : item.title;
 }
 
-export default function AppSidebar() {
+export default function AppSidebar({ isAdmin = false }: { isAdmin?: boolean }) {
   const { copy } = useLocaleCopy();
   const { pathname } = useLocation();
   const filteredGroups = useFilteredNavGroups(navGroups);
-  const activeUrl = getActiveUrl(pathname, filteredGroups);
+  // Admin entry is appended by role (from the dashboard route
+  // context), never part of the static public config.
+  const visibleGroups = isAdmin ? [...filteredGroups, adminNavGroup] : filteredGroups;
+  const activeUrl = getActiveUrl(pathname, visibleGroups);
 
   return (
     <Sidebar collapsible='icon' variant='inset'>
@@ -76,7 +79,7 @@ export default function AppSidebar() {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent className='overflow-x-hidden'>
-        {filteredGroups.map((group) => (
+        {visibleGroups.map((group) => (
           <SidebarGroup key={group.labelKey ?? group.label} className={railPadding}>
             {(group.labelKey || group.label) && (
               // The rail hides labels by pulling them up over the previous group's last item

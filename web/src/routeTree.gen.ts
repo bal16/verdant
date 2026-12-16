@@ -25,6 +25,7 @@ import { Route as DashboardTransactionsRouteImport } from './routes/dashboard/tr
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiSyncPullRouteImport } from './routes/api/sync/pull'
 import { Route as ApiSyncPushRouteImport } from './routes/api/sync/push'
+import { Route as DashboardAdminInvitesRouteImport } from './routes/dashboard/admin/invites'
 import { Route as DashboardSettingsIndexRouteImport } from './routes/dashboard/settings/index'
 import { Route as DashboardSettingsAccountRouteImport } from './routes/dashboard/settings/account'
 import { Route as DashboardSettingsAppearanceRouteImport } from './routes/dashboard/settings/appearance'
@@ -111,6 +112,11 @@ const ApiSyncPushRoute = ApiSyncPushRouteImport.update({
   path: '/api/sync/push',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DashboardAdminInvitesRoute = DashboardAdminInvitesRouteImport.update({
+  id: '/admin/invites',
+  path: '/admin/invites',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardSettingsIndexRoute = DashboardSettingsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -158,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/sync/pull': typeof ApiSyncPullRoute
   '/api/sync/push': typeof ApiSyncPushRoute
+  '/dashboard/admin/invites': typeof DashboardAdminInvitesRoute
   '/dashboard/settings/account': typeof DashboardSettingsAccountRoute
   '/dashboard/settings/appearance': typeof DashboardSettingsAppearanceRoute
   '/dashboard/settings/notifications': typeof DashboardSettingsNotificationsRoute
@@ -178,6 +185,7 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/sync/pull': typeof ApiSyncPullRoute
   '/api/sync/push': typeof ApiSyncPushRoute
+  '/dashboard/admin/invites': typeof DashboardAdminInvitesRoute
   '/dashboard/settings/account': typeof DashboardSettingsAccountRoute
   '/dashboard/settings/appearance': typeof DashboardSettingsAppearanceRoute
   '/dashboard/settings/notifications': typeof DashboardSettingsNotificationsRoute
@@ -202,6 +210,7 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/sync/pull': typeof ApiSyncPullRoute
   '/api/sync/push': typeof ApiSyncPushRoute
+  '/dashboard/admin/invites': typeof DashboardAdminInvitesRoute
   '/dashboard/settings/account': typeof DashboardSettingsAccountRoute
   '/dashboard/settings/appearance': typeof DashboardSettingsAppearanceRoute
   '/dashboard/settings/notifications': typeof DashboardSettingsNotificationsRoute
@@ -227,6 +236,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/sync/pull'
     | '/api/sync/push'
+    | '/dashboard/admin/invites'
     | '/dashboard/settings/account'
     | '/dashboard/settings/appearance'
     | '/dashboard/settings/notifications'
@@ -247,6 +257,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/sync/pull'
     | '/api/sync/push'
+    | '/dashboard/admin/invites'
     | '/dashboard/settings/account'
     | '/dashboard/settings/appearance'
     | '/dashboard/settings/notifications'
@@ -270,6 +281,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/sync/pull'
     | '/api/sync/push'
+    | '/dashboard/admin/invites'
     | '/dashboard/settings/account'
     | '/dashboard/settings/appearance'
     | '/dashboard/settings/notifications'
@@ -402,6 +414,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSyncPushRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dashboard/admin/invites': {
+      id: '/dashboard/admin/invites'
+      path: '/admin/invites'
+      fullPath: '/dashboard/admin/invites'
+      preLoaderRoute: typeof DashboardAdminInvitesRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/settings/': {
       id: '/dashboard/settings/'
       path: '/'
@@ -478,6 +497,7 @@ interface DashboardRouteChildren {
   DashboardSettingsRoute: typeof DashboardSettingsRouteWithChildren
   DashboardTransactionsRoute: typeof DashboardTransactionsRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
+  DashboardAdminInvitesRoute: typeof DashboardAdminInvitesRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
@@ -487,6 +507,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardSettingsRoute: DashboardSettingsRouteWithChildren,
   DashboardTransactionsRoute: DashboardTransactionsRoute,
   DashboardIndexRoute: DashboardIndexRoute,
+  DashboardAdminInvitesRoute: DashboardAdminInvitesRoute,
 }
 
 const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
