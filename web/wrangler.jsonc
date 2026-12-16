@@ -1,0 +1,22 @@
+{
+  // Deployment is a deferred checkpoint (owner instruction 2026-12-16):
+  // this file is config only until real Cloudflare credentials exist.
+  // The Cloudflare Vite plugin generates the assets binding, so no
+  // "assets" key is set here. compatibility_date >= 2026-08-04 enables
+  // nodejs_compat (and process.env population) by default, so no
+  // compatibility_flags are listed.
+  //
+  // Secrets are set out-of-band, never in this file:
+  //   wrangler secret put DATABASE_URL
+  //   wrangler secret put BETTER_AUTH_SECRET
+  //   wrangler secret put GOOGLE_CLIENT_ID
+  //   wrangler secret put GOOGLE_CLIENT_SECRET
+  // BETTER_AUTH_URL may be a plain var per environment once deployed.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "spendsense-web",
+  "main": "@tanstack/react-start/server-entry",
+  "compatibility_date": "2026-12-16",
+  "observability": {
+    "enabled": true
+  }
+}

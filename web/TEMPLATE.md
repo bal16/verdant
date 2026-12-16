@@ -69,8 +69,8 @@ Deleted demo surface (features, routes, and their mock data):
 - Dead helpers that only served demos: user-nav components, GitHub CTA/stars
   buttons, product infobar content, `components/forms/demo-form.tsx`.
 - Template deployment leftovers: `vercel.json`, `renovate.json`, `.github/`
-  workflow stub. (Cloudflare wiring is a later task; the template's Nitro
-  Vite plugin in `vite.config.ts` is kept as copied.)
+  workflow stub. (Cloudflare wiring landed in Task 2: the Nitro Vite plugin
+  was replaced by `@cloudflare/vite-plugin` — see §Driver.)
 - Unused dependencies pruned from `package.json`: `iron-session`, `ai`,
   `@ai-sdk/react`, `match-sorter`, `uuid`, `motion`, `@faker-js/faker`, and
   the template's demo font packages (replaced by Plus Jakarta Sans).
@@ -132,3 +132,81 @@ deleted; `theme.config.ts` lists only SpendSense as the default).
   regenerate it with `bun run build` whenever routes change.
 - Lint script uses Bun (`bun run lint:deprecated`) instead of any root
   tooling.
+
+## Driver (Task 2 spike: Cloudflare config, env accessor, push atomicity)
+
+Local dev stack (`compose.yml`, mirroring `portofolio`; no MinIO/S3 —
+this app has no object-storage need):
+
+```bash
+podman compose -f web/compose.yml up -d postgres   # db only, healthy in seconds
+podman compose -f web/compose.yml down             # leave no strays when done
+podman compose -f web/compose.yml --profile apps up -d  # + web service (Bun)
+```
+
+Proven locally on 2026-12-16 (podman 6.2.1 + podman-compose provider,
+no Docker daemon on this machine):
+
+- `postgres` (`docker.io/postgres:16-alpine`) reaches `healthy` via the
+  `pg_isready` healthcheck.
+- `getDb()` (node-postgres branch) runs `SELECT 1` against it:
+  `driver=node-postgres rows=[{"one":1}]`.
+- Atomic single-statement counter works on the `pg` path:
+  `UPDATE spike_counter SET revision = revision + 5 … RETURNING revision`
+  returned `5`. This is the statement shape Task 3's revision allocator
+  uses.
+
+Doc-sourced Neon/Drizzle facts (via ctx7, no Neon endpoint in this pass):
+
+- `drizzle-orm/neon-http` (HTTP transport) supports single queries and
+  **non-interactive** transactions only. Interactive, callback-style
+  transactions require the WebSocket-based `neon-serverless` driver
+  (`Pool`/`Client`) — Drizzle `connect-neon` docs and Neon's
+  "choose-connection" / serverless-driver docs say this explicitly.
+- A non-interactive multi-statement transaction over HTTP does exist:
+  `db.batch()` runs all statements in one transaction with rollback on
+  failure (Drizzle batch API), as does `@neondatabase/serverless`
+  `sql.transaction([...])`. But the push flow is read → decide (LWW) →
+  write, and the writes depend on read results, so they cannot be a
+  prebuilt batch; `batch()` parity on the node-postgres `Db` variant is
+  also not guaranteed, and Task 7 must not branch on driver outside
+  `client.server.ts`.
+- **Chosen push mode for Task 7+:** sequential idempotent statements in
+  FK-safe order, revision block reserved first via one atomic
+  `UPDATE … RETURNING`, balance recalculation last. A failed batch is
+  safely re-pushable and converges through LWW idempotency. Interactive
+  transactions on neon-http are rejected per the docs above.
+
+Env access (`src/server/db/client.server.ts`, the only DB/env
+construction point): `getServerEnv()` precedence is injected env >
+`cloudflare:workers` bindings (dynamic import, caught where the module
+does not exist) > `process.env`. On Workers this works because
+`compatibility_date: 2026-12-16` enables `nodejs_compat` by default
+(≥2026-08-04) and `nodejs_compat_populate_process_env` is default-on
+for dates ≥2025-04-01, putting vars/secrets on `process.env` (Cloudflare
+docs). Only `DATABASE_URL` is hard-required in the accessor (DB tasks
+run before Google credentials exist); Task 4 validates the Google pair.
+
+Plugin pin: `@cloudflare/vite-plugin` is pinned to `^1` (installed
+1.72.2). v2.0.3 was tried first and the build fails with "Found
+`wrangler.jsonc` but no `cloudflare.config.ts`. The Cloudflare Vite
+plugin no longer reads Wrangler configuration files" (verified locally);
+v1 reads `wrangler.jsonc` per the TanStack Start / Cloudflare framework
+guides used for this wiring. Migrating to v2's `cloudflare.config.ts`
+is a future decision, not Task 2 scope. `bun run build` emits
+Workers output (`dist/server/index.js` default-exports the TanStack
+Start handler, client assets under `dist/client/`); `nitro` was removed
+and the Node `start` script replaced by `preview`/`deploy`/`cf-typegen`.
+
+DEFERRED CHECKPOINTS (owner deferral, 2026-12-16 — deployment and Neon
+provisioning postponed; config recorded, nothing deployed):
+
+- Live Workers preview deploy + `/api/health` on Cloudflare — verify
+  when the owner supplies Cloudflare credentials (Task 15 smoke).
+- Live `neon-http` query against a real Neon endpoint — verify when
+  the owner provisions Neon; until then the neon-http facts above are
+  doc-sourced only.
+- `vite dev` SSR runs inside workerd (Miniflare) under the Cloudflare
+  plugin, so the `pg` TCP path serves bun scripts/tests against
+  compose Postgres; dev-server DB access against local Postgres is not
+  proven (Neon HTTP is the Workers path). Revisit if local dev needs it.

@@ -1,0 +1,14 @@
+# Copy to `.dev.vars` for local Workers dev (`bun run dev`); never commit
+# real values. `.dev.vars` is gitignored. Secret NAMES only — fill values
+# locally. Production secrets go through `wrangler secret put <NAME>`.
+# Local compose Postgres (bun scripts/tests, pg driver):
+#   DATABASE_URL=postgres://spendsense:spendsense@localhost:5432/spendsense_dev
+# Neon (production / Workers preview, neon-http driver): use the pooled
+# Neon connection string whose host contains `neon.tech`.
+
+DATABASE_URL=
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=http://localhost:3000
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+ADMIN_EMAIL=

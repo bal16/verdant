@@ -1,0 +1,116 @@
+import { neon } from '@neondatabase/serverless';
+import { drizzle as drizzleNeonHttp, type NeonHttpDatabase } from 'drizzle-orm/neon-http';
+import { drizzle as drizzleNodePg, type NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { Pool } from 'pg';
+
+// Plain string map so tests can inject an env without touching real
+// process state or any live database.
+export type EnvSource = Record<string, string | undefined>;
+
+export interface ServerEnv {
+  databaseUrl: string;
+  baseURL: string;
+  googleClientId: string;
+  googleClientSecret: string;
+  adminEmail?: string;
+}
+
+// Schema tables arrive in Task 3; until then both drivers carry the
+// empty-schema default so services can already share one `Db` type.
+export type Db = NeonHttpDatabase | NodePgDatabase;
+
+export type DbDriverKind = 'neon-http' | 'node-postgres';
+
+const DEFAULT_BASE_URL = 'http://localhost:3000';
+
+// Workers bindings live on the `cloudflare:workers` module, which does
+// not exist under Bun/Node test runs. The failed dynamic import falls
+// through to `process.env` (populated from bindings on Workers when
+// nodejs_compat_populate_process_env is active) instead of crashing
+// local execution.
+let cloudflareEnv: EnvSource | undefined;
+try {
+  const cloudflareWorkersModule: string = 'cloudflare:workers';
+  cloudflareEnv = (await import(/* @vite-ignore */ cloudflareWorkersModule)).env as EnvSource;
+} catch {
+  cloudflareEnv = undefined;
+}
+
+const getProcessEnv = (): EnvSource => {
+  // `process` is absent in some edge runtimes; treat that as empty env
+  // so the DATABASE_URL check below produces the actionable error.
+  const proc = (globalThis as { process?: { env?: EnvSource } }).process;
+  return proc?.env ?? {};
+};
+
+const definedEntries = (source: EnvSource | undefined): EnvSource => {
+  if (!source) {
+    return {};
+  }
+  return Object.fromEntries(Object.entries(source).filter(([, value]) => value !== undefined));
+};
+
+// Single runtime-env accessor for all server code: injected env (tests)
+// wins, then Workers bindings, then process.env (local Bun/scripts).
+// Only DATABASE_URL is hard-required here because DB tasks run before
+// Google credentials exist (deferred OAuth); auth construction in
+// Task 4 validates the Google pair.
+export const getServerEnv = (injected?: EnvSource): ServerEnv => {
+  const source: EnvSource = injected ?? { ...getProcessEnv(), ...definedEntries(cloudflareEnv) };
+
+  const databaseUrl = source.DATABASE_URL?.trim();
+  if (!databaseUrl) {
+    throw new Error(
+      'DATABASE_URL is not set. Set it in web/.dev.vars (Workers dev), web/.env (local scripts), or the Worker secrets before calling getDb().'
+    );
+  }
+
+  const adminEmail = source.ADMIN_EMAIL?.trim();
+
+  return {
+    databaseUrl,
+    baseURL: source.BETTER_AUTH_URL?.trim() || DEFAULT_BASE_URL,
+    googleClientId: source.GOOGLE_CLIENT_ID?.trim() ?? '',
+    googleClientSecret: source.GOOGLE_CLIENT_SECRET?.trim() ?? '',
+    ...(adminEmail ? { adminEmail } : {})
+  };
+};
+
+export const getDatabaseUrl = (injected?: EnvSource): string => getServerEnv(injected).databaseUrl;
+
+// Driver choice is isolated here so service code stays driver-agnostic:
+// Neon hosts speak HTTP (no TCP sockets on Workers); every other host
+// (local compose Postgres) uses node-postgres over TCP.
+export const selectDbDriver = (databaseUrl: string): DbDriverKind => {
+  let hostname: string;
+  try {
+    hostname = new URL(databaseUrl).hostname;
+  } catch {
+    // Never echo the URL itself: it may embed credentials.
+    throw new Error('DATABASE_URL is not a valid URL.');
+  }
+  return hostname.includes('neon.tech') ? 'neon-http' : 'node-postgres';
+};
+
+let cachedDb: Db | undefined;
+let cachedDatabaseUrl: string | undefined;
+
+// The only DB construction point in server code. Cached per URL so
+// repeated calls in one isolate reuse a single client/pool, while a
+// changed URL (tests injecting env) builds a fresh instance.
+export const getDb = (injected?: EnvSource): Db => {
+  const databaseUrl = getDatabaseUrl(injected);
+
+  if (cachedDb && cachedDatabaseUrl === databaseUrl) {
+    return cachedDb;
+  }
+
+  const db: Db =
+    selectDbDriver(databaseUrl) === 'neon-http'
+      ? drizzleNeonHttp(neon(databaseUrl))
+      : drizzleNodePg(new Pool({ connectionString: databaseUrl }));
+
+  cachedDb = db;
+  cachedDatabaseUrl = databaseUrl;
+  return db;
+};
