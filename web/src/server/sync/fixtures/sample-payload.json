@@ -1,0 +1,103 @@
+{
+  "tombstones": [
+    {
+      "id": "tx-deleted-1",
+      "tableName": "transactions",
+      "deletedAt": "2026-01-16T09:00:00.000Z"
+    }
+  ],
+  "categories": [
+    {
+      "id": "category-salary",
+      "name": "Salary",
+      "type": "income",
+      "icon": "briefcase-outline",
+      "color": "#10b981",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "category-food",
+      "name": "Food",
+      "type": "expense",
+      "icon": "fast-food-outline",
+      "color": "#f43f5e",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "wallets": [
+    {
+      "id": "wallet-main",
+      "name": "Main Cash",
+      "type": "cash",
+      "icon": "wallet-outline",
+      "balance": 325000,
+      "initialBalance": 100000,
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-15T10:00:00.000Z"
+    },
+    {
+      "id": "wallet-savings",
+      "name": "Savings",
+      "type": "bank",
+      "icon": "card-outline",
+      "balance": 250000,
+      "initialBalance": 50000,
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-15T10:00:00.000Z"
+    }
+  ],
+  "budgets": [
+    {
+      "id": "budget-food",
+      "categoryId": "category-food",
+      "amount": 300000,
+      "period": "monthly",
+      "startDate": "2026-01-01T00:00:00.000Z",
+      "endDate": "2026-01-31T00:00:00.000Z",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-income-1",
+      "walletId": "wallet-main",
+      "categoryId": "category-salary",
+      "amount": 500000,
+      "type": "income",
+      "targetWalletId": null,
+      "notes": "January salary",
+      "transactionDate": "2026-01-15T09:00:00.000Z",
+      "syncedAt": null,
+      "createdAt": "2026-01-15T09:00:00.000Z",
+      "updatedAt": "2026-01-15T09:00:00.000Z"
+    },
+    {
+      "id": "tx-expense-1",
+      "walletId": "wallet-main",
+      "categoryId": "category-food",
+      "amount": 75000,
+      "type": "expense",
+      "targetWalletId": null,
+      "notes": "Groceries",
+      "transactionDate": "2026-01-15T12:00:00.000Z",
+      "createdAt": "2026-01-15T12:00:00.000Z",
+      "updatedAt": "2026-01-15T12:00:00.000Z"
+    },
+    {
+      "id": "tx-transfer-1",
+      "walletId": "wallet-main",
+      "categoryId": null,
+      "amount": 200000,
+      "type": "transfer",
+      "targetWalletId": "wallet-savings",
+      "notes": "Move to savings",
+      "transactionDate": "2026-01-15T13:00:00.000Z",
+      "createdAt": "2026-01-15T13:00:00.000Z",
+      "updatedAt": "2026-01-15T13:00:00.000Z"
+    }
+  ],
+  "exportedAt": "2026-01-16T12:00:00.000Z"
+}
