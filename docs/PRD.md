@@ -1,6 +1,8 @@
 # Product Requirements Document: SpendSense
 
 > **Canonical Source of Truth (v1.0 Core):** This PRD is the authoritative product scope for SpendSense v1.0. Cloud Sync / Google Auth is scheduled for **v1.1**, while expanded modules evaluated in [GAP-vs-spec-2026-09-15.md](./GAP-vs-spec-2026-09-15.md) (Savings Goals/Celengan, Receipt OCR, Daily Reminders, PDF export) are scoped to **v1.1+ / Future Releases**.
+>
+> **Documentation sync (2026-12-16):** Sections describing the shipped UI now reflect the current app: 3-step onboarding, flat `BalanceHeader` with balance hiding, shared `MonthNavigator`/`DateFieldSheet`, expanded Analytics (8-week trend, weekday spending, cashflow summary), and expanded Transactions browsing (search, calendar, filters). Items tracked separately as app fixes are not marked complete here until their code lands. The same-day grilling decisions (6-month trend closed as superseded; period-complete search with dynamic scope label; persisted balance-hide preference; hybrid Settings PIN entry; user-visible startup polish; B1/A2/D1/I3/I4 deferred to post-v1.0 backlog) are recorded in the affected sections below, with not-yet-implemented code work tracked in [todo/in-progress.md](./todo/in-progress.md).
 
 ## Product Overview
 
@@ -37,14 +39,14 @@
 | Feature | Description | User Stories | Priority | Acceptance Criteria | Dependencies |
 | --- | --- | --- | --- | --- | --- |
 | **Local DB Storage** | Offline-first relational database | As a user, I want my data saved locally so I can use the app without internet. | Must (v1.0) | Data persists across app restarts using SQLite (`PRAGMA foreign_keys = ON`, `WAL`). | None |
-| **Onboarding Wizard** | First-run setup wizard | As a new user, I want to configure my language, currency, wallets, and categories on first launch. | Must (v1.0) | 5-step setup wizard with AsyncStorage hydration guard, existing-user bypass migration, and optional demo data seeding. | Local DB Storage |
-| **Transaction Management** | CRUD for income, expenses, and wallet transfers | As a user, I want to add, edit, and delete income, expenses, and transfers between wallets. | Must (v1.0) | Quick-add modal supports income/expense/transfer toggle, custom numpad (in active display currency), notes, date picker, and wallet picker (source + target for transfers). Atomic balance mutation on create/edit/delete. | Local DB Storage, Wallets Management |
-| **Wallets Management** | CRUD for wallets | As a user, I want to create and manage multiple wallets. | Must (v1.0) | Can add/edit/delete wallets (deletion blocked if transactions exist), view total balance in `UnifiedBalanceCard`, and filter dashboard transactions by wallet chip. | Local DB Storage |
-| **Budgets** | Spending limits by expense category (`daily`, `weekly`, `monthly`) | As a user, I want to set flexible spending limits so I don't overspend. | Must (v1.0) | Can set limits per expense category for a specific period (`daily`, `weekly`, `monthly`) and view color-coded progress bars (excludes `income` and `transfer`). | Local DB Storage |
-| **Analytics Dashboard** | Visual charts of monthly spending trends | As a user, I want to see my spending habits visually by month. | Must (v1.0) | Pie chart + per-category breakdown filtered strictly to `expense` transactions using a `MonthPicker` modal, plus `Budgets` sub-segment. | Transaction Management |
+| **Onboarding Wizard** | First-run setup wizard | As a new user, I want to configure my language, currency, and wallets on first launch. | Must (v1.0) | 3-step setup wizard (Welcome, Wallets, Summary) with AsyncStorage hydration guard, existing-user bypass migration, localized preset categories installed automatically, and optional demo data seeding from the Summary step. | Local DB Storage |
+| **Transaction Management** | CRUD for income, expenses, and wallet transfers | As a user, I want to add, edit, and delete income, expenses, and transfers between wallets. | Must (v1.0) | Quick-add modal supports income/expense/transfer segmented control, custom numpad (in active display currency, with a decimal key for non-IDR currencies), notes, bottom-sheet date picker, and wallet picker (source + target for transfers, including a swap action). Atomic balance mutation on create/edit/delete. The Transactions tab supports month navigation, period-scoped text search (the active month/date-range is fully loaded when a query is active, with a dynamic scope label), a spend-calendar view, and type/wallet/category/date-range filters. | Local DB Storage, Wallets Management |
+| **Wallets Management** | CRUD for wallets | As a user, I want to create and manage multiple wallets. | Must (v1.0) | Can add/edit/delete wallets (deletion blocked if transactions exist), view total balance in the flat `BalanceHeader`, hide/show balances with the privacy toggle (`isBalanceHidden`, hidden by default on first use and persisted as a user preference thereafter), and filter dashboard transactions by wallet chip (including an explicit “All wallets” chip). | Local DB Storage |
+| **Budgets** | Spending limits by expense category (`daily`, `weekly`, `monthly`) | As a user, I want to set flexible spending limits so I don't overspend. | Must (v1.0) | Can set limits per expense category for a specific period (`daily`, `weekly`, `monthly`) and view a 10-segment budget meter: emerald segments while under the near-limit zone, warning-token segments near the limit, rose when over budget, with the spent percentage shown uncapped (excludes `income` and `transfer`). | Local DB Storage |
+| **Analytics Dashboard** | Visual charts of monthly spending trends | As a user, I want to see my spending habits visually by month. | Must (v1.0) | Selected month is driven by the shared `MonthNavigator` with a bottom-sheet month picker. The Trends segment shows an 8-week income/expense trend, a pie/donut breakdown filtered strictly to `expense` transactions with synchronized segment/legend selection and drill-down to filtered Transactions, an income/expense/net cashflow summary with month-over-month comparison, and weekday spending totals; plus a `Budgets` sub-segment. | Transaction Management |
 | **i18n & Virtual Currency** | Multi-language (`en`/`id`) & display currency (`IDR`/`USD`/`EUR`) | As a user, I want to use the app in my language and preferred display currency. | Must (v1.0) | Instant `en`/`id` switching; virtual currency backed by IDR integer DB anchor; input accepts active display currency and reverse-converts to IDR on save; currency switch blocked offline. | Settings Store |
 | **App Lock Security** | On-device Biometrics + 4-digit PIN gate | As a privacy-focused user, I want to lock my financial records on device. | Must (v1.0) | Biometrics-first + SHA-256 hashed 4-digit PIN stored in `expo-secure-store` (`app_pin_hash`), overlay lock (preserving navigation stack), 5 attempts / 30s persistent cooldown. | Settings Store |
-| **Local True Sync & CSV Export** | Offline JSON LWW merge & CSV spreadsheet export | As a user, I want to back up, export, and merge my data locally without cloud accounts. | Must (v1.0) | Export/Import JSON with LWW (`updated_at`), two-way `tombstones` sync, FK-safe import order, and atomic post-merge wallet balance recalculation; export transactions to CSV. | Local DB Storage |
+| **Local True Sync & CSV Export** | Offline JSON LWW merge & CSV spreadsheet export | As a user, I want to back up, export, and merge my data locally without cloud accounts. | Must (v1.0) | Export/Import JSON with LWW (`updated_at`), two-way `tombstones` sync, FK-safe import order (`categories` → `wallets` → `budgets` → `transactions`), and atomic post-merge wallet balance recalculation; export transactions to CSV. | Local DB Storage |
 | **Cloud Sync & Google Auth** | Backup and sync data across devices via cloud | As a user, I want to back up my data safely to the cloud. | Should (v1.1) | Authenticate with Google and sync SQLite data automatically to cloud storage. | Auth Provider, Local True Sync |
 
 ## User Flows
@@ -52,13 +54,12 @@
 ### Flow 1: First-Run Onboarding
 
 1. App boots, completes Drizzle migrations, fonts, and Zustand AsyncStorage hydration (`_hasHydrated`).
-2. If existing SQLite wallets/transactions already exist, `hasCompletedOnboarding` auto-migrates to `true` and navigates to `/(tabs)/dashboard`.
-3. Otherwise, app redirects to `/onboarding`:
-   - Step 1: Select Language (`en`/`id`) and Display Currency (`IDR`/`USD`/`EUR`). Switching to `USD`/`EUR` fetches live exchange rate (if offline, switch is blocked and stays on `IDR`; can be changed later in Settings).
-   - Step 2: Customize Wallets (name, type, icon, initial balance in active Display Currency; minimum 1 wallet).
-   - Step 3: Customize Categories (localized presets matching Step 1 language; minimum 1 expense & 1 income).
-   - Step 4: Optional Demo Data toggle (default OFF).
-   - Step 5: Summary & Finalize — reverse-converts initial balances to IDR integers, writes wallets/categories (and optional demo data mapped to configured wallets/categories) in one atomic transaction, sets `hasCompletedOnboarding: true`, and redirects to `/(tabs)/dashboard`.
+2. If existing SQLite wallets already exist, `hasCompletedOnboarding` auto-migrates to `true` and navigates to `/(tabs)/dashboard`.
+3. Otherwise, app redirects to `/onboarding` (3 steps):
+   - Step 1 — Welcome: Select Language (`en`/`id`) and Display Currency (`IDR`/`USD`/`EUR`). Switching to `USD`/`EUR` fetches live exchange rate (if offline, switch is blocked and stays on `IDR`; can be changed later in Settings).
+   - Step 2 — Wallets: Customize Wallets (name, type, icon, initial balance in active Display Currency; minimum 1 wallet).
+   - Step 3 — Summary: Recap of language/currency/wallet/category counts, plus the optional Demo Data toggle (default OFF) with a warning when a non-zero initial balance would be modified by demo data. Localized preset categories are installed automatically (minimum 1 expense & 1 income) and can be customized afterwards from **Settings → Manage Categories**.
+   - Finalize — reverse-converts initial balances to IDR integers, writes wallets/categories (and optional demo data mapped to configured wallets/categories) in one atomic transaction, sets `hasCompletedOnboarding: true`, and redirects to `/(tabs)/dashboard`. Skip on Steps 1–2 confirms and finalizes immediately with localized defaults and Demo Data OFF.
 
 ### Flow 2: Quick Add / Edit Transaction
 
@@ -77,13 +78,13 @@
 2. User taps "+ Create New Budget".
 3. User selects an expense category, chooses a period (`daily`, `weekly`, `monthly`), and enters a limit amount (in active Display Currency, saved as IDR integer).
 4. User taps "Save".
-5. Budget card appears with a color-coded progress bar (`<=50%` Green, `51–79%` Yellow, `>=80%` Red) calculating expense totals dynamically.
+5. Budget card appears with a 10-segment meter calculating expense totals dynamically: the first seven segments use the primary (emerald) token, segments eight to ten use the warning token while at or under the limit, and all filled segments turn rose when over budget. The displayed percentage is not capped at 100%, and the remaining/overage amount is shown as localized text.
 
 ### Flow 4: Managing Wallets
 
-1. User navigates to the "Settings" tab and taps "Manage Wallets".
-2. User views the list of current wallets and their balances.
-3. User taps the "+" button to open the Wallet Form bottom sheet.
+1. User navigates to the "Settings" tab and taps "Manage Wallets" (or the Manage Wallets chip on the Dashboard), which opens the `/wallets` modal screen.
+2. User views the list of current wallets and their balances (masked while balance hiding is on).
+3. User taps the "New Wallet" button to open the Wallet Form bottom sheet (`WalletSheet`).
 4. User enters a name, initial balance, type (`cash` | `bank` | `e-wallet`), and selects an icon, then taps "Save".
 5. Alternatively, user taps an existing wallet to edit its details or delete it. Deletion is blocked if the wallet has transaction history.
 
@@ -149,14 +150,14 @@
 
 ### MVP (v1.0 — Core Offline-First)
 
-- **Features:** Onboarding Wizard, Income/Expense/Transfer tracking, Wallet CRUD & Dashboard filtering, Flexible Budgets (`daily`/`weekly`/`monthly`), Monthly Analytics (`MonthPicker`), i18n (`en`/`id`) & Virtual Currency (`IDR`/`USD`/`EUR`), App Lock (Biometrics + SecureStore PIN), Light/Dark/System themes, Local True Sync (JSON LWW + 2-way Tombstones), Export CSV.
+- **Features:** 3-step Onboarding Wizard, Income/Expense/Transfer tracking with Transactions search/calendar/filters, Wallet CRUD & Dashboard filtering with balance hiding, Flexible Budgets (`daily`/`weekly`/`monthly`), Monthly Analytics (`MonthNavigator`, 8-week trend, weekday spending, cashflow summary), i18n (`en`/`id`) & Virtual Currency (`IDR`/`USD`/`EUR`), App Lock (Biometrics + SecureStore PIN), Light/Dark/System themes, Local True Sync (JSON LWW + 2-way Tombstones), Export CSV.
 - **Timeline:** Active release target.
 - **Success Criteria:** App runs flawlessly offline without crashes or balance drift. Users can fully manage their personal finances locally.
 
 ### Future Releases
 
 - **v1.1:** Cloud Sync (Google Drive / backend API) & Google Auth integration, plus optional local daily reminders.
-- **v1.2+:** Savings Goals / Celengan (sinking funds), Semi-auto Receipt OCR, 6-month trend reports, cross-device budget sharing, PDF export, SQLCipher DB encryption.
+- **v1.2+:** Savings Goals / Celengan (sinking funds), Semi-auto Receipt OCR, cross-device budget sharing, PDF export, SQLCipher DB encryption. (A separate 6-month calendar trend was closed on 2026-12-16 as superseded by the shipped 8-week trend + weekday chart; post-v1.0 UI polish items B1/A2/D1/I3/I4 are tracked in [todo/planned.md](./todo/planned.md).)
 
 ## Open Questions & Assumptions
 
