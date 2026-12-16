@@ -50,9 +50,69 @@ export interface WebCopy {
     nextMonth: string;
     loadFailed: string;
     retry: string;
+    cancel: string;
+    discard: string;
     income: string;
     expense: string;
     net: string;
+  };
+  settings: {
+    layoutTitle: string;
+    layoutDescription: string;
+    navProfile: string;
+    navAccount: string;
+    navAppearance: string;
+    navNotifications: string;
+    profileDocumentTitle: string;
+    accountDocumentTitle: string;
+    profile: {
+      title: string;
+      description: string;
+      loading: string;
+      nameLabel: string;
+      nameRequired: string;
+      nameTooLong: string;
+      emailLabel: string;
+      emailDescription: string;
+      adminBadge: string;
+      saveButton: string;
+      savedToast: string;
+      saveFailedToast: string;
+    };
+    account: {
+      securityTitle: string;
+      securityDescription: string;
+      loadingSessions: string;
+      noSessions: string;
+      currentBadge: string;
+      createdAt: string;
+      expiresAt: string;
+      unknownDevice: string;
+      revokeButton: string;
+      revokeDialogTitle: string;
+      revokeDialogDescription: string;
+      revokeDialogDescriptionCurrent: string;
+      revokeConfirm: string;
+      revokedToast: string;
+      revokeFailedToast: string;
+      sessionNotRevokedToast: string;
+      dataTitle: string;
+      dataDescription: string;
+      exportJsonButton: string;
+      exportJsonDescription: string;
+      exportCsvButton: string;
+      exportCsvDescription: string;
+      exportedToast: string;
+      exportFailedToast: string;
+      dangerTitle: string;
+      dangerDescription: string;
+      deleteButton: string;
+      deleteDialogTitle: string;
+      deleteDialogDescription: string;
+      deleteConfirmLabel: string;
+      deleteConfirmButton: string;
+      deleteFailedToast: string;
+    };
   };
   overview: {
     documentTitle: string;
@@ -165,9 +225,73 @@ const en: WebCopy = {
     nextMonth: 'Next month',
     loadFailed: 'Could not load this data. Please try again.',
     retry: 'Retry',
+    cancel: 'Cancel',
+    discard: 'Discard',
     income: 'Income',
     expense: 'Expense',
     net: 'Net'
+  },
+  settings: {
+    layoutTitle: 'Settings',
+    layoutDescription: 'Manage your profile, account and preferences.',
+    navProfile: 'Profile',
+    navAccount: 'Account',
+    navAppearance: 'Appearance',
+    navNotifications: 'Notifications',
+    profileDocumentTitle: 'SpendSense: Profile settings',
+    accountDocumentTitle: 'SpendSense: Account settings',
+    profile: {
+      title: 'Profile',
+      description: 'This is how others will see you on the site.',
+      loading: 'Loading profile…',
+      nameLabel: 'Name',
+      nameRequired: 'Name must not be empty.',
+      nameTooLong: 'Name must be at most 100 characters.',
+      emailLabel: 'Email',
+      emailDescription: 'Used for sign-in and account notices. It cannot be changed here.',
+      adminBadge: 'Admin',
+      saveButton: 'Update profile',
+      savedToast: 'Profile updated',
+      saveFailedToast: 'Could not update your profile. Please try again.'
+    },
+    account: {
+      securityTitle: 'Security & devices',
+      securityDescription:
+        'Devices signed in to your account. Revoking a device signs it out immediately.',
+      loadingSessions: 'Loading sessions…',
+      noSessions: 'No active sessions found.',
+      currentBadge: 'Current',
+      createdAt: 'Created',
+      expiresAt: 'Expires',
+      unknownDevice: 'Unknown device',
+      revokeButton: 'Revoke',
+      revokeDialogTitle: 'Revoke this session?',
+      revokeDialogDescription: 'The device will be signed out and will need to sign in again.',
+      revokeDialogDescriptionCurrent:
+        'This is your current session. You will be signed out of the dashboard on this device.',
+      revokeConfirm: 'Revoke session',
+      revokedToast: 'Session revoked',
+      revokeFailedToast: 'Could not revoke this session. Please try again.',
+      sessionNotRevokedToast: 'This session was already revoked.',
+      dataTitle: 'Your data',
+      dataDescription: 'Download a copy of your synced data.',
+      exportJsonButton: 'Export JSON',
+      exportJsonDescription: 'Full sync payload, importable on mobile.',
+      exportCsvButton: 'Export CSV',
+      exportCsvDescription: 'Your transactions as a spreadsheet.',
+      exportedToast: 'Export downloaded',
+      exportFailedToast: 'Could not export your data. Please try again.',
+      dangerTitle: 'Danger zone',
+      dangerDescription:
+        'These actions are permanent. Download your data first if you might need it.',
+      deleteButton: 'Delete account',
+      deleteDialogTitle: 'Delete your account?',
+      deleteDialogDescription:
+        'This permanently deletes your account and all of your synced data. It cannot be undone.',
+      deleteConfirmLabel: 'Type {word} to confirm',
+      deleteConfirmButton: 'Delete account',
+      deleteFailedToast: 'Could not delete your account. Please try again.'
+    }
   },
   overview: {
     documentTitle: 'SpendSense: Overview',
@@ -260,9 +384,73 @@ const id: WebCopy = {
     nextMonth: 'Bulan berikutnya',
     loadFailed: 'Data tidak dapat dimuat. Silakan coba lagi.',
     retry: 'Coba lagi',
+    cancel: 'Batal',
+    discard: 'Buang',
     income: 'Pemasukan',
     expense: 'Pengeluaran',
     net: 'Bersih'
+  },
+  settings: {
+    layoutTitle: 'Pengaturan',
+    layoutDescription: 'Kelola profil, akun, dan preferensi Anda.',
+    navProfile: 'Profil',
+    navAccount: 'Akun',
+    navAppearance: 'Tampilan',
+    navNotifications: 'Notifikasi',
+    profileDocumentTitle: 'SpendSense: Pengaturan profil',
+    accountDocumentTitle: 'SpendSense: Pengaturan akun',
+    profile: {
+      title: 'Profil',
+      description: 'Beginilah orang lain melihat Anda di situs ini.',
+      loading: 'Memuat profil…',
+      nameLabel: 'Nama',
+      nameRequired: 'Nama tidak boleh kosong.',
+      nameTooLong: 'Nama maksimal 100 karakter.',
+      emailLabel: 'Email',
+      emailDescription: 'Dipakai untuk masuk dan pemberitahuan akun. Tidak dapat diubah di sini.',
+      adminBadge: 'Admin',
+      saveButton: 'Perbarui profil',
+      savedToast: 'Profil diperbarui',
+      saveFailedToast: 'Tidak dapat memperbarui profil Anda. Silakan coba lagi.'
+    },
+    account: {
+      securityTitle: 'Keamanan & perangkat',
+      securityDescription:
+        'Perangkat yang masuk ke akun Anda. Mencabut perangkat akan langsung mengeluarkannya.',
+      loadingSessions: 'Memuat sesi…',
+      noSessions: 'Tidak ada sesi aktif.',
+      currentBadge: 'Saat ini',
+      createdAt: 'Dibuat',
+      expiresAt: 'Berakhir',
+      unknownDevice: 'Perangkat tidak dikenal',
+      revokeButton: 'Cabut',
+      revokeDialogTitle: 'Cabut sesi ini?',
+      revokeDialogDescription: 'Perangkat akan dikeluarkan dan harus masuk lagi.',
+      revokeDialogDescriptionCurrent:
+        'Ini sesi Anda saat ini. Anda akan dikeluarkan dari dashboard di perangkat ini.',
+      revokeConfirm: 'Cabut sesi',
+      revokedToast: 'Sesi dicabut',
+      revokeFailedToast: 'Tidak dapat mencabut sesi ini. Silakan coba lagi.',
+      sessionNotRevokedToast: 'Sesi ini sudah dicabut.',
+      dataTitle: 'Data Anda',
+      dataDescription: 'Unduh salinan data tersinkron Anda.',
+      exportJsonButton: 'Ekspor JSON',
+      exportJsonDescription: 'Payload sinkron lengkap, dapat diimpor di mobile.',
+      exportCsvButton: 'Ekspor CSV',
+      exportCsvDescription: 'Transaksi Anda sebagai spreadsheet.',
+      exportedToast: 'Ekspor diunduh',
+      exportFailedToast: 'Tidak dapat mengekspor data Anda. Silakan coba lagi.',
+      dangerTitle: 'Zona berbahaya',
+      dangerDescription:
+        'Tindakan ini permanen. Unduh data Anda terlebih dahulu bila mungkin dibutuhkan.',
+      deleteButton: 'Hapus akun',
+      deleteDialogTitle: 'Hapus akun Anda?',
+      deleteDialogDescription:
+        'Ini akan menghapus akun dan seluruh data tersinkron Anda secara permanen. Tindakan ini tidak dapat dibatalkan.',
+      deleteConfirmLabel: 'Ketik {word} untuk konfirmasi',
+      deleteConfirmButton: 'Hapus akun',
+      deleteFailedToast: 'Tidak dapat menghapus akun Anda. Silakan coba lagi.'
+    }
   },
   overview: {
     documentTitle: 'SpendSense: Ringkasan',

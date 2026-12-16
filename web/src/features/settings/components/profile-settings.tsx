@@ -1,20 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Icons } from '@/components/icons';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
+import { z } from 'zod';
+
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { FieldGroup } from '@/components/ui/field';
+import { authKeys, currentUserQueryOptions } from '@/features/auth/api/queries';
+import { useDocumentTitle } from '@/features/dashboard/lib/use-document-title';
 import { useAppForm } from '@/lib/form';
-import {
-  TAKEN_USERNAMES,
-  defaultProfile,
-  profileSchema,
-  saveSettings
-} from '../utils/settings-data';
+import { useLocaleCopy } from '@/lib/locale-context';
+import type { SessionUser } from '@/server/auth/session.server';
+import { MAX_PROFILE_NAME_LENGTH, updateMyProfileFn } from '../api/account.functions';
 import { SettingsFormActions } from './settings-form-actions';
 import { SettingsSection } from './settings-section';
-
-const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
 function initials(name: string) {
   return (
@@ -28,20 +26,74 @@ function initials(name: string) {
 }
 
 export function ProfileSettings() {
+  const { copy } = useLocaleCopy();
+  useDocumentTitle(copy.settings.profileDocumentTitle);
+  // The root beforeLoad already resolved this query, so the signed-in
+  // user's real name/email are available synchronously from cache;
+  // the loading branch only covers a cold cache race.
+  const userQuery = useQuery(currentUserQueryOptions());
+
+  if (!userQuery.data) {
+    return (
+      <SettingsSection
+        title={copy.settings.profile.title}
+        description={copy.settings.profile.description}
+      >
+        <p className='text-sm text-muted-foreground'>{copy.settings.profile.loading}</p>
+      </SettingsSection>
+    );
+  }
+
+  return <ProfileForm user={userQuery.data} />;
+}
+
+function ProfileForm({ user }: { user: SessionUser }) {
+  const { copy } = useLocaleCopy();
+  const queryClient = useQueryClient();
+
+  // Built in-component so validation messages come from the localized
+  // dictionary rather than hardcoded English (zod messages in the old
+  // placeholder schema file were the template's, not ours).
+  const profileFormSchema = z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, copy.settings.profile.nameRequired)
+      .max(MAX_PROFILE_NAME_LENGTH, copy.settings.profile.nameTooLong),
+    email: z.string()
+  });
+
   const form = useAppForm({
-    defaultValues: defaultProfile,
-    validators: { onSubmit: profileSchema },
+    defaultValues: { name: user.name, email: user.email },
+    validators: { onSubmit: profileFormSchema },
     onSubmit: async ({ value, formApi }) => {
-      const saved = await saveSettings(value);
-      formApi.reset(saved);
-      toast.success('Profile updated');
+      try {
+        const updated = await updateMyProfileFn({ data: { name: value.name } });
+        formApi.reset({ name: updated.name, email: user.email });
+        // The header/root cache holds the old name with infinite
+        // staleTime; invalidate so the next read re-resolves it.
+        await queryClient.invalidateQueries({ queryKey: authKeys.user });
+        toast.success(copy.settings.profile.savedToast);
+      } catch {
+        toast.error(copy.settings.profile.saveFailedToast);
+      }
     }
   });
 
   return (
-    <SettingsSection title='Profile' description='This is how others will see you on the site.'>
+    <SettingsSection
+      title={copy.settings.profile.title}
+      description={copy.settings.profile.description}
+    >
       <form.Subscribe selector={(state) => state.values.name}>
-        {(name) => <AvatarPicker name={name} />}
+        {(name) => (
+          <div className='flex items-center gap-4'>
+            <Avatar className='size-16'>
+              <AvatarFallback className='text-lg'>{initials(name)}</AvatarFallback>
+            </Avatar>
+            {user.isAdmin && <Badge>{copy.settings.profile.adminBadge}</Badge>}
+          </div>
+        )}
       </form.Subscribe>
 
       <form
@@ -54,25 +106,11 @@ export function ProfileSettings() {
         <FieldGroup>
           <form.AppField
             name='name'
-            children={(field) => <field.TextField label='Name' required autoComplete='name' />}
-          />
-          <form.AppField
-            name='username'
-            validators={{
-              onChangeAsyncDebounceMs: 400,
-              onChangeAsync: async ({ value }) => {
-                await new Promise((resolve) => setTimeout(resolve, 300));
-                return TAKEN_USERNAMES.includes(value.trim().toLowerCase())
-                  ? { message: 'That username is taken.' }
-                  : undefined;
-              }
-            }}
             children={(field) => (
               <field.TextField
-                label='Username'
+                label={copy.settings.profile.nameLabel}
                 required
-                autoComplete='username'
-                description={`Your public handle. Try “${TAKEN_USERNAMES[0]}” to see a taken name.`}
+                autoComplete='name'
               />
             )}
           />
@@ -80,95 +118,20 @@ export function ProfileSettings() {
             name='email'
             children={(field) => (
               <field.TextField
-                label='Email'
+                label={copy.settings.profile.emailLabel}
                 type='email'
-                required
                 autoComplete='email'
-                description='Used for sign-in and account notices. Never shown publicly.'
-              />
-            )}
-          />
-          <form.AppField
-            name='bio'
-            children={(field) => (
-              <field.TextareaField
-                label='Bio'
-                maxLength={160}
-                showCount
-                placeholder='Tell people a little about yourself'
-              />
-            )}
-          />
-          <form.AppField
-            name='website'
-            children={(field) => (
-              <field.TextField
-                label='Website'
-                type='url'
-                autoComplete='url'
-                placeholder='https://'
+                disabled
+                readOnly
+                description={copy.settings.profile.emailDescription}
               />
             )}
           />
           <form.AppForm>
-            <SettingsFormActions label='Update profile' />
+            <SettingsFormActions label={copy.settings.profile.saveButton} />
           </form.AppForm>
         </FieldGroup>
       </form>
     </SettingsSection>
-  );
-}
-
-/** Local preview only: the picked image never leaves the browser because photo upload has no backend until the account panel lands. */
-function AvatarPicker({ name }: { name: string }) {
-  const input = useRef<HTMLInputElement>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (preview) URL.revokeObjectURL(preview);
-    };
-  }, [preview]);
-
-  return (
-    <div className='flex items-center gap-4'>
-      <Avatar className='size-16'>
-        {preview && <AvatarImage src={preview} alt='' />}
-        <AvatarFallback className='text-lg'>{initials(name)}</AvatarFallback>
-      </Avatar>
-      <div className='flex flex-col gap-2'>
-        <div className='flex flex-wrap gap-2'>
-          <Button type='button' variant='outline' size='sm' onClick={() => input.current?.click()}>
-            <Icons.upload />
-            Upload photo
-          </Button>
-          {preview && (
-            <Button type='button' variant='ghost' size='sm' onClick={() => setPreview(null)}>
-              Remove
-            </Button>
-          )}
-        </div>
-        <p className='text-xs text-muted-foreground'>PNG or JPG, up to 2 MB.</p>
-      </div>
-      <input
-        ref={input}
-        type='file'
-        accept='image/png,image/jpeg'
-        className='sr-only'
-        tabIndex={-1}
-        aria-label='Upload photo'
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = '';
-          if (!file) return;
-          if (file.size > MAX_AVATAR_BYTES) {
-            toast.error('That image is over 2 MB.');
-            return;
-          }
-          setPreview(URL.createObjectURL(file));
-          toast.success('Photo updated');
-        }}
-      />
-    </div>
   );
 }

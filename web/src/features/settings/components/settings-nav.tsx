@@ -1,24 +1,34 @@
 import { Icons } from '@/components/icons';
+import { useLocaleCopy } from '@/lib/locale-context';
 import { cn } from '@/lib/utils';
 import { Link, useLocation } from '@tanstack/react-router';
 
-export const SETTINGS_SECTIONS = [
-  { title: 'Profile', url: '/dashboard/settings/profile', icon: Icons.user },
-  { title: 'Account', url: '/dashboard/settings/account', icon: Icons.settings },
-  { title: 'Appearance', url: '/dashboard/settings/appearance', icon: Icons.palette },
-  { title: 'Notifications', url: '/dashboard/settings/notifications', icon: Icons.notification }
-] as const;
-
 /** Vertical list beside the form on desktop, a scrollable row of tabs above it on smaller screens. */
 export function SettingsNav() {
+  const { copy } = useLocaleCopy();
   const { pathname } = useLocation();
+
+  const sections = [
+    { title: copy.settings.navProfile, url: '/dashboard/settings/profile', icon: Icons.user },
+    { title: copy.settings.navAccount, url: '/dashboard/settings/account', icon: Icons.settings },
+    {
+      title: copy.settings.navAppearance,
+      url: '/dashboard/settings/appearance',
+      icon: Icons.palette
+    },
+    {
+      title: copy.settings.navNotifications,
+      url: '/dashboard/settings/notifications',
+      icon: Icons.notification
+    }
+  ] as const;
 
   return (
     <nav
-      aria-label='Settings'
+      aria-label={copy.nav.settings}
       className='-mx-4 no-scrollbar flex gap-1 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:px-0'
     >
-      {SETTINGS_SECTIONS.map(({ title, url, icon: Icon }) => {
+      {sections.map(({ title, url, icon: Icon }) => {
         const active = pathname === url;
         return (
           <Link

@@ -1,16 +1,19 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router';
 import PageContainer from '@/components/layout/page-container';
 import { SettingsNav } from '@/features/settings/components/settings-nav';
+import { useLocaleCopy } from '@/lib/locale-context';
 
 export const Route = createFileRoute('/dashboard/settings')({
   component: SettingsLayout
 });
 
 function SettingsLayout() {
+  const { copy } = useLocaleCopy();
+
   return (
     <PageContainer
-      pageTitle='Settings'
-      pageDescription='Manage your profile, account and preferences.'
+      pageTitle={copy.settings.layoutTitle}
+      pageDescription={copy.settings.layoutDescription}
     >
       <div className='flex flex-col gap-6 lg:flex-row lg:gap-10'>
         <aside className='shrink-0 lg:w-48'>
