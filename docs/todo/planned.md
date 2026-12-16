@@ -2,7 +2,7 @@
 
 ## v1.1
 
-- [ ] **[Settings & Sync]** Cloud Sync & Google Auth (upgrade from Local JSON True Sync to automated cloud backup/sync using `synced_at`, `updated_at`, and `tombstones`).
+- [ ] **[Settings & Sync]** Cloud Sync finish (after owner return): deploy the implemented web backend to Cloudflare Workers + Neon PostgreSQL, then ship the mobile cloud client — Google sign-in, foreground/manual push/pull sync, first-login adoption, identity-switch guard (plan Tasks 6, 9-mobile, 10). Implemented locally in `web/` and not yet deployed: Google invite-gated auth, LWW push/pull sync API, read-only dashboard, account panel, admin invites. Mobile still uses local JSON sync only.
 - [ ] **[Engagement]** Local daily reminders (`expo-notifications`, optional).
 
 ## v1.2+ / Future

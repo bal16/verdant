@@ -111,6 +111,15 @@ erDiagram
     }
 ```
 
+## Web Backend Overview (`web/`)
+
+A second app lives in `web/` (separate Bun package; root pnpm/Biome/ESLint tooling excludes `web/**`): a TanStack Start + TanStack Router app on Nitro via `@cloudflare/vite-plugin`, React 19, Tailwind CSS v4 with shadcn **BaseUI** primitives, Better Auth, and Drizzle ORM over PostgreSQL. It is implemented and verified locally against Docker/Podman Compose Postgres (`web/compose.yml`, Postgres 16) and is **not yet deployed** — the Cloudflare Workers + Neon PostgreSQL production deployment is deferred until the owner returns, and the mobile app is untouched (local SQLite + JSON sync only). Provenance, driver spike, and local-dev SSR modes are recorded in [`web/TEMPLATE.md`](../../web/TEMPLATE.md).
+
+- **Routes vs server functions:** plain HTTP server routes serve non-SSR/programmatic clients — `/api/auth/*` (Better Auth handler), `POST /api/sync/push`, `GET /api/sync/pull`, `GET /api/health`. Dashboard screens use session-guarded `createServerFn` server functions (timezone-aware reads, account writes, admin invites). Both are thin adapters over one server-only service layer (`web/src/server/**/*.server.ts`).
+- **Schema, counters, registry:** domain tables mirror the mobile SQLite schema (same text cuid ids, integer IDR amounts, enums) plus `userId` + per-user monotonic `serverRevision`, with composite `(userId, id)` primary keys and composite FKs so ids live in their owner's namespace. `sync_counters` allocates revisions atomically per user; `sync_revision_blocks` registers each push's reserved block `open` (heartbeat while executing) → `finished`, which lets pull withhold rows behind in-flight blocks instead of skipping them. Auth tables follow the Better Auth Drizzle adapter shape (`role` carries the admin flag); `invites` is the signup allowlist.
+- **Driver branching (`getDb`):** `client.server.ts` is the only DB/env construction point. It reads runtime env (Workers bindings, `process.env` fallback) and branches on the database URL host: Neon hosts use `drizzle-orm/neon-http`, everything else (local compose Postgres) uses `drizzle-orm/node-postgres` with a `pg` Pool. Because neon-http has no interactive transactions, push applies sequential idempotent statements in FK-safe order with balance recalculation last — a failed batch converges on re-push through LWW.
+- **Security invariants:** ownership (`userId`) is always derived from the server session, never accepted from client payloads; every domain query is `userId`-scoped; web v1 has **no financial writes** (account/admin writes only: profile name, session revoke, export, account delete, invites); secrets (`DATABASE_URL`, auth secret, Google credentials) come only from env and are never committed; pull cursors are safe under concurrent pushes via the block registry (see template doc).
+
 ## Key-Value & Secure Storage
 
 While SQLite handles relational financial records, lightweight preferences and security secrets are strictly separated between **AsyncStorage** (non-secret preferences) and **SecureStore** (encrypted PIN hash).

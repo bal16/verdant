@@ -33,6 +33,15 @@ Customize appearance, localization, virtual display currency, wallet configurati
   - **App Version:** Read from Expo config at runtime (`Constants.expoConfig.version`), not a hardcoded string.
 - **Lock Screen (`AppLockGate` + `AppLockScreen`):** Renders as an absolute overlay over `<Stack>` (without unmounting navigation state) on cold start or `background → active` transitions when enabled. Biometrics-first with 4-digit PIN fallback and 5 attempts / 30s persistent cooldown. On the lock screen itself, the only visible PIN indicator is `PinDotsInput`; the custom numpad auto-submits on the fourth digit, and the underlying text input is visually hidden for hardware keyboards/assistive tech.
 
+## Cloud Server & Web Dashboard (`web/`) — implemented locally, not deployed
+
+The custom Cloud Sync backend and read-only web dashboard live in `web/` (TanStack Start + Nitro; production target: Cloudflare Workers + Neon PostgreSQL). **Status (2026-12-16): implemented and verified locally against compose Postgres, but not deployed** — deployment is deferred until the owner returns, and the mobile cloud client is deferred with it, so the mobile app still syncs via local JSON only (the Settings `SyncCard` above remains an honest placeholder). Local browser development uses `bun run dev:node` because the workerd/Miniflare dev server cannot reliably reuse a local `pg` Pool across requests; see [`web/TEMPLATE.md`](../../web/TEMPLATE.md) §Local dev SSR modes.
+
+- **Authentication:** Better Auth with Google only, gated by an invite allowlist (an unredeemed invite for the Google email must exist at sign-up; the first invited `ADMIN_EMAIL` account is admin). Web uses cookie sessions. `userId` ownership always comes from the server session — never from client payloads — and every domain query is `userId`-scoped.
+- **Sync push/pull:** `POST /api/sync/push` mirrors the local `importSyncData` merge exactly (tombstones child-first with FK guards, records parent-first, client-`updatedAt` LWW, tombstone wins at `deletedAt >= updatedAt`, then atomic wallet balance recalculation from `initialBalance` + merged transactions). `GET /api/sync/pull?sinceRevision=&limit=` returns the user's rows with `serverRevision > sinceRevision` in ascending order; the client stores only `nextCursor`. A per-user monotonic `serverRevision` (atomic counter + open/finished revision-block registry) makes pull safe against in-flight pushes: pull never advances past a fresh open block, and finished-block gaps never stall it.
+- **Web dashboard:** session-guarded, read-only finance pages (overview, transactions, analytics, budgets; browser IANA timezone per request, IDR integers). No financial writes exist from web in v1.
+- **Account panel writes:** display-name update, session list/revoke, full data export (JSON sync payload importable by mobile, CSV with the mobile transactions header), typed-confirm account deletion, and admin-only invite management (create/list/revoke).
+
 ## Status & TODOs
 
 *Tracked in [Kanban Board](../todo/)*
