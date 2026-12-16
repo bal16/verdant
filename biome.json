@@ -15,7 +15,8 @@
       "!**/ios",
       "!**/android",
       "!**/.git",
-      "!expo-env.d.ts"
+      "!expo-env.d.ts",
+      "!web/**"
     ]
   },
   "formatter": { "enabled": true, "indentStyle": "space", "lineWidth": 100 },
