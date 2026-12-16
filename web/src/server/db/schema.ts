@@ -156,6 +156,46 @@ export const syncCounters = pgTable('sync_counters', {
   revision: bigint('revision', { mode: 'number' }).notNull().default(0)
 });
 
+// Allocation-block registry for push revision blocks (Task 9 pull
+// safety). WHY: a push reserves its revision block before executing
+// sequential writes, so without this registry a concurrent pull
+// cannot tell a still-executing block (rows may yet commit at
+// revisions inside it) from a permanently burned gap inside a
+// finished block. Every production push allocates its block here in
+// the SAME statement that advances the counter, executes its writes
+// while refreshing `updatedAt` as a heartbeat, and marks the block
+// `finished` when execution ends (success or failure). Pull treats
+// only a fresh, still-`open` block as a barrier; a block whose
+// heartbeat goes stale (crashed push) stops barring after the TTL in
+// revisions.server.ts, so an abandoned block can never stall pull
+// forever. See pull.server.ts for the cursor invariants.
+export const syncRevisionBlocks = pgTable(
+  'sync_revision_blocks',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    blockStart: bigint('block_start', { mode: 'number' }).notNull(),
+    blockEnd: bigint('block_end', { mode: 'number' }).notNull(),
+    state: text('state', { enum: ['open', 'finished'] })
+      .notNull()
+      .default('open'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull()
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.blockStart] }),
+    index('sync_revision_blocks_user_state_start_idx').on(
+      table.userId,
+      table.state,
+      table.blockStart
+    )
+  ]
+);
+
 export const wallets = pgTable(
   'wallets',
   {

@@ -4,7 +4,11 @@ import type { Db } from '../db/client.server';
 import { budgets, categories, syncCounters, tombstones, transactions, wallets } from '../db/schema';
 import { shouldApplyRecord, shouldApplyTombstone } from './merge-decision';
 import { recalculateUserWalletBalances } from './recalculate.server';
-import { allocateRevisions } from './revisions.server';
+import {
+  allocateRevisionBlock,
+  finishRevisionBlock,
+  heartbeatRevisionBlock
+} from './revisions.server';
 import type { SyncPayload } from './sync-contract';
 
 export interface ApplySyncPushParams {
@@ -384,12 +388,21 @@ export const applySyncPush = async (
   // (record upserts + tombstone insert/refreshes). Record deletions
   // and tombstone clears write no surviving row, so they consume no
   // revision: peers observe deletions through the tombstone row.
-  // WHY Task 9 must be careful here: revisions are allocated as a
-  // block BEFORE sequential execution, so a concurrent pull may
-  // observe a counter head beyond committed rows — pull must advance
-  // its cursor only over contiguous committed revisions (or
-  // allocation must become atomic with insert).
-  const allocated = revisionsNeeded > 0 ? await allocateRevisions(db, userId, revisionsNeeded) : [];
+  // WHY the block is registered (Task 9 pull safety): revisions are
+  // allocated as a block BEFORE sequential execution, so a concurrent
+  // pull may observe counter head beyond committed rows. The block
+  // is registered `open` atomically with the counter advance, its
+  // heartbeat is refreshed before every planned write, and the
+  // `finally` below marks it `finished` on success OR failure — so
+  // pull can treat only fresh open blocks as barriers and can skip
+  // burned gaps inside finished blocks. A push that dies with the
+  // process never reaches `finally`; its block heartbeat then ages
+  // past REVISION_BLOCK_STALE_MS and pull stops barring on it.
+  const allocatedBlock =
+    revisionsNeeded > 0 ? await allocateRevisionBlock(db, userId, revisionsNeeded) : undefined;
+  const allocated = allocatedBlock
+    ? Array.from({ length: revisionsNeeded }, (_, index) => allocatedBlock.start + index)
+    : [];
   let revisionCursor = 0;
   const nextRevision = (): number => {
     const revision = allocated[revisionCursor];
@@ -408,117 +421,113 @@ export const applySyncPush = async (
     headRevision = counter?.revision ?? 0;
   }
 
-  // Execute tombstone plans in child-first order. Every statement is
-  // re-guarded at execution time (C1): record deletions only where
-  // the stored updated_at is still older than the incoming
-  // deleted_at, and the tombstone refresh upsert only where the
-  // stored deleted_at is still older — a concurrently written newer
-  // row/tombstone always survives a stale planned write.
-  for (const plan of tombstonePlans) {
-    if (plan.deleteRecord) {
-      if (plan.tableName === 'transactions') {
-        await db
-          .delete(transactions)
-          .where(
-            and(
-              eq(transactions.userId, userId),
-              eq(transactions.id, plan.id),
-              sql`${transactions.updatedAt} < ${plan.deletedAt}`
-            )
-          );
-      } else if (plan.tableName === 'budgets') {
-        await db
-          .delete(budgets)
-          .where(
-            and(
-              eq(budgets.userId, userId),
-              eq(budgets.id, plan.id),
-              sql`${budgets.updatedAt} < ${plan.deletedAt}`
-            )
-          );
-      } else if (plan.tableName === 'wallets') {
-        await db
-          .delete(wallets)
-          .where(
-            and(
-              eq(wallets.userId, userId),
-              eq(wallets.id, plan.id),
-              sql`${wallets.updatedAt} < ${plan.deletedAt}`
-            )
-          );
-      } else {
-        await db
-          .delete(categories)
-          .where(
-            and(
-              eq(categories.userId, userId),
-              eq(categories.id, plan.id),
-              sql`${categories.updatedAt} < ${plan.deletedAt}`
-            )
-          );
+  try {
+    // Execute tombstone plans in child-first order. Every statement is
+    // re-guarded at execution time (C1): record deletions only where
+    // the stored updated_at is still older than the incoming
+    // deleted_at, and the tombstone refresh upsert only where the
+    // stored deleted_at is still older — a concurrently written newer
+    // row/tombstone always survives a stale planned write.
+    for (const plan of tombstonePlans) {
+      if (allocatedBlock) {
+        await heartbeatRevisionBlock(db, userId, allocatedBlock.start);
       }
-    }
-    if (plan.writeTombstone) {
-      const serverRevision = nextRevision();
-      await db
-        .insert(tombstones)
-        .values({
-          id: plan.id,
-          userId,
-          tableName: plan.tableName,
-          deletedAt: plan.deletedAt,
-          serverRevision
-        })
-        .onConflictDoUpdate({
-          target: [tombstones.userId, tombstones.id],
-          set: {
+      if (plan.deleteRecord) {
+        if (plan.tableName === 'transactions') {
+          await db
+            .delete(transactions)
+            .where(
+              and(
+                eq(transactions.userId, userId),
+                eq(transactions.id, plan.id),
+                sql`${transactions.updatedAt} < ${plan.deletedAt}`
+              )
+            );
+        } else if (plan.tableName === 'budgets') {
+          await db
+            .delete(budgets)
+            .where(
+              and(
+                eq(budgets.userId, userId),
+                eq(budgets.id, plan.id),
+                sql`${budgets.updatedAt} < ${plan.deletedAt}`
+              )
+            );
+        } else if (plan.tableName === 'wallets') {
+          await db
+            .delete(wallets)
+            .where(
+              and(
+                eq(wallets.userId, userId),
+                eq(wallets.id, plan.id),
+                sql`${wallets.updatedAt} < ${plan.deletedAt}`
+              )
+            );
+        } else {
+          await db
+            .delete(categories)
+            .where(
+              and(
+                eq(categories.userId, userId),
+                eq(categories.id, plan.id),
+                sql`${categories.updatedAt} < ${plan.deletedAt}`
+              )
+            );
+        }
+      }
+      if (plan.writeTombstone) {
+        const serverRevision = nextRevision();
+        await db
+          .insert(tombstones)
+          .values({
+            id: plan.id,
+            userId,
             tableName: plan.tableName,
             deletedAt: plan.deletedAt,
             serverRevision
-          },
-          setWhere: sql`excluded.deleted_at > ${tombstones.deletedAt}`
-        });
+          })
+          .onConflictDoUpdate({
+            target: [tombstones.userId, tombstones.id],
+            set: {
+              tableName: plan.tableName,
+              deletedAt: plan.deletedAt,
+              serverRevision
+            },
+            setWhere: sql`excluded.deleted_at > ${tombstones.deletedAt}`
+          });
+      }
     }
-  }
 
-  // Execute record plans in parent-first order. Every applied row
-  // (including wallets, whose payload balance is written as-is and
-  // then overwritten by the final recalculation) carries its fresh
-  // serverRevision in this same push. Each upsert is DB-guarded by
-  // `setWhere: excluded.updated_at > <table>.updated_at` (C1) and the
-  // tombstone-clear delete only where deleted_at is still older than
-  // the incoming edit, so concurrently committed newer data always
-  // wins over a stale planned write.
-  for (const plan of recordPlans) {
-    if (plan.kind === 'clearTombstone') {
-      await db
-        .delete(tombstones)
-        .where(
-          and(
-            eq(tombstones.userId, userId),
-            eq(tombstones.id, plan.id),
-            sql`${tombstones.deletedAt} < ${plan.incomingUpdatedAt}`
-          )
-        );
-    } else if (plan.kind === 'upsertCategory') {
-      const { item } = plan;
-      const serverRevision = nextRevision();
-      await db
-        .insert(categories)
-        .values({
-          id: item.id,
-          userId,
-          name: item.name,
-          type: item.type,
-          icon: item.icon,
-          color: item.color,
-          serverRevision,
-          createdAt: item.createdAt,
-          updatedAt: item.updatedAt
-        })
-        .onConflictDoUpdate({
-          target: [categories.userId, categories.id],
-          set: {
+    // Execute record plans in parent-first order. Every applied row
+    // (including wallets, whose payload balance is written as-is and
+    // then overwritten by the final recalculation) carries its fresh
+    // serverRevision in this same push. Each upsert is DB-guarded by
+    // `setWhere: excluded.updated_at > <table>.updated_at` (C1) and the
+    // tombstone-clear delete only where deleted_at is still older than
+    // the incoming edit, so concurrently committed newer data always
+    // wins over a stale planned write.
+    for (const plan of recordPlans) {
+      if (allocatedBlock) {
+        await heartbeatRevisionBlock(db, userId, allocatedBlock.start);
+      }
+      if (plan.kind === 'clearTombstone') {
+        await db
+          .delete(tombstones)
+          .where(
+            and(
+              eq(tombstones.userId, userId),
+              eq(tombstones.id, plan.id),
+              sql`${tombstones.deletedAt} < ${plan.incomingUpdatedAt}`
+            )
+          );
+      } else if (plan.kind === 'upsertCategory') {
+        const { item } = plan;
+        const serverRevision = nextRevision();
+        await db
+          .insert(categories)
+          .values({
+            id: item.id,
+            userId,
             name: item.name,
             type: item.type,
             icon: item.icon,
@@ -526,29 +535,28 @@ export const applySyncPush = async (
             serverRevision,
             createdAt: item.createdAt,
             updatedAt: item.updatedAt
-          },
-          setWhere: sql`excluded.updated_at > ${categories.updatedAt}`
-        });
-    } else if (plan.kind === 'upsertWallet') {
-      const { item } = plan;
-      const serverRevision = nextRevision();
-      await db
-        .insert(wallets)
-        .values({
-          id: item.id,
-          userId,
-          name: item.name,
-          type: item.type,
-          icon: item.icon,
-          balance: item.balance,
-          initialBalance: item.initialBalance,
-          serverRevision,
-          createdAt: item.createdAt,
-          updatedAt: item.updatedAt
-        })
-        .onConflictDoUpdate({
-          target: [wallets.userId, wallets.id],
-          set: {
+          })
+          .onConflictDoUpdate({
+            target: [categories.userId, categories.id],
+            set: {
+              name: item.name,
+              type: item.type,
+              icon: item.icon,
+              color: item.color,
+              serverRevision,
+              createdAt: item.createdAt,
+              updatedAt: item.updatedAt
+            },
+            setWhere: sql`excluded.updated_at > ${categories.updatedAt}`
+          });
+      } else if (plan.kind === 'upsertWallet') {
+        const { item } = plan;
+        const serverRevision = nextRevision();
+        await db
+          .insert(wallets)
+          .values({
+            id: item.id,
+            userId,
             name: item.name,
             type: item.type,
             icon: item.icon,
@@ -557,29 +565,29 @@ export const applySyncPush = async (
             serverRevision,
             createdAt: item.createdAt,
             updatedAt: item.updatedAt
-          },
-          setWhere: sql`excluded.updated_at > ${wallets.updatedAt}`
-        });
-    } else if (plan.kind === 'upsertBudget') {
-      const { item } = plan;
-      const serverRevision = nextRevision();
-      await db
-        .insert(budgets)
-        .values({
-          id: item.id,
-          userId,
-          categoryId: item.categoryId,
-          amount: item.amount,
-          period: item.period,
-          startDate: item.startDate,
-          endDate: item.endDate,
-          serverRevision,
-          createdAt: item.createdAt,
-          updatedAt: item.updatedAt
-        })
-        .onConflictDoUpdate({
-          target: [budgets.userId, budgets.id],
-          set: {
+          })
+          .onConflictDoUpdate({
+            target: [wallets.userId, wallets.id],
+            set: {
+              name: item.name,
+              type: item.type,
+              icon: item.icon,
+              balance: item.balance,
+              initialBalance: item.initialBalance,
+              serverRevision,
+              createdAt: item.createdAt,
+              updatedAt: item.updatedAt
+            },
+            setWhere: sql`excluded.updated_at > ${wallets.updatedAt}`
+          });
+      } else if (plan.kind === 'upsertBudget') {
+        const { item } = plan;
+        const serverRevision = nextRevision();
+        await db
+          .insert(budgets)
+          .values({
+            id: item.id,
+            userId,
             categoryId: item.categoryId,
             amount: item.amount,
             period: item.period,
@@ -588,32 +596,29 @@ export const applySyncPush = async (
             serverRevision,
             createdAt: item.createdAt,
             updatedAt: item.updatedAt
-          },
-          setWhere: sql`excluded.updated_at > ${budgets.updatedAt}`
-        });
-    } else {
-      const { item } = plan;
-      const serverRevision = nextRevision();
-      await db
-        .insert(transactions)
-        .values({
-          id: item.id,
-          userId,
-          walletId: item.walletId,
-          categoryId: item.categoryId ?? null,
-          amount: item.amount,
-          type: item.type,
-          targetWalletId: item.targetWalletId ?? null,
-          notes: item.notes ?? null,
-          transactionDate: item.transactionDate,
-          syncedAt: item.syncedAt ?? null,
-          serverRevision,
-          createdAt: item.createdAt,
-          updatedAt: item.updatedAt
-        })
-        .onConflictDoUpdate({
-          target: [transactions.userId, transactions.id],
-          set: {
+          })
+          .onConflictDoUpdate({
+            target: [budgets.userId, budgets.id],
+            set: {
+              categoryId: item.categoryId,
+              amount: item.amount,
+              period: item.period,
+              startDate: item.startDate,
+              endDate: item.endDate,
+              serverRevision,
+              createdAt: item.createdAt,
+              updatedAt: item.updatedAt
+            },
+            setWhere: sql`excluded.updated_at > ${budgets.updatedAt}`
+          });
+      } else {
+        const { item } = plan;
+        const serverRevision = nextRevision();
+        await db
+          .insert(transactions)
+          .values({
+            id: item.id,
+            userId,
             walletId: item.walletId,
             categoryId: item.categoryId ?? null,
             amount: item.amount,
@@ -625,14 +630,40 @@ export const applySyncPush = async (
             serverRevision,
             createdAt: item.createdAt,
             updatedAt: item.updatedAt
-          },
-          setWhere: sql`excluded.updated_at > ${transactions.updatedAt}`
-        });
+          })
+          .onConflictDoUpdate({
+            target: [transactions.userId, transactions.id],
+            set: {
+              walletId: item.walletId,
+              categoryId: item.categoryId ?? null,
+              amount: item.amount,
+              type: item.type,
+              targetWalletId: item.targetWalletId ?? null,
+              notes: item.notes ?? null,
+              transactionDate: item.transactionDate,
+              syncedAt: item.syncedAt ?? null,
+              serverRevision,
+              createdAt: item.createdAt,
+              updatedAt: item.updatedAt
+            },
+            setWhere: sql`excluded.updated_at > ${transactions.updatedAt}`
+          });
+      }
+    }
+
+    // (4) Recalculate last, from stored rows only.
+    await recalculateUserWalletBalances(db, userId);
+  } finally {
+    // WHY finally (not only the success path): a failed push must
+    // release its barrier too — revisions it never wrote become
+    // permanent finished-block gaps that pull may skip, while its
+    // already-committed rows stay deliverable. A finish failure must
+    // not mask the original outcome; the stale-heartbeat TTL in pull
+    // is the backstop for a block that never gets finished.
+    if (allocatedBlock) {
+      await finishRevisionBlock(db, userId, allocatedBlock.start).catch(() => undefined);
     }
   }
-
-  // (4) Recalculate last, from stored rows only.
-  await recalculateUserWalletBalances(db, userId);
 
   return { revision: headRevision, applied, skipped };
 };
