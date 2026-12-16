@@ -10,6 +10,7 @@ import { getCookie } from '@tanstack/react-start/server';
 import { NuqsAdapter } from 'nuqs/adapters/tanstack-router';
 
 import { Toaster } from '@/components/ui/sonner';
+import { currentUserQueryOptions } from '@/features/auth/api/queries';
 import { ActiveThemeProvider } from '@/components/themes/active-theme';
 import ThemeProvider from '@/components/themes/theme-provider';
 import { DEFAULT_THEME, THEMES } from '@/components/themes/theme.config';
@@ -35,9 +36,14 @@ const getActiveTheme = createServerFn({ method: 'GET' }).handler(() => {
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient;
 }>()({
-  // No `context.user` yet: the template's demo (iron-session) auth was removed
-  // with the demo surface, and the Better Auth session lands in a later task,
-  // which restores this root beforeLoad.
+  // Every route gets `context.user` (null when signed out) before any
+  // layout guard or loader runs, so authorization never depends on a
+  // component-level fetch racing the render. Cached in the query client,
+  // so only the first load and sign in/out hit the server.
+  beforeLoad: async ({ context }) => ({
+    // staleTime 'static' = the old ensureQueryData: fetch only when nothing is cached
+    user: await context.queryClient.query({ ...currentUserQueryOptions(), staleTime: 'static' })
+  }),
   head: () => ({
     meta: [
       { charSet: 'utf-8' },

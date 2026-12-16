@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet } from '@tanstack/react-router';
+import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
 import CommandPalette from '@/components/command-palette';
 import AppSidebar from '@/components/layout/app-sidebar';
 import Header from '@/components/layout/header';
@@ -10,9 +10,19 @@ import PageContainer from '@/components/layout/page-container';
 import { NotFoundState } from '@/components/status-states';
 
 export const Route = createFileRoute('/dashboard')({
-  // Unguarded for now so the empty themed shell renders without any auth
-  // backend; the Better Auth guard (redirect to sign-in with a `redirect`
-  // search param) is restored when web sign-in is wired up.
+  // Guard every /dashboard route. WHY in beforeLoad (not the layout
+  // component): the redirect must happen before any child loader renders
+  // dashboard data, and returning the user narrows it to non-null for
+  // child routes (`Route.useRouteContext()`). `context.user` comes from
+  // the root beforeLoad. Unauthenticated visits bounce to sign-in carrying
+  // the target path, which the sign-in page validates before using it as
+  // the Google callbackURL.
+  beforeLoad: ({ context, location }) => {
+    if (!context.user) {
+      throw redirect({ to: '/auth/sign-in', search: { redirect: location.href } });
+    }
+    return { user: context.user };
+  },
   head: () => ({
     meta: [
       { title: 'SpendSense Dashboard' },
