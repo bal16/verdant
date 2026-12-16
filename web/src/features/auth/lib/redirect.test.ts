@@ -47,6 +47,60 @@ describe('resolvePostSignInRedirect', () => {
     }
   });
 
+  it('rejects multi-layer encoded separators at every decode layer', () => {
+    for (const raw of [
+      // double-encoded slash: /%252f… decodes to /%2f… then //…
+      '/%252fevil.example/phish',
+      // triple-encoded slash
+      '/%25252fevil.example/phish',
+      // mixed-case encodings
+      '/%252Fevil.example/phish',
+      '/%2Fevil.example/phish',
+      // double-encoded backslash
+      '/%255cevil.example/phish',
+      '/%255Cevil.example/phish',
+      // encoded tab separator (single- and double-encoded)
+      '/%09/evil.example/phish',
+      '/%2509/evil.example/phish',
+      '/dashboard%09/overview',
+      // encoded newline / NUL after decoding
+      '/dashboard%0a/overview',
+      '/dashboard%00/overview'
+    ]) {
+      expect(resolvePostSignInRedirect(raw)).toBe(DEFAULT_POST_SIGN_IN_REDIRECT);
+    }
+  });
+
+  it('rejects malformed percent-encoding', () => {
+    for (const raw of ['/dashboard/%zz', '/dashboard/100%off', '/dashboard/%E0%A4%A']) {
+      expect(resolvePostSignInRedirect(raw)).toBe(DEFAULT_POST_SIGN_IN_REDIRECT);
+    }
+  });
+
+  it('rejects post-sign-in targets inside the auth area (self-loop)', () => {
+    for (const raw of [
+      '/auth',
+      '/auth/',
+      '/auth/sign-in',
+      '/auth/sign-in?redirect=/dashboard/overview',
+      '/auth/sign-in?error=EMAIL_NOT_INVITED',
+      '/auth?redirect=/dashboard/overview',
+      '/auth#section',
+      // encoded spelling of the auth area decodes into it
+      '/%61uth/sign-in'
+    ]) {
+      expect(resolvePostSignInRedirect(raw)).toBe(DEFAULT_POST_SIGN_IN_REDIRECT);
+    }
+  });
+
+  it('still accepts encoded spaces and lookalike non-auth paths verbatim', () => {
+    expect(resolvePostSignInRedirect('/dashboard/my%20report')).toBe('/dashboard/my%20report');
+    expect(resolvePostSignInRedirect('/dashboard/search?q=hello%20world')).toBe(
+      '/dashboard/search?q=hello%20world'
+    );
+    expect(resolvePostSignInRedirect('/authentication')).toBe('/authentication');
+  });
+
   it('rejects whitespace and control characters', () => {
     for (const raw of [
       ' /dashboard/overview',
