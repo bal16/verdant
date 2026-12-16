@@ -31,8 +31,9 @@ export const allocateRevisions = async (
       target: syncCounters.userId,
       set: { revision: sql`${syncCounters.revision} + ${count}` }
     })
-    // Bare returning() is the form both Db variants accept: the
-    // neon-http insert builder does not offer the fields argument.
+    // Bare returning() (the full-row overload both drivers share on
+    // the Db union) keeps this statement typed identically on the
+    // neon-http and node-postgres variants; only revision is consumed.
     .returning();
 
   const head = counter.revision;

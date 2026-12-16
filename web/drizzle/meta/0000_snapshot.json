@@ -1,5 +1,5 @@
 {
-  "id": "9d5620cd-8ce5-44dc-92cc-eb1b4d3c1ca3",
+  "id": "ad4a4321-4659-4280-b7db-77ab7b8c5bb2",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -375,7 +375,7 @@
         "id": {
           "name": "id",
           "type": "text",
-          "primaryKey": true,
+          "primaryKey": false,
           "notNull": true
         },
         "user_id": {
@@ -474,21 +474,31 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "budgets_category_id_categories_id_fk": {
-          "name": "budgets_category_id_categories_id_fk",
+        "budgets_user_id_category_id_fk": {
+          "name": "budgets_user_id_category_id_fk",
           "tableFrom": "budgets",
           "tableTo": "categories",
           "columnsFrom": [
+            "user_id",
             "category_id"
           ],
           "columnsTo": [
+            "user_id",
             "id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
+      "compositePrimaryKeys": {
+        "budgets_user_id_id_pk": {
+          "name": "budgets_user_id_id_pk",
+          "columns": [
+            "user_id",
+            "id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -501,7 +511,7 @@
         "id": {
           "name": "id",
           "type": "text",
-          "primaryKey": true,
+          "primaryKey": false,
           "notNull": true
         },
         "user_id": {
@@ -594,7 +604,15 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
+      "compositePrimaryKeys": {
+        "categories_user_id_id_pk": {
+          "name": "categories_user_id_id_pk",
+          "columns": [
+            "user_id",
+            "id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -642,7 +660,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "invites_email_lower_unique": {
+          "name": "invites_email_lower_unique",
+          "columns": [
+            {
+              "expression": "lower(\"email\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "invites_redeemed_by_user_id_user_id_fk": {
           "name": "invites_redeemed_by_user_id_user_id_fk",
@@ -659,15 +693,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "invites_email_unique": {
-          "name": "invites_email_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -691,7 +717,21 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "sync_counters_user_id_user_id_fk": {
+          "name": "sync_counters_user_id_user_id_fk",
+          "tableFrom": "sync_counters",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -705,7 +745,7 @@
         "id": {
           "name": "id",
           "type": "text",
-          "primaryKey": true,
+          "primaryKey": false,
           "notNull": true
         },
         "user_id": {
@@ -773,7 +813,15 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
+      "compositePrimaryKeys": {
+        "tombstones_user_id_id_pk": {
+          "name": "tombstones_user_id_id_pk",
+          "columns": [
+            "user_id",
+            "id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -786,7 +834,7 @@
         "id": {
           "name": "id",
           "type": "text",
-          "primaryKey": true,
+          "primaryKey": false,
           "notNull": true
         },
         "user_id": {
@@ -924,47 +972,61 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "transactions_wallet_id_wallets_id_fk": {
-          "name": "transactions_wallet_id_wallets_id_fk",
+        "transactions_user_id_wallet_id_fk": {
+          "name": "transactions_user_id_wallet_id_fk",
           "tableFrom": "transactions",
           "tableTo": "wallets",
           "columnsFrom": [
+            "user_id",
             "wallet_id"
           ],
           "columnsTo": [
+            "user_id",
             "id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "transactions_category_id_categories_id_fk": {
-          "name": "transactions_category_id_categories_id_fk",
+        "transactions_user_id_category_id_fk": {
+          "name": "transactions_user_id_category_id_fk",
           "tableFrom": "transactions",
           "tableTo": "categories",
           "columnsFrom": [
+            "user_id",
             "category_id"
           ],
           "columnsTo": [
+            "user_id",
             "id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "transactions_target_wallet_id_wallets_id_fk": {
-          "name": "transactions_target_wallet_id_wallets_id_fk",
+        "transactions_user_id_target_wallet_id_fk": {
+          "name": "transactions_user_id_target_wallet_id_fk",
           "tableFrom": "transactions",
           "tableTo": "wallets",
           "columnsFrom": [
+            "user_id",
             "target_wallet_id"
           ],
           "columnsTo": [
+            "user_id",
             "id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
+      "compositePrimaryKeys": {
+        "transactions_user_id_id_pk": {
+          "name": "transactions_user_id_id_pk",
+          "columns": [
+            "user_id",
+            "id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -977,7 +1039,7 @@
         "id": {
           "name": "id",
           "type": "text",
-          "primaryKey": true,
+          "primaryKey": false,
           "notNull": true
         },
         "user_id": {
@@ -1080,7 +1142,15 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
+      "compositePrimaryKeys": {
+        "wallets_user_id_id_pk": {
+          "name": "wallets_user_id_id_pk",
+          "columns": [
+            "user_id",
+            "id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

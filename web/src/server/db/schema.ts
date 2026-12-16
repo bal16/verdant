@@ -1,10 +1,25 @@
-import { bigint, boolean, index, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  boolean,
+  foreignKey,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex
+} from 'drizzle-orm/pg-core';
 
 // Server mirror of the mobile SQLite schema (db/schema.ts at the repo
 // root): same text cuid ids, integer IDR amounts and enum values, with
 // `timestamptz` timestamps. Every domain row additionally carries the
 // owning `userId` and a per-user monotonic `serverRevision` (pull
-// cursor), and the auth tables follow the Better Auth Drizzle adapter
+// cursor). Domain primary keys are composite `(userId, id)` and
+// cross-table references are composite FKs, so a client cuid id lives
+// in its owner's namespace and can never reference another user's row.
+// The auth tables follow the Better Auth Drizzle adapter
 // shape (text ids, canonical user/session/account/verification tables)
 // plus a `role` column that carries the admin flag for Task 4.
 
@@ -86,32 +101,39 @@ export const authVerification = pgTable(
 );
 
 // Invite allowlist: an email may be redeemed once by the Google account
-// that matches it. `createdBy` is free text (the seed script uses
-// "seed"), so it deliberately carries no FK to the user table.
-export const invites = pgTable('invites', {
-  id: text('id').primaryKey(),
-  email: text('email').notNull().unique(),
-  createdBy: text('created_by').notNull(),
-  redeemedByUserId: text('redeemed_by_user_id').references(() => authUser.id, {
-    onDelete: 'set null'
-  }),
-  redeemedAt: timestamp('redeemed_at', { withTimezone: true }),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
-});
+// that matches it. Uniqueness is on lower(email) so case variants of
+// the same address collide; Task 4 still lowercases on write.
+// `createdBy` is free text (the seed script uses "seed"), so it
+// deliberately carries no FK to the user table.
+export const invites = pgTable(
+  'invites',
+  {
+    id: text('id').primaryKey(),
+    email: text('email').notNull(),
+    createdBy: text('created_by').notNull(),
+    redeemedByUserId: text('redeemed_by_user_id').references(() => authUser.id, {
+      onDelete: 'set null'
+    }),
+    redeemedAt: timestamp('redeemed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
+  },
+  (table) => [uniqueIndex('invites_email_lower_unique').on(sql`lower(${table.email})`)]
+);
 
-// Per-user monotonic counter behind serverRevision allocation. It is a
-// standalone row keyed by user id (no FK) so the allocator stays a
-// single atomic statement; account deletion (Task 13) removes it with
-// the rest of the user's rows.
+// Per-user monotonic counter behind serverRevision allocation. The FK
+// only ties the counter row's lifetime to the user (cascade on delete);
+// the allocator's upsert remains a single atomic statement.
 export const syncCounters = pgTable('sync_counters', {
-  userId: text('user_id').primaryKey(),
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => authUser.id, { onDelete: 'cascade' }),
   revision: bigint('revision', { mode: 'number' }).notNull().default(0)
 });
 
 export const wallets = pgTable(
   'wallets',
   {
-    id: text('id').primaryKey(),
+    id: text('id').notNull(),
     userId: text('user_id')
       .notNull()
       .references(() => authUser.id, { onDelete: 'cascade' }),
@@ -126,13 +148,16 @@ export const wallets = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
   },
-  (table) => [index('wallets_user_id_server_revision_idx').on(table.userId, table.serverRevision)]
+  (table) => [
+    primaryKey({ columns: [table.userId, table.id] }),
+    index('wallets_user_id_server_revision_idx').on(table.userId, table.serverRevision)
+  ]
 );
 
 export const categories = pgTable(
   'categories',
   {
-    id: text('id').primaryKey(),
+    id: text('id').notNull(),
     userId: text('user_id')
       .notNull()
       .references(() => authUser.id, { onDelete: 'cascade' }),
@@ -145,6 +170,7 @@ export const categories = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
   },
   (table) => [
+    primaryKey({ columns: [table.userId, table.id] }),
     index('categories_user_id_server_revision_idx').on(table.userId, table.serverRevision)
   ]
 );
@@ -152,19 +178,15 @@ export const categories = pgTable(
 export const transactions = pgTable(
   'transactions',
   {
-    id: text('id').primaryKey(),
+    id: text('id').notNull(),
     userId: text('user_id')
       .notNull()
       .references(() => authUser.id, { onDelete: 'cascade' }),
-    walletId: text('wallet_id')
-      .notNull()
-      .references(() => wallets.id, { onDelete: 'restrict' }),
-    categoryId: text('category_id').references(() => categories.id, { onDelete: 'restrict' }),
+    walletId: text('wallet_id').notNull(),
+    categoryId: text('category_id'),
     amount: integer('amount').notNull(),
     type: text('type', { enum: ['income', 'expense', 'transfer'] }).notNull(),
-    targetWalletId: text('target_wallet_id').references(() => wallets.id, {
-      onDelete: 'restrict'
-    }),
+    targetWalletId: text('target_wallet_id'),
     notes: text('notes'),
     transactionDate: timestamp('transaction_date', { withTimezone: true }).defaultNow().notNull(),
     // Kept for payload parity with mobile; the server pull cursor is
@@ -175,6 +197,26 @@ export const transactions = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
   },
   (table) => [
+    primaryKey({ columns: [table.userId, table.id] }),
+    // Composite FKs keep every reference inside the owner's namespace.
+    // Nullable refs use the default MATCH SIMPLE: a NULL part (no
+    // category / no target wallet) skips the check, while userId is
+    // NOT NULL so a present reference must match the same user's row.
+    foreignKey({
+      name: 'transactions_user_id_wallet_id_fk',
+      columns: [table.userId, table.walletId],
+      foreignColumns: [wallets.userId, wallets.id]
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'transactions_user_id_category_id_fk',
+      columns: [table.userId, table.categoryId],
+      foreignColumns: [categories.userId, categories.id]
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'transactions_user_id_target_wallet_id_fk',
+      columns: [table.userId, table.targetWalletId],
+      foreignColumns: [wallets.userId, wallets.id]
+    }).onDelete('restrict'),
     index('transactions_user_id_server_revision_idx').on(table.userId, table.serverRevision),
     index('transactions_user_id_transaction_date_idx').on(table.userId, table.transactionDate)
   ]
@@ -183,13 +225,11 @@ export const transactions = pgTable(
 export const budgets = pgTable(
   'budgets',
   {
-    id: text('id').primaryKey(),
+    id: text('id').notNull(),
     userId: text('user_id')
       .notNull()
       .references(() => authUser.id, { onDelete: 'cascade' }),
-    categoryId: text('category_id')
-      .notNull()
-      .references(() => categories.id, { onDelete: 'cascade' }),
+    categoryId: text('category_id').notNull(),
     amount: integer('amount').notNull(),
     period: text('period', { enum: ['daily', 'weekly', 'monthly'] })
       .notNull()
@@ -200,14 +240,22 @@ export const budgets = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
   },
-  (table) => [index('budgets_user_id_server_revision_idx').on(table.userId, table.serverRevision)]
+  (table) => [
+    primaryKey({ columns: [table.userId, table.id] }),
+    foreignKey({
+      name: 'budgets_user_id_category_id_fk',
+      columns: [table.userId, table.categoryId],
+      foreignColumns: [categories.userId, categories.id]
+    }).onDelete('cascade'),
+    index('budgets_user_id_server_revision_idx').on(table.userId, table.serverRevision)
+  ]
 );
 
 // Tombstone identity mirrors mobile: `id` is the deleted record's id.
 export const tombstones = pgTable(
   'tombstones',
   {
-    id: text('id').primaryKey(),
+    id: text('id').notNull(),
     userId: text('user_id')
       .notNull()
       .references(() => authUser.id, { onDelete: 'cascade' }),
@@ -216,6 +264,7 @@ export const tombstones = pgTable(
     serverRevision: bigint('server_revision', { mode: 'number' }).notNull().default(0)
   },
   (table) => [
+    primaryKey({ columns: [table.userId, table.id] }),
     index('tombstones_user_id_server_revision_idx').on(table.userId, table.serverRevision)
   ]
 );

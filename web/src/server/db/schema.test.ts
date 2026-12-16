@@ -99,13 +99,21 @@ describe.skipIf(!testDatabaseUrl)('server schema integration (TEST_DATABASE_URL)
   let pool: Pool;
   let db: NodePgDatabase<typeof schema>;
 
-  beforeAll(() => {
+  beforeAll(async () => {
     pool = new Pool({ connectionString: testDatabaseUrl });
     db = drizzle(pool, { schema });
+    // sync_counters.user_id now FK-references the user table, so the
+    // allocator tests run against real minimal auth rows.
+    await db.insert(schema.authUser).values([
+      { id: userA, name: 'Schema Test A', email: `${userA}@example.invalid` },
+      { id: userB, name: 'Schema Test B', email: `${userB}@example.invalid` }
+    ]);
   });
 
   afterAll(async () => {
-    await pool.query('delete from sync_counters where user_id in ($1, $2)', [userA, userB]);
+    // Deleting the users cascades to counters and every domain row
+    // these tests inserted.
+    await pool.query('delete from "user" where id in ($1, $2)', [userA, userB]);
     await pool.end();
   });
 
@@ -122,14 +130,21 @@ describe.skipIf(!testDatabaseUrl)('server schema integration (TEST_DATABASE_URL)
       expect(found.has(`${table}.server_revision`)).toBe(true);
     }
 
-    const indexes = await pool.query<{ indexname: string }>(
-      `select indexname from pg_indexes where schemaname = 'public'`
+    const indexes = await pool.query<{ tablename: string; indexname: string; indexdef: string }>(
+      `select tablename, indexname, indexdef from pg_indexes where schemaname = 'public'`
     );
-    const indexNames = new Set(indexes.rows.map((row) => row.indexname));
+    const byName = new Map(indexes.rows.map((row) => [row.indexname, row]));
+    // Pin composition AND column order from the rendered indexdef,
+    // not just the index name.
     for (const table of ['wallets', 'categories', 'transactions', 'budgets', 'tombstones']) {
-      expect(indexNames.has(`${table}_user_id_server_revision_idx`)).toBe(true);
+      const row = byName.get(`${table}_user_id_server_revision_idx`);
+      expect(row?.tablename).toBe(table);
+      expect(row?.indexdef).toContain('(user_id, server_revision)');
     }
-    expect(indexNames.has('transactions_user_id_transaction_date_idx')).toBe(true);
+    expect(byName.get('transactions_user_id_transaction_date_idx')?.indexdef).toContain(
+      '(user_id, transaction_date)'
+    );
+    expect(byName.get('invites_email_lower_unique')?.indexdef).toContain('lower(email)');
   });
 
   it('interleaved allocations stay strictly increasing per user and independent across users', async () => {
@@ -160,11 +175,60 @@ describe.skipIf(!testDatabaseUrl)('server schema integration (TEST_DATABASE_URL)
     const blocks = await Promise.all(
       Array.from({ length: 5 }, () => allocateRevisions(db, userA, 2))
     );
-    const flat = blocks.flat().sort((a, b) => a - b);
+    // Unique values spanning exactly length-1 are contiguous with no
+    // gaps or overlaps (toSorted is unavailable under the ES2022 lib).
+    const flat = blocks.flat();
     expect(new Set(flat).size).toBe(flat.length);
-    for (let i = 1; i < flat.length; i += 1) {
-      expect(flat[i]).toBe(flat[i - 1] + 1);
+    expect(Math.max(...flat) - Math.min(...flat)).toBe(flat.length - 1);
+  });
+
+  it('same wallet id coexists under two users, but a cross-user wallet reference is rejected', async () => {
+    const sharedWalletId = `shared-wallet-${userSuffix}`;
+    await db.insert(schema.wallets).values([
+      { id: sharedWalletId, userId: userA, name: 'A wallet' },
+      { id: sharedWalletId, userId: userB, name: 'B wallet' }
+    ]);
+
+    const owned = await pool.query<{ n: string }>(
+      'select count(*) as n from wallets where id = $1',
+      [sharedWalletId]
+    );
+    expect(Number(owned.rows[0].n)).toBe(2);
+
+    // Positive control: B's own transaction against B's wallet works.
+    await db.insert(schema.transactions).values({
+      id: `own-tx-${userSuffix}`,
+      userId: userB,
+      walletId: sharedWalletId,
+      amount: 1000,
+      type: 'expense'
+    });
+
+    // The composite FK pins (userId, walletId): user B cannot point at
+    // a wallet that exists only under user A, even though the bare id
+    // exists in the table.
+    const aOnlyWalletId = `a-only-wallet-${userSuffix}`;
+    await db
+      .insert(schema.wallets)
+      .values({ id: aOnlyWalletId, userId: userA, name: 'A only wallet' });
+    let caught: unknown;
+    try {
+      await db.insert(schema.transactions).values({
+        id: `cross-tx-${userSuffix}`,
+        userId: userB,
+        walletId: aOnlyWalletId,
+        amount: 1000,
+        type: 'expense'
+      });
+    } catch (error) {
+      caught = error;
     }
+    // Drizzle wraps the pg error, so assert on the cause chain: the
+    // rejection must name the composite wallet FK constraint.
+    expect(caught).toBeInstanceOf(Error);
+    const causeText = String((caught as { cause?: unknown }).cause ?? caught);
+    expect(causeText).toContain('violates foreign key constraint');
+    expect(causeText).toContain('transactions_user_id_wallet_id_fk');
   });
 
   it('rejects negative and fractional counts', async () => {
