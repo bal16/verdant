@@ -8,6 +8,7 @@
 ![NativeWind 4](https://img.shields.io/badge/NativeWind-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
 ![pnpm required](https://img.shields.io/badge/pnpm-required-F69220?style=flat-square&logo=pnpm&logoColor=white)
 ![Offline first](https://img.shields.io/badge/Offline-First-10B981?style=flat-square)
+![License MIT](https://img.shields.io/badge/License-MIT-10B981?style=flat-square)
 
 Offline-first personal finance tracker for Android and iOS. Wallets, transactions, budgets, and categories live in a local SQLite database on the device. There is no account requirement and no network dependency for core tracking; backup and restore use a local JSON sync file that the user controls.
 

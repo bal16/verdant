@@ -2,6 +2,7 @@
   "name": "spensesense",
   "main": "expo-router/entry",
   "version": "1.0.0",
+  "license": "MIT",
   "packageManager": "pnpm@10.24.0",
   "scripts": {
     "start": "expo start",
