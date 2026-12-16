@@ -601,4 +601,67 @@ describe.skipIf(!testDatabaseUrl)('getSyncPull (TEST_DATABASE_URL)', () => {
     expect(result.hasMore).toBe(true);
     expect(result.headRevision).toBeGreaterThanOrEqual(result.nextCursor);
   });
+
+  // R1 regression (second review): a block that allocates AND
+  // finishes between the barrier read and the head read netted
+  // B1==B2 and H1==H2 under the old loop, so its row (seeded after
+  // the snapshot) was jumped permanently. Sampling head H0 BEFORE
+  // the barrier read closes this: the counter is monotonic, so
+  // H0 != H1 proves an allocation happened inside the window.
+  it('allocate-and-finish inside the window is retried, rev10 delivered not skipped (R1)', async () => {
+    const userId = freshUser('r1');
+    await seedUser(userId);
+    // Base state: counter head 9, no open blocks, cursor at 9.
+    await seedWallet(userId, `r1-base-${userId}`, 9);
+    await setCounter(userId, 9);
+
+    const rev10Id = `r1-rev10-${userId}`;
+    let injected: Awaited<ReturnType<typeof allocateRevisionBlock>> | undefined;
+    const result = await getSyncPull(
+      db,
+      { userId, sinceRevision: 9, limit: 500 },
+      {
+        afterBarrierRead: async ({ attempt }) => {
+          if (attempt !== 1 || injected) {
+            return;
+          }
+          // Inside the window (after barrier read): allocate only.
+          injected = await allocateRevisionBlock(db, userId, 3);
+        },
+        afterSnapshotRead: async ({ attempt }) => {
+          if (attempt !== 1 || !injected) {
+            return;
+          }
+          // After the snapshot (which saw 0 rows > 9): the block's
+          // first row commits late and the block finishes — all
+          // before the barrier/head re-reads.
+          await seedWallet(userId, rev10Id, injected.start);
+          await finishRevisionBlock(db, userId, injected.start);
+        }
+      }
+    );
+
+    expect(injected).toBeDefined();
+    // Fixed code retries (H0=9 != H1=12) and the accepted attempt
+    // delivers rev10 (11, 12 burned inside the finished block).
+    expect(result.changes.wallets.map((row) => row.id)).toEqual([rev10Id]);
+    expect(result.nextCursor).toBeGreaterThanOrEqual(10);
+    expect(result.hasMore).toBe(false);
+
+    const followUp = await getSyncPull(db, {
+      userId,
+      sinceRevision: result.nextCursor,
+      limit: 500
+    });
+    const union = [
+      ...result.changes.wallets.map((row) => row.id),
+      ...followUp.changes.wallets.map((row) => row.id)
+    ];
+    expect(union.filter((id) => id === rev10Id)).toHaveLength(1);
+
+    // Sanity: from the original cursor the row is still there
+    // (under the old logic it was permanently behind cursor 12).
+    const sanity = await getSyncPull(db, { userId, sinceRevision: 9, limit: 500 });
+    expect(sanity.changes.wallets.map((row) => row.id)).toEqual([rev10Id]);
+  });
 });

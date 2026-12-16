@@ -176,19 +176,24 @@ Doc-sourced Neon/Drizzle facts (via ctx7, no Neon endpoint in this pass):
   `UPDATE … RETURNING`, balance recalculation last. A failed batch is
   safely re-pushable and converges through LWW idempotency. Interactive
   transactions on neon-http are rejected per the docs above.
-- **Pull cursor contract (Task 9; amended by review fixes C1/I-1):**
+- **Pull cursor contract (Task 9; amended by review fixes C1/I-1/R1):**
   pushes register their revision block `open` atomically with the
   counter advance (`sync_revision_blocks`), heartbeat it with the
   DATABASE clock (`sql\`now()\``) once per planned item and before
-  recalculation, and finish it in a `finally`. `getSyncPull`runs a
-  bounded revalidation loop (5 attempts): read barrier + counter
-  head, take a single-statement`UNION ALL`snapshot, re-read
-  barrier + head, and accept the page only if both reads still
-  match exactly. Rows at/above the smallest fresh open block are
-  withheld; finished-block gaps and heartbeat-stale blocks
-  (TTL 120s, judged by`now()`in SQL on both sides) are not
-  barriers. On exhaustion pull returns an empty page with the
-  caller's cursor unchanged and`hasMore=true`. Accepted residual:
+  recalculation, and finish it in a `finally`. Pull uses
+  getSyncPull (5-attempt bounded revalidation loop): sample the
+  counter head H0 first, then read the barrier and head H1, take a
+  single-statement UNION ALL snapshot, re-read the barrier and
+  head H2, and accept the page only if H0 = H1 = H2 and both
+  barrier reads still match exactly. (Equal heads prove zero
+  allocations in the window because the counter is monotonic;
+  H1/H2 alone cannot see a block that allocates and finishes
+  between the barrier read and H1.) Rows at/above the smallest
+  fresh open block are withheld; finished-block gaps and
+  heartbeat-stale blocks (TTL 120s, judged in SQL via now(), on
+  both sides) are not barriers. On exhaustion pull returns an
+  empty page with the caller's cursor unchanged and
+  `hasMore=true`. Accepted residual:
   a live push paused >TTL between heartbeats loses its barrier —
   approximated away on Workers, real for self-hosted/long-pause
   runtimes; lease fencing is the documented future hardening.

@@ -20,13 +20,17 @@ export interface GetSyncPullResult {
 
 // Deterministic test seam ONLY: production callers (the pull route)
 // never pass hooks. `afterBarrierRead` runs after an attempt's
-// barrier read and before its head read, letting a test inject a
-// concurrent allocation exactly inside the validation window.
+// barrier read and before its head read; `afterSnapshotRead` runs
+// after the snapshot rows are materialized and before the barrier/
+// head re-reads. Together they let a test inject a concurrent
+// allocation (and its commits/finish) at any exact point inside
+// the validation window.
 export interface GetSyncPullHooks {
   afterBarrierRead?: (info: {
     attempt: number;
     barrierStart: number | undefined;
   }) => Promise<void> | void;
+  afterSnapshotRead?: (info: { attempt: number }) => Promise<void> | void;
 }
 
 const MAX_PULL_LIMIT = 2000;
@@ -194,8 +198,9 @@ const emptyChanges = (): SyncPayload =>
 // - When a page is returned, nextCursor is the last delivered
 //   revision. When nothing is delivered, nextCursor advances only
 //   over revisions that are provably finished: up to the ACCEPTED
-//   attempt's head (H1 below), capped at barrier-1 while an open
-//   block bars progress, and never below sinceRevision.
+//   attempt's head (H0 == H1 == H2 below), capped at barrier-1
+//   while an open block bars progress, and never below
+//   sinceRevision.
 // - If the validation window churns on every attempt (see below),
 //   the page is empty with nextCursor = sinceRevision and
 //   hasMore = true: the client retries the same cursor later.
@@ -204,19 +209,24 @@ const emptyChanges = (): SyncPayload =>
 // (Task 8 review M1, Task 9 review C1): a push allocates its
 // revision block atomically with registering it as `open`,
 // executes writes while heartbeating per planned item, and marks
-// it `finished` in a finally. Each pull attempt reads barrier B1
-// and head H1, takes the row snapshot, then re-reads barrier B2
-// and head H2, accepting the page ONLY if B1 == B2 && H1 == H2:
-// (I1) No-skip. Any allocation inside the window advances the
-// counter, so H2 > H1 and the attempt retries; a finish or
-// stale-transition of the barrier block changes B, also retrying.
-// On an accepted attempt nothing affecting the page changed inside
-// the window: blocks open at B1 withhold their rows (revision >=
-// B1), every earlier block was already finished at B1 (writes
-// committed before the snapshot), and any allocation after the
-// final head read starts above the accepted head, hence above any
-// cursor derived from it. Transitions in blocks above the smallest
-// barrier cannot affect rows below it, which caps the cursor.
+// it `finished` in a finally. Each pull attempt samples counter
+// head H0 FIRST, then reads barrier B1 and head H1, takes the row
+// snapshot, then re-reads barrier B2 and head H2, accepting the
+// page ONLY if H0 == H1 == H2 && B1 == B2:
+// (I1) No-skip. The counter is monotonic in every production path
+// (allocators only add; no decrement exists anywhere), so equal
+// heads at both ends of the window prove ZERO allocations anywhere
+// inside it — including a block that allocates AND finishes
+// between B1 and H1, which the H1/H2 pair alone cannot see (R1).
+// A finish or stale-transition of the barrier block changes B,
+// also retrying. On an accepted attempt nothing affecting the
+// page changed inside the window: blocks open at B1 withhold
+// their rows (revision >= B1), every earlier block was already
+// finished at B1 (writes committed before the snapshot), and any
+// allocation after the final head read starts above the accepted
+// head, hence above any cursor derived from it. Transitions in
+// blocks above the smallest barrier cannot affect rows below it,
+// which caps the cursor.
 // (I2) No-stall. Permanent holes live only inside finished blocks
 // (failed push, burned conditional upsert) or behind a block whose
 // heartbeat aged past REVISION_BLOCK_STALE_MS; neither is a
@@ -239,17 +249,23 @@ export const getSyncPull = async (
 
   let lastHead = 0;
   for (let attempt = 1; attempt <= MAX_PULL_ATTEMPTS; attempt += 1) {
+    // H0 FIRST, before the barrier read: equal heads H0==H1==H2
+    // prove zero allocations anywhere in the window, because the
+    // counter never decreases — an allocate-and-finish between B1
+    // and H1 (invisible to B1/B2 and H1/H2) still moves H0 -> H1.
+    const head0 = await readCounterHead(db, userId);
     const barrierStart1 = await readBarrierStart(db, userId, sinceRevision);
     await hooks?.afterBarrierRead?.({ attempt, barrierStart: barrierStart1 });
     const head1 = await readCounterHead(db, userId);
     const fetched = await fetchPullCandidates(db, userId, sinceRevision, limit);
+    await hooks?.afterSnapshotRead?.({ attempt });
     const barrierStart2 = await readBarrierStart(db, userId, sinceRevision);
     const head2 = await readCounterHead(db, userId);
-    lastHead = Math.max(lastHead, head2);
+    lastHead = Math.max(lastHead, head0, head1, head2);
 
     // Accept only a window with no observable change: B1==B2 under
-    // exact value comparison (undefined counts) and H1==H2.
-    if (barrierStart1 !== barrierStart2 || head1 !== head2) {
+    // exact value comparison (undefined counts) and H0==H1==H2.
+    if (barrierStart1 !== barrierStart2 || head0 !== head1 || head1 !== head2) {
       continue;
     }
 
@@ -298,7 +314,7 @@ export const getSyncPull = async (
     }
     const changes = syncPayloadSchema.parse(grouped);
 
-    const headRevision = Math.max(head1, head2, nextCursor);
+    const headRevision = Math.max(head0, head1, head2, nextCursor);
     return { headRevision, nextCursor, hasMore, changes };
   }
 
