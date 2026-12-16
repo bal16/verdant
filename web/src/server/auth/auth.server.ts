@@ -37,12 +37,14 @@ export const normalizeAuthConfig = (config: AuthConfig): AuthConfig => ({
 export const EMAIL_NOT_INVITED_CODE = 'EMAIL_NOT_INVITED';
 
 // WHY the `code` matters (not cosmetic): Better Auth's OAuth
-// callback only takes its error-redirect path when the thrown
-// APIError carries a body code (`isAPIError(e) && e.body?.code` →
-// redirect to callbackURL?error=<code>, the Task 5 error-param
-// contract; verified in better-auth@1.7.30
-// dist/api/routes/callback.mjs). Without `code` the callback
-// rethrows and the browser lands on a raw 403 JSON body instead.
+// callback only error-redirects when the thrown APIError carries a
+// body code (`isAPIError(e) && e.body?.code` → redirectOnError;
+// verified in better-auth@1.7.30 dist/api/routes/callback.mjs).
+// That redirect targets the sign-in's errorCallbackURL persisted
+// in OAuth state, falling back to `${baseURL}/error`, with
+// ?error=<code> appended — Task 5 reads that param. Without
+// `code` the callback rethrows and the browser lands on a raw
+// 403 JSON body instead.
 export const emailNotInvitedError = (): APIError =>
   new APIError('FORBIDDEN', {
     code: EMAIL_NOT_INVITED_CODE,

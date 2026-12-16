@@ -74,6 +74,21 @@ describe('normalizeAuthConfig (M4)', () => {
   });
 });
 
+// getAuth only constructs (lazy Pool, no query), so cache behavior
+// is covered in the always-run unit scope — no TEST_DATABASE_URL.
+describe('getAuth cache (M3)', () => {
+  it('caches per normalized config and rebuilds on config change', () => {
+    const first = getAuth(dummyConfig);
+    expect(getAuth(dummyConfig)).toBe(first);
+    // Whitespace variants normalize to the same cache entry (M4).
+    expect(getAuth({ ...dummyConfig, baseURL: ` ${dummyConfig.baseURL} ` })).toBe(first);
+
+    const rebuilt = getAuth({ ...dummyConfig, googleClientId: 'other-google-client-id' });
+    expect(rebuilt).not.toBe(first);
+    expect(getAuth({ ...dummyConfig, googleClientId: 'other-google-client-id' })).toBe(rebuilt);
+  });
+});
+
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 // Construction-only proof with dummy local credentials: the instance
@@ -123,20 +138,5 @@ describe.skipIf(!testDatabaseUrl)('createAuth with dummy credentials (TEST_DATAB
     } finally {
       await pool.query('delete from invites where email = $1', [email]);
     }
-  });
-
-  it('getAuth caches per normalized config and rebuilds on config change (M3)', async () => {
-    if (!testDatabaseUrl) {
-      throw new Error('TEST_DATABASE_URL is required for this test');
-    }
-    const configA: AuthConfig = { ...dummyConfig, databaseUrl: testDatabaseUrl };
-    const first = getAuth(configA);
-    expect(getAuth(configA)).toBe(first);
-    // Whitespace variants normalize to the same cache entry (M4).
-    expect(getAuth({ ...configA, baseURL: ` ${configA.baseURL} ` })).toBe(first);
-
-    const rebuilt = getAuth({ ...configA, googleClientId: 'other-google-client-id' });
-    expect(rebuilt).not.toBe(first);
-    expect(getAuth({ ...configA, googleClientId: 'other-google-client-id' })).toBe(rebuilt);
   });
 });
