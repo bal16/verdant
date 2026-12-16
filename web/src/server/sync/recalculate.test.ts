@@ -22,7 +22,8 @@ const categoryIncome = `category-income-${userSuffix}`;
 const expectedBalances: Record<string, number> = {
   // 100000 initial + 500000 income - 75000 expense - 200000 transfer out
   // + 30000 transfer in - 5000 transfer with no target (mobile subtracts
-  // the source leg even when targetWalletId is null)
+  // the source leg even when targetWalletId is null) + 0 self-transfer
+  // (both legs hit this wallet and net out, exactly as in mobile JS)
   [sharedWalletId]: 350000,
   // 50000 initial + 200000 transfer in - 30000 transfer out - 10000 expense
   [walletA2]: 210000,
@@ -135,6 +136,15 @@ describe.skipIf(!testDatabaseUrl)('recalculateUserWalletBalances (TEST_DATABASE_
         walletId: sharedWalletId,
         amount: 5000,
         type: 'transfer',
+        transactionDate: day
+      },
+      {
+        id: `tx-self-transfer-${userSuffix}`,
+        userId: userA,
+        walletId: sharedWalletId,
+        amount: 12345,
+        type: 'transfer',
+        targetWalletId: sharedWalletId,
         transactionDate: day
       },
       {

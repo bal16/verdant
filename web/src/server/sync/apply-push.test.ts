@@ -507,19 +507,162 @@ describe.skipIf(!testDatabaseUrl)('applySyncPush (TEST_DATABASE_URL)', () => {
     expect(txRows).toHaveLength(1);
   });
 
-  // WHY accept-the-window for concurrent same-user pushes: the chosen
-  // push mode is sequential statements with no interactive transaction
-  // spanning the batch (neon-http limitation, TEMPLATE.md §Driver), so
-  // two pushes for one user can interleave. Revision blocks stay
-  // disjoint because the counter advance is one atomic statement.
-  // Balances converge because every push recalcs LAST, after its own
-  // writes: the last recalc to run reads all committed inserts, so the
-  // final balance equals initialBalance + Σ(transactions) once both
-  // pushes have landed. Pinned by the test below.
-  it('concurrent same-user pushes to one wallet both land with disjoint revisions and exact balance', async () => {
-    const walletId = `conc-wallet-${userSuffix}`;
-    const incomeTxId = `conc-income-${userSuffix}`;
-    const expenseTxId = `conc-expense-${userSuffix}`;
+  // WHY concurrent same-user pushes converge: the chosen push mode is
+  // sequential statements with no interactive transaction spanning the
+  // batch (neon-http limitation, TEMPLATE.md §Driver), so two pushes
+  // for one user can interleave. Revision blocks stay disjoint
+  // because the counter advance is one atomic statement. Balances
+  // converge because recalculation is ONE atomic UPDATE per wallet:
+  // its single-statement snapshot plus row-lock writer ordering
+  // guarantee the final writer's computation includes all inserts
+  // committed before its snapshot, and any later insert belongs to a
+  // push whose recalc statement snapshots after it — so the final
+  // balance is exact once all pushes land. Snapshot-planned row
+  // decisions are separately guarded by DB-level LWW conditionals
+  // (C1). Pinned by the looped tests below.
+  it('looped concurrent same-user pushes converge to the exact balance every iteration', async () => {
+    for (let iteration = 0; iteration < 10; iteration += 1) {
+      const walletId = `conc-loop-wallet-${userSuffix}-${iteration}`;
+      const incomeTxId = `conc-loop-income-${userSuffix}-${iteration}`;
+      const expenseTxId = `conc-loop-expense-${userSuffix}-${iteration}`;
+
+      await applySyncPush(db, {
+        userId: userA,
+        deviceId: 'dev-1',
+        changes: makePayload({
+          wallets: [walletItem(walletId, 1000, { initialBalance: 100000 })]
+        })
+      });
+
+      const [first, second] = await Promise.all([
+        applySyncPush(db, {
+          userId: userA,
+          deviceId: 'dev-1',
+          changes: makePayload({
+            transactions: [txItem(incomeTxId, walletId, 10000, 'income', 1000)]
+          })
+        }),
+        applySyncPush(db, {
+          userId: userA,
+          deviceId: 'dev-2',
+          changes: makePayload({
+            transactions: [txItem(expenseTxId, walletId, 3000, 'expense', 1000)]
+          })
+        })
+      ]);
+
+      const where = `iteration ${iteration}`;
+      const incomeTx = await getTransaction(userA, incomeTxId);
+      const expenseTx = await getTransaction(userA, expenseTxId);
+      expect(incomeTx, where).toBeDefined();
+      expect(expenseTx, where).toBeDefined();
+      expect(incomeTx?.serverRevision, where).not.toBe(expenseTx?.serverRevision);
+      expect(first.revision, where).not.toBe(second.revision);
+
+      // 100000 initial + 10000 income - 3000 expense, exact every time.
+      expect((await getWallet(userA, walletId))?.balance, where).toBe(107000);
+    }
+  });
+
+  it('concurrent pushes converge exactly over a large pre-seeded ledger', async () => {
+    const walletId = `conc-heavy-wallet-${userSuffix}`;
+    const seededCount = 2000;
+
+    await applySyncPush(db, {
+      userId: userA,
+      deviceId: 'dev-1',
+      changes: makePayload({
+        wallets: [walletItem(walletId, 1000, { initialBalance: 50000 })]
+      })
+    });
+
+    // Seed a large ledger directly so each push's recalculation has a
+    // wide read window (the interleaving the atomic statement closes).
+    await db.insert(schema.transactions).values(
+      Array.from({ length: seededCount }, (_, index) => ({
+        id: `heavy-seed-${userSuffix}-${index}`,
+        userId: userA,
+        walletId,
+        amount: 100,
+        type: 'income' as const,
+        transactionDate: new Date(1000),
+        createdAt: new Date(500),
+        updatedAt: new Date(1000),
+        serverRevision: 0
+      }))
+    );
+
+    let expected = 50000 + seededCount * 100;
+    for (let iteration = 0; iteration < 5; iteration += 1) {
+      const incomeTxId = `conc-heavy-income-${userSuffix}-${iteration}`;
+      const expenseTxId = `conc-heavy-expense-${userSuffix}-${iteration}`;
+
+      await Promise.all([
+        applySyncPush(db, {
+          userId: userA,
+          deviceId: 'dev-1',
+          changes: makePayload({
+            transactions: [txItem(incomeTxId, walletId, 1000, 'income', 1000)]
+          })
+        }),
+        applySyncPush(db, {
+          userId: userA,
+          deviceId: 'dev-2',
+          changes: makePayload({
+            transactions: [txItem(expenseTxId, walletId, 400, 'expense', 1000)]
+          })
+        })
+      ]);
+
+      expected += 1000 - 400;
+      const where = `heavy iteration ${iteration}`;
+      expect(await getTransaction(userA, incomeTxId), where).toBeDefined();
+      expect(await getTransaction(userA, expenseTxId), where).toBeDefined();
+      expect((await getWallet(userA, walletId))?.balance, where).toBe(expected);
+    }
+  });
+
+  it('looped concurrent same-row wallet pushes: the newer edit always wins', async () => {
+    for (let iteration = 0; iteration < 20; iteration += 1) {
+      const walletId = `lww-race-wallet-${userSuffix}-${iteration}`;
+
+      await applySyncPush(db, {
+        userId: userA,
+        deviceId: 'dev-1',
+        changes: makePayload({
+          wallets: [walletItem(walletId, 1000, { name: 'Seed' })]
+        })
+      });
+
+      // Both pushes snapshot-see @1000 and plan to apply; only the
+      // DB-level conditional (EXCLUDED.updated_at > wallets.updated_at)
+      // can stop the older edit from overwriting a concurrently
+      // written newer row.
+      await Promise.all([
+        applySyncPush(db, {
+          userId: userA,
+          deviceId: 'dev-1',
+          changes: makePayload({
+            wallets: [walletItem(walletId, 2000, { name: 'Newer' })]
+          })
+        }),
+        applySyncPush(db, {
+          userId: userA,
+          deviceId: 'dev-2',
+          changes: makePayload({
+            wallets: [walletItem(walletId, 1500, { name: 'Older' })]
+          })
+        })
+      ]);
+
+      const row = await getWallet(userA, walletId);
+      expect(row?.name, `iteration ${iteration}`).toBe('Newer');
+      expect(row?.updatedAt.getTime(), `iteration ${iteration}`).toBe(2000);
+    }
+  });
+
+  it('looped concurrent same-row transaction pushes: the newer edit always wins', async () => {
+    const walletId = `lww-race-tx-wallet-${userSuffix}`;
 
     await applySyncPush(db, {
       userId: userA,
@@ -529,32 +672,37 @@ describe.skipIf(!testDatabaseUrl)('applySyncPush (TEST_DATABASE_URL)', () => {
       })
     });
 
-    const [first, second] = await Promise.all([
-      applySyncPush(db, {
+    for (let iteration = 0; iteration < 10; iteration += 1) {
+      const txId = `lww-race-tx-${userSuffix}-${iteration}`;
+
+      await applySyncPush(db, {
         userId: userA,
         deviceId: 'dev-1',
         changes: makePayload({
-          transactions: [txItem(incomeTxId, walletId, 10000, 'income', 1000)]
+          transactions: [txItem(txId, walletId, 10000, 'income', 1000, { notes: 'Seed' })]
         })
-      }),
-      applySyncPush(db, {
-        userId: userA,
-        deviceId: 'dev-2',
-        changes: makePayload({
-          transactions: [txItem(expenseTxId, walletId, 3000, 'expense', 1000)]
+      });
+
+      await Promise.all([
+        applySyncPush(db, {
+          userId: userA,
+          deviceId: 'dev-1',
+          changes: makePayload({
+            transactions: [txItem(txId, walletId, 10000, 'income', 2000, { notes: 'Newer' })]
+          })
+        }),
+        applySyncPush(db, {
+          userId: userA,
+          deviceId: 'dev-2',
+          changes: makePayload({
+            transactions: [txItem(txId, walletId, 10000, 'income', 1500, { notes: 'Older' })]
+          })
         })
-      })
-    ]);
+      ]);
 
-    const incomeTx = await getTransaction(userA, incomeTxId);
-    const expenseTx = await getTransaction(userA, expenseTxId);
-    expect(incomeTx).toBeDefined();
-    expect(expenseTx).toBeDefined();
-    expect(incomeTx?.serverRevision).not.toBe(expenseTx?.serverRevision);
-    expect(first.revision).not.toBe(second.revision);
-
-    // 100000 initial + 10000 income - 3000 expense, exact after both
-    // pushes' final recalculations.
-    expect((await getWallet(userA, walletId))?.balance).toBe(107000);
+      const row = await getTransaction(userA, txId);
+      expect(row?.notes, `iteration ${iteration}`).toBe('Newer');
+      expect(row?.updatedAt.getTime(), `iteration ${iteration}`).toBe(2000);
+    }
   });
 });

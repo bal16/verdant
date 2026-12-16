@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import type { Db } from '../db/client.server';
 import { budgets, categories, syncCounters, tombstones, transactions, wallets } from '../db/schema';
@@ -44,7 +44,7 @@ interface PlannedTombstone {
 }
 
 type PlannedRecord =
-  | { kind: 'clearTombstone'; id: string }
+  | { kind: 'clearTombstone'; id: string; incomingUpdatedAt: Date }
   | { kind: 'upsertCategory'; item: CategoryItem }
   | { kind: 'upsertWallet'; item: WalletItem }
   | { kind: 'upsertBudget'; item: BudgetItem }
@@ -86,14 +86,28 @@ interface TombstoneStateEntry {
 // record losing LWW without clearing anything). An item that both
 // clears a tombstone and upserts its record counts once.
 //
-// Concurrency decision (accepted window): two same-user pushes can
-// interleave because no transaction serializes the batch. Revision
-// blocks stay disjoint (the counter advance is a single atomic
-// statement), and balances converge because recalc runs LAST in every
-// push: the last recalc to run reads all committed inserts, so the
-// final balance equals initialBalance + Σ(transactions) once both
-// pushes land. Rows are only ever (userId, id)-scoped, so concurrent
-// pushes for different users never interact.
+// Counting honesty under concurrency: counts are snapshot-planned.
+// Execution re-guards every planned write with a DB-level LWW
+// conditional (C1: `setWhere` on upserts, timestamp predicates on
+// deletes), so under concurrent pushes an individual planned write
+// may be rejected by the database — its allocated revision becomes
+// an allowed gap — and reported counts may differ from executed
+// writes. The final converged state is what matters; counts are
+// advisory.
+//
+// Concurrency: two same-user pushes can interleave because no
+// transaction serializes the batch. Safety no longer rests on the
+// snapshot alone: every planned write is re-guarded in the DB, so a
+// stale planned write can never overwrite a concurrently committed
+// newer row, and revision blocks stay disjoint (single atomic
+// counter statement). Balances converge because recalculation is
+// ONE atomic UPDATE per wallet (see recalculate.server.ts): its
+// single-statement snapshot plus row-lock writer ordering guarantee
+// the final writer's computation includes all inserts committed
+// before its snapshot, and any later insert belongs to a push whose
+// recalc statement snapshots after it — final balance exact after
+// all pushes land. Rows are only ever (userId, id)-scoped, so
+// concurrent pushes for different users never interact.
 export const applySyncPush = async (
   db: Db,
   params: ApplySyncPushParams
@@ -278,7 +292,7 @@ export const applySyncPush = async (
     );
     if (clearTombstone) {
       tombstoneState.delete(item.id);
-      recordPlans.push({ kind: 'clearTombstone', id: item.id });
+      recordPlans.push({ kind: 'clearTombstone', id: item.id, incomingUpdatedAt: item.updatedAt });
     }
     if (apply) {
       categoryState.set(item.id, { updatedAtMs: incomingUpdatedMs });
@@ -301,7 +315,7 @@ export const applySyncPush = async (
     );
     if (clearTombstone) {
       tombstoneState.delete(item.id);
-      recordPlans.push({ kind: 'clearTombstone', id: item.id });
+      recordPlans.push({ kind: 'clearTombstone', id: item.id, incomingUpdatedAt: item.updatedAt });
     }
     if (apply) {
       walletState.set(item.id, { updatedAtMs: incomingUpdatedMs });
@@ -324,7 +338,7 @@ export const applySyncPush = async (
     );
     if (clearTombstone) {
       tombstoneState.delete(item.id);
-      recordPlans.push({ kind: 'clearTombstone', id: item.id });
+      recordPlans.push({ kind: 'clearTombstone', id: item.id, incomingUpdatedAt: item.updatedAt });
     }
     if (apply) {
       budgetState.set(item.id, { updatedAtMs: incomingUpdatedMs, categoryId: item.categoryId });
@@ -347,7 +361,7 @@ export const applySyncPush = async (
     );
     if (clearTombstone) {
       tombstoneState.delete(item.id);
-      recordPlans.push({ kind: 'clearTombstone', id: item.id });
+      recordPlans.push({ kind: 'clearTombstone', id: item.id, incomingUpdatedAt: item.updatedAt });
     }
     if (apply) {
       transactionState.set(item.id, {
@@ -370,6 +384,11 @@ export const applySyncPush = async (
   // (record upserts + tombstone insert/refreshes). Record deletions
   // and tombstone clears write no surviving row, so they consume no
   // revision: peers observe deletions through the tombstone row.
+  // WHY Task 9 must be careful here: revisions are allocated as a
+  // block BEFORE sequential execution, so a concurrent pull may
+  // observe a counter head beyond committed rows — pull must advance
+  // its cursor only over contiguous committed revisions (or
+  // allocation must become atomic with insert).
   const allocated = revisionsNeeded > 0 ? await allocateRevisions(db, userId, revisionsNeeded) : [];
   let revisionCursor = 0;
   const nextRevision = (): number => {
@@ -389,21 +408,54 @@ export const applySyncPush = async (
     headRevision = counter?.revision ?? 0;
   }
 
-  // Execute tombstone plans in child-first order.
+  // Execute tombstone plans in child-first order. Every statement is
+  // re-guarded at execution time (C1): record deletions only where
+  // the stored updated_at is still older than the incoming
+  // deleted_at, and the tombstone refresh upsert only where the
+  // stored deleted_at is still older — a concurrently written newer
+  // row/tombstone always survives a stale planned write.
   for (const plan of tombstonePlans) {
     if (plan.deleteRecord) {
       if (plan.tableName === 'transactions') {
         await db
           .delete(transactions)
-          .where(and(eq(transactions.userId, userId), eq(transactions.id, plan.id)));
+          .where(
+            and(
+              eq(transactions.userId, userId),
+              eq(transactions.id, plan.id),
+              sql`${transactions.updatedAt} < ${plan.deletedAt}`
+            )
+          );
       } else if (plan.tableName === 'budgets') {
-        await db.delete(budgets).where(and(eq(budgets.userId, userId), eq(budgets.id, plan.id)));
+        await db
+          .delete(budgets)
+          .where(
+            and(
+              eq(budgets.userId, userId),
+              eq(budgets.id, plan.id),
+              sql`${budgets.updatedAt} < ${plan.deletedAt}`
+            )
+          );
       } else if (plan.tableName === 'wallets') {
-        await db.delete(wallets).where(and(eq(wallets.userId, userId), eq(wallets.id, plan.id)));
+        await db
+          .delete(wallets)
+          .where(
+            and(
+              eq(wallets.userId, userId),
+              eq(wallets.id, plan.id),
+              sql`${wallets.updatedAt} < ${plan.deletedAt}`
+            )
+          );
       } else {
         await db
           .delete(categories)
-          .where(and(eq(categories.userId, userId), eq(categories.id, plan.id)));
+          .where(
+            and(
+              eq(categories.userId, userId),
+              eq(categories.id, plan.id),
+              sql`${categories.updatedAt} < ${plan.deletedAt}`
+            )
+          );
       }
     }
     if (plan.writeTombstone) {
@@ -423,7 +475,8 @@ export const applySyncPush = async (
             tableName: plan.tableName,
             deletedAt: plan.deletedAt,
             serverRevision
-          }
+          },
+          setWhere: sql`excluded.deleted_at > ${tombstones.deletedAt}`
         });
     }
   }
@@ -431,12 +484,22 @@ export const applySyncPush = async (
   // Execute record plans in parent-first order. Every applied row
   // (including wallets, whose payload balance is written as-is and
   // then overwritten by the final recalculation) carries its fresh
-  // serverRevision in this same push.
+  // serverRevision in this same push. Each upsert is DB-guarded by
+  // `setWhere: excluded.updated_at > <table>.updated_at` (C1) and the
+  // tombstone-clear delete only where deleted_at is still older than
+  // the incoming edit, so concurrently committed newer data always
+  // wins over a stale planned write.
   for (const plan of recordPlans) {
     if (plan.kind === 'clearTombstone') {
       await db
         .delete(tombstones)
-        .where(and(eq(tombstones.userId, userId), eq(tombstones.id, plan.id)));
+        .where(
+          and(
+            eq(tombstones.userId, userId),
+            eq(tombstones.id, plan.id),
+            sql`${tombstones.deletedAt} < ${plan.incomingUpdatedAt}`
+          )
+        );
     } else if (plan.kind === 'upsertCategory') {
       const { item } = plan;
       const serverRevision = nextRevision();
@@ -463,7 +526,8 @@ export const applySyncPush = async (
             serverRevision,
             createdAt: item.createdAt,
             updatedAt: item.updatedAt
-          }
+          },
+          setWhere: sql`excluded.updated_at > ${categories.updatedAt}`
         });
     } else if (plan.kind === 'upsertWallet') {
       const { item } = plan;
@@ -493,7 +557,8 @@ export const applySyncPush = async (
             serverRevision,
             createdAt: item.createdAt,
             updatedAt: item.updatedAt
-          }
+          },
+          setWhere: sql`excluded.updated_at > ${wallets.updatedAt}`
         });
     } else if (plan.kind === 'upsertBudget') {
       const { item } = plan;
@@ -523,7 +588,8 @@ export const applySyncPush = async (
             serverRevision,
             createdAt: item.createdAt,
             updatedAt: item.updatedAt
-          }
+          },
+          setWhere: sql`excluded.updated_at > ${budgets.updatedAt}`
         });
     } else {
       const { item } = plan;
@@ -559,7 +625,8 @@ export const applySyncPush = async (
             serverRevision,
             createdAt: item.createdAt,
             updatedAt: item.updatedAt
-          }
+          },
+          setWhere: sql`excluded.updated_at > ${transactions.updatedAt}`
         });
     }
   }
