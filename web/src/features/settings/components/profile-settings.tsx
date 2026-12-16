@@ -119,7 +119,7 @@ export function ProfileSettings() {
   );
 }
 
-/** Local preview only: the picked image never leaves the browser in this demo. */
+/** Local preview only: the picked image never leaves the browser because photo upload has no backend until the account panel lands. */
 function AvatarPicker({ name }: { name: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);

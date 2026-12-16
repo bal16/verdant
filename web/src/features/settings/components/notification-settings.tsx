@@ -99,7 +99,7 @@ export function NotificationSettings() {
                 children={(field) => (
                   <field.SwitchField
                     label='Task updates'
-                    description='When a Kanban task you own changes column.'
+                    description='When a task you own changes status.'
                   />
                 )}
               />

@@ -1,8 +1,9 @@
 import * as z from 'zod';
 
-// Demo settings. The forms start from these values and "save" with a short delay and a toast.
-// To persist for real, swap saveSettings() for a server-function call when
-// the account panel backend lands.
+// Placeholder settings. The forms start from neutral placeholder values and
+// "save" with a short delay and a toast, because real profile/account data
+// has no backend yet; Task 13 swaps saveSettings() for server functions and
+// loads the signed-in user's actual values instead of these placeholders.
 
 export const profileSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters.').max(50),
@@ -20,14 +21,15 @@ export const profileSchema = z.object({
 export type ProfileSettings = z.infer<typeof profileSchema>;
 
 export const defaultProfile: ProfileSettings = {
-  name: 'Demo User',
-  username: 'demo_user',
-  email: 'demo@example.com',
-  bio: 'Building dashboards with TanStack Start and shadcn/ui.',
-  website: 'https://example.com'
+  name: 'Your name',
+  username: 'your_name',
+  email: 'you@example.com',
+  bio: 'Personal finance, synced.',
+  website: ''
 };
 
-// Usernames the demo treats as taken, to show an async field validator
+// Usernames treated as taken so the async field validator has reserved names
+// to reject until real availability checks land with the account backend.
 export const TAKEN_USERNAMES = ['admin', 'root', 'support'];
 
 export const accountSchema = z.object({

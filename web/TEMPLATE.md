@@ -32,6 +32,8 @@ variants and the Base UI `render` prop pattern.
 
 ## Package manager: Bun only in `web/`
 
+packageManager: "bun"
+
 - `web/` uses **Bun only** (`bun install`, `bun add`, `bun run …` from `web/`),
   matching the upstream template. The committed lockfile is `web/bun.lock`.
 - The mobile root keeps pnpm; its `package.json`/lockfile are untouched by
@@ -72,6 +74,10 @@ Deleted demo surface (features, routes, and their mock data):
 - Unused dependencies pruned from `package.json`: `iron-session`, `ai`,
   `@ai-sdk/react`, `match-sorter`, `uuid`, `motion`, `@faker-js/faker`, and
   the template's demo font packages (replaced by Plus Jakarta Sans).
+- Review follow-up prune: `src/components/ui/kanban.tsx` (zero importers
+  after gutting) and the now-unused `kanban`/`chat` icon entries, plus the
+  `@dnd-kit/*` dependencies, whose only importer was that kanban primitive
+  (grep-verified: zero remaining `@dnd-kit` imports in `web/src`).
 
 Kept (shell and patterns later tasks build on):
 
@@ -116,6 +122,13 @@ deleted; `theme.config.ts` lists only SpendSense as the default).
 ## Scripts added in Task 1
 
 - `"test": "vitest run"` (+ `vitest` devDependency) with a placeholder
-  passing test at `src/server/smoke.test.ts`.
+  passing test at `src/server/smoke.test.ts`. A dedicated
+  `vitest.config.ts` (with the `@` alias) stops Vitest from loading the
+  app's `vite.config.ts`, which printed a spurious React CJS
+  `ReferenceError: module is not defined` trace while tests passed —
+  forcing Node did not remove it, isolating the config did.
+- `src/routeTree.gen.ts` is committed (and no longer gitignored) so
+  `bun run typecheck` passes on a fresh clone without a prior build/dev run;
+  regenerate it with `bun run build` whenever routes change.
 - Lint script uses Bun (`bun run lint:deprecated`) instead of any root
   tooling.

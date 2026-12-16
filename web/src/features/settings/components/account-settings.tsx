@@ -158,7 +158,9 @@ function DeleteAccountDialog() {
             onClick={() => {
               setOpen(false);
               setConfirmText('');
-              toast.info('Demo only: your account was not deleted.');
+              toast.info(
+                'Preview only: changes are not saved yet, so your account was not deleted.'
+              );
             }}
           >
             Delete account

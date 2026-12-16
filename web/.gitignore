@@ -11,9 +11,6 @@ build
 .vinxi
 *.tsbuildinfo
 
-# TanStack Router generated
-src/routeTree.gen.ts
-
 # Environment variables
 .env
 .env*.local

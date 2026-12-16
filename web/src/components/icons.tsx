@@ -12,7 +12,6 @@ import {
   CaretRightIcon,
   CaretUpDownIcon,
   CaretUpIcon,
-  ChatCircleIcon,
   CheckCircleIcon,
   CheckIcon,
   ChecksIcon,
@@ -39,7 +38,6 @@ import {
   GithubLogoIcon,
   ImageIcon,
   InfoIcon,
-  KanbanIcon,
   LaptopIcon,
   LockIcon,
   MagnifyingGlassIcon,
@@ -125,7 +123,6 @@ export const Icons = {
 
   // Layout
   dashboard: SquaresFourIcon,
-  kanban: KanbanIcon,
   panelLeft: SidebarIcon,
   panelLeftClose: SidebarSimpleIcon,
   panelLeftOpen: SidebarSimpleIcon,
@@ -145,7 +142,6 @@ export const Icons = {
   logo: CommandIcon,
 
   // Communication
-  chat: ChatCircleIcon,
   notification: BellIcon,
   phone: PhoneIcon,
   video: VideoCameraIcon,
