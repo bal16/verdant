@@ -35,7 +35,10 @@ export const getOverviewFn = createServerFn({ method: 'GET' })
         throw new Error('Invalid request parameters.', { cause: error });
       }
       logger.warn('overview read failed', {
-        error: error instanceof Error ? error.message : 'unknown error'
+        // Name only: raw service messages can embed caller-supplied
+        // values (e.g. a rejected timezone string) that must not
+        // land verbatim in logs.
+        errorName: error instanceof Error ? error.name : 'UnknownError'
       });
       throw new Error('Could not load overview data.', { cause: error });
     }

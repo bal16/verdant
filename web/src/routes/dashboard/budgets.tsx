@@ -8,7 +8,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MonthNavigator } from '@/features/dashboard/components/month-navigator';
 import { parseMonthSearch } from '@/features/dashboard/lib/search';
+import {
+  filledSegments,
+  METER_PRIMARY_SEGMENTS,
+  METER_SEGMENTS
+} from '@/features/budgets/lib/meter';
 import { useBrowserTimeZone } from '@/features/dashboard/lib/use-browser-time-zone';
+import { useDocumentTitle } from '@/features/dashboard/lib/use-document-title';
 import { budgetsProgressQueryOptions } from '@/features/budgets/api/queries';
 import {
   currentMonthInTimeZone,
@@ -31,19 +37,12 @@ export const Route = createFileRoute('/dashboard/budgets')({
   component: BudgetsPage
 });
 
-const METER_SEGMENTS = 10;
-const METER_PRIMARY_SEGMENTS = 7;
-
 // 10-segment meter replicating mobile: filled = ceil(percent/10)
-// capped at 10 for DISPLAY (percent text stays uncapped). Segment
-// colors follow the service `status`: under -> segments 1-7 primary;
-// near -> 8-10 warning when filled; over -> all filled segments rose.
-function filledSegments(percent: number, status: string): number {
-  if (status === 'over') {
-    return METER_SEGMENTS;
-  }
-  return Math.min(METER_SEGMENTS, Math.max(0, Math.ceil(percent / METER_SEGMENTS)));
-}
+// clamped to [0, 10] for DISPLAY (percent text stays uncapped; see
+// features/budgets/lib/meter). Segment colors follow the service
+// `status`: under -> segments 1-7 primary; near -> 8-10 warning when
+// filled; over -> all filled segments rose (percent > 100% then
+// fills all 10 anyway, so no special case is needed).
 
 function segmentClassName(index: number, filled: boolean, status: string): string {
   if (!filled) {
@@ -70,10 +69,14 @@ function statusClassName(status: string): string {
 
 function BudgetsPage() {
   const { copy, locale } = useLocaleCopy();
+  useDocumentTitle(copy.budgets.documentTitle);
   const navigate = useNavigate();
   const timeZone = useBrowserTimeZone();
   const { month: monthParam } = Route.useSearch();
-  const viewedMonth = monthParam ?? (timeZone ? currentMonthInTimeZone(timeZone) : undefined);
+  // Re-validated defensively: validateSearch omits (not strips)
+  // invalid keys, so a tampered month can survive into useSearch().
+  const viewedMonth =
+    parseMonthSearch(monthParam) ?? (timeZone ? currentMonthInTimeZone(timeZone) : undefined);
   // Memoized: a fresh "now" per render would change the query key forever.
   const nowISO = React.useMemo(
     () => (viewedMonth && timeZone ? instantForViewedMonth(viewedMonth, timeZone) : undefined),
@@ -81,7 +84,7 @@ function BudgetsPage() {
   );
 
   const query = useQuery({
-    ...budgetsProgressQueryOptions({ timeZone: timeZone ?? 'UTC', nowISO: nowISO ?? '' }),
+    ...budgetsProgressQueryOptions({ timeZone: timeZone ?? '', nowISO: nowISO ?? '' }),
     enabled: Boolean(timeZone && viewedMonth && nowISO)
   });
 
@@ -131,7 +134,7 @@ function BudgetsPage() {
         ) : (
           <div className='grid gap-3 sm:grid-cols-2'>
             {query.data.map((budget) => {
-              const filled = filledSegments(budget.percent, budget.status);
+              const filled = filledSegments(budget.percent);
               const remainingIdr = budget.amountIdr - budget.spentIdr;
               const remainingLabel =
                 remainingIdr >= 0

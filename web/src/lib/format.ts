@@ -41,6 +41,19 @@ export const formatIDRCompact = (amountIdr: number, locale: WebLocale): string =
     maximumFractionDigits: 1
   }).format(amountIdr);
 
+// Signed IDR for day-net / signed amounts: '+' for income-side
+// positives, the Intl minus for negatives, unsigned zero.
+export const formatSignedIDR = (amountIdr: number, locale: WebLocale): string =>
+  amountIdr > 0 ? `+${formatIDR(amountIdr, locale)}` : formatIDR(amountIdr, locale);
+
+// Share of a total as a one-decimal percent in the selected locale.
+export const formatSharePercent = (sharePercent: number, locale: WebLocale): string =>
+  new Intl.NumberFormat(localeTag(locale), {
+    style: 'percent',
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1
+  }).format(sharePercent / 100);
+
 // Uncapped budget percent text: the service percent may exceed 100.
 export const formatPercent = (percent: number, locale: WebLocale): string =>
   new Intl.NumberFormat(localeTag(locale), {
@@ -48,8 +61,14 @@ export const formatPercent = (percent: number, locale: WebLocale): string =>
     maximumFractionDigits: 0
   }).format(percent / 100);
 
-export const getBrowserTimeZone = (): string =>
-  Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+// The browser's IANA zone, or null when the runtime cannot resolve
+// one. WHY null (never a silent 'UTC'): bucketing in UTC when the
+// zone is unknown would quietly produce wrong months/days, so
+// callers treat null exactly like the SSR snapshot — not ready yet.
+export const getBrowserTimeZone = (): string | null => {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return timeZone && timeZone.trim() !== '' ? timeZone : null;
+};
 
 const zonedParts = (instant: Date, timeZone: string) =>
   new Intl.DateTimeFormat('en-US', {
@@ -169,12 +188,82 @@ export const shiftMonthParam = (monthParam: string, deltaMonths: number): string
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`;
 };
 
+interface ZonedDateParts {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+}
+
+const getZonedDateTimeParts = (instant: Date, timeZone: string): ZonedDateParts => {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(instant);
+  const valueOf = (type: string): number => {
+    const part = parts.find((candidate) => candidate.type === type);
+    return part ? Number(part.value) : 0;
+  };
+  return {
+    year: valueOf('year'),
+    month: valueOf('month'),
+    day: valueOf('day'),
+    hour: valueOf('hour') % 24,
+    minute: valueOf('minute'),
+    second: valueOf('second')
+  };
+};
+
+// UTC instant (ms) at which a calendar date starts (00:00 wall time)
+// in `timeZone`, by fixed-point iteration on the zone offset — the
+// client twin of the server's zonedDateToInstant. Zones whose
+// midnight is skipped by a DST jump resolve to the first instant of
+// the target date instead.
+const zonedDateToInstantMs = (
+  date: { year: number; month: number; day: number },
+  timeZone: string
+): number => {
+  const targetUtcMidnight = Date.UTC(date.year, date.month - 1, date.day);
+  let instantMs = targetUtcMidnight;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const parts = getZonedDateTimeParts(new Date(instantMs), timeZone);
+    const wallAsUtc = Date.UTC(
+      parts.year,
+      parts.month - 1,
+      parts.day,
+      parts.hour,
+      parts.minute,
+      parts.second
+    );
+    const offsetMs = wallAsUtc - Math.floor(instantMs / 1000) * 1000;
+    const nextMs = targetUtcMidnight - offsetMs;
+    if (nextMs === instantMs) {
+      break;
+    }
+    instantMs = nextMs;
+  }
+  const resolved = getZonedDateTimeParts(new Date(instantMs), timeZone);
+  const resolvedAsUtc = Date.UTC(resolved.year, resolved.month - 1, resolved.day);
+  return resolvedAsUtc < targetUtcMidnight ? instantMs + 3_600_000 : instantMs;
+};
+
 // Instant to inject as `at`/`nowISO` for a viewed month: the real now
 // when the viewed month IS the current tz month (so weekday/budget
-// listing semantics match a live view), otherwise the 15th at UTC
-// noon — inside the viewed month in every zone (offsets are < 12h
-// from that instant's date in both directions... +14h lands on the
-// 16th, still the same month).
+// listing semantics match a live view), otherwise the LAST
+// millisecond of the viewed month in `timeZone` (next month's start
+// minus 1ms). Anchoring at month-end mirrors mobile: the analytics
+// weekly trend then ends with the week containing the viewed month's
+// last day instead of the week containing mid-month. Month-contained
+// services (cashflow, weekday totals, budget listing) see the same
+// tz month either way, so they are unaffected.
 export const instantForViewedMonth = (
   monthParam: string,
   timeZone: string,
@@ -187,7 +276,15 @@ export const instantForViewedMonth = (
   if (!match) {
     return now.toISOString();
   }
-  return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 15, 12)).toISOString();
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const nextYear = month === 12 ? year + 1 : year;
+  const nextMonth = month === 12 ? 1 : month + 1;
+  const nextMonthStartMs = zonedDateToInstantMs(
+    { year: nextYear, month: nextMonth, day: 1 },
+    timeZone
+  );
+  return new Date(nextMonthStartMs - 1).toISOString();
 };
 
 export const fillTemplate = (template: string, values: Record<string, string | number>): string =>

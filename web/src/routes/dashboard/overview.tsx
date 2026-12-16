@@ -9,6 +9,7 @@ import { CashflowSummary } from '@/features/dashboard/components/cashflow-summar
 import { MonthNavigator } from '@/features/dashboard/components/month-navigator';
 import { parseMonthSearch } from '@/features/dashboard/lib/search';
 import { useBrowserTimeZone } from '@/features/dashboard/lib/use-browser-time-zone';
+import { useDocumentTitle } from '@/features/dashboard/lib/use-document-title';
 import { overviewQueryOptions } from '@/features/overview/api/queries';
 import { currentMonthInTimeZone, formatIDR, instantForViewedMonth } from '@/lib/format';
 import { useLocaleCopy } from '@/lib/locale-context';
@@ -26,10 +27,14 @@ export const Route = createFileRoute('/dashboard/overview')({
 
 function OverviewPage() {
   const { copy, locale } = useLocaleCopy();
+  useDocumentTitle(copy.overview.documentTitle);
   const navigate = useNavigate();
   const timeZone = useBrowserTimeZone();
   const { month: monthParam } = Route.useSearch();
-  const viewedMonth = monthParam ?? (timeZone ? currentMonthInTimeZone(timeZone) : undefined);
+  // Re-validated defensively: validateSearch omits (not strips)
+  // invalid keys, so a tampered month can survive into useSearch().
+  const viewedMonth =
+    parseMonthSearch(monthParam) ?? (timeZone ? currentMonthInTimeZone(timeZone) : undefined);
   // Memoized: for the current month the injected instant is "now",
   // and a fresh now per render would change the query key forever.
   const at = React.useMemo(
@@ -39,7 +44,8 @@ function OverviewPage() {
 
   const query = useQuery({
     ...overviewQueryOptions({
-      timeZone: timeZone ?? 'UTC',
+      // '' placeholder only while disabled (null tz = not ready); never sent.
+      timeZone: timeZone ?? '',
       ...(at ? { at } : {})
     }),
     enabled: Boolean(timeZone && viewedMonth && at)
@@ -118,7 +124,13 @@ function OverviewPage() {
                       <p className='text-lg font-semibold tabular-nums'>
                         {formatIDR(wallet.balanceIdr, locale)}
                       </p>
-                      <p className='text-xs text-muted-foreground'>{wallet.type}</p>
+                      <p className='text-xs text-muted-foreground'>
+                        {wallet.type === 'bank'
+                          ? copy.overview.walletTypeBank
+                          : wallet.type === 'e-wallet'
+                            ? copy.overview.walletTypeEWallet
+                            : copy.overview.walletTypeCash}
+                      </p>
                     </CardContent>
                   </Card>
                 ))}

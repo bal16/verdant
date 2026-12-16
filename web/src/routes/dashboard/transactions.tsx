@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, useLocation, useNavigate } from '@tanstack/react-router';
 import { ArrowsLeftRightIcon } from '@phosphor-icons/react';
 
 import PageContainer from '@/components/layout/page-container';
@@ -28,18 +28,25 @@ import {
   parseMonthSearch,
   parsePositiveIntSearch,
   parseStringSearch,
-  parseTypeSearch
+  parseTypeSearch,
+  rawSearchDiffers,
+  syncSearchTextFromUrl,
+  type SearchTextSyncState
 } from '@/features/dashboard/lib/search';
 import { useBrowserTimeZone } from '@/features/dashboard/lib/use-browser-time-zone';
-import { analyticsQueryOptions } from '@/features/analytics/api/queries';
+import { useDocumentTitle } from '@/features/dashboard/lib/use-document-title';
 import { overviewQueryOptions } from '@/features/overview/api/queries';
-import { transactionsQueryOptions } from '@/features/transactions/api/queries';
+import {
+  categoriesQueryOptions,
+  transactionsQueryOptions
+} from '@/features/transactions/api/queries';
 import {
   currentMonthInTimeZone,
   dayKeyInTimeZone,
   fillTemplate,
   formatDayLabel,
   formatIDR,
+  formatSignedIDR,
   formatTransactionDate,
   instantForViewedMonth
 } from '@/lib/format';
@@ -115,20 +122,64 @@ function amountClassName(type: string): string {
   return 'font-medium tabular-nums';
 }
 
+// Signed contribution to a day-net: income +, expense -, transfers 0
+// (they move money between the user's own wallets).
+function signedAmountOf(row: TransactionReadRow): number {
+  return row.type === 'income' ? row.amountIdr : row.type === 'expense' ? -row.amountIdr : 0;
+}
+
 function TransactionsPage() {
   const { copy, locale } = useLocaleCopy();
+  useDocumentTitle(copy.transactions.documentTitle);
   const navigate = useNavigate();
   const timeZone = useBrowserTimeZone();
-  const searchParams = Route.useSearch() as TransactionsSearch;
-  const viewedMonth =
-    searchParams.month ?? (timeZone ? currentMonthInTimeZone(timeZone) : undefined);
-  const page = searchParams.page ?? 1;
-  const pageSize = searchParams.perPage ?? 20;
-  // Memoized: a fresh "now" per render would change query keys forever.
-  const at = React.useMemo(
-    () => (viewedMonth && timeZone ? instantForViewedMonth(viewedMonth, timeZone) : undefined),
-    [viewedMonth, timeZone]
+  const rawSearchParams = Route.useSearch() as TransactionsSearch;
+  // Defensive re-sanitization: validateSearch only transforms the
+  // keys it returns — an omitted tampered key (e.g. month=2026-13)
+  // survives into useSearch(), so the component re-validates every
+  // value it consumes instead of trusting the router output.
+  const sanitizedMonth = parseMonthSearch(rawSearchParams.month);
+  const sanitizedWallet = parseStringSearch(rawSearchParams.wallet);
+  const sanitizedCategory = parseStringSearch(rawSearchParams.category);
+  const sanitizedType = parseTypeSearch(rawSearchParams.type);
+  const sanitizedSearch = parseStringSearch(rawSearchParams.search);
+  const sanitizedPage = parsePositiveIntSearch(String(rawSearchParams.page ?? ''), 1, 100000);
+  const sanitizedPerPageRaw = parsePositiveIntSearch(
+    String(rawSearchParams.perPage ?? ''),
+    20,
+    100
   );
+  const sanitizedPerPage = (PAGE_SIZES as readonly number[]).includes(sanitizedPerPageRaw)
+    ? sanitizedPerPageRaw
+    : 20;
+  const searchParams: TransactionsSearch = {
+    ...(sanitizedMonth ? { month: sanitizedMonth } : {}),
+    ...(sanitizedWallet ? { wallet: sanitizedWallet } : {}),
+    ...(sanitizedCategory ? { category: sanitizedCategory } : {}),
+    ...(sanitizedType ? { type: sanitizedType } : {}),
+    ...(sanitizedSearch ? { search: sanitizedSearch } : {}),
+    ...(sanitizedPage > 1 ? { page: sanitizedPage } : {}),
+    ...(sanitizedPerPage !== 20 ? { perPage: sanitizedPerPage } : {})
+  };
+  const viewedMonth = sanitizedMonth ?? (timeZone ? currentMonthInTimeZone(timeZone) : undefined);
+  const page = sanitizedPage;
+  const pageSize = sanitizedPerPage;
+  // Keyed during-render cache: a fresh "now" per render would
+  // change query keys forever, and a manual useMemo beside the
+  // search-sync adjustment below cannot be preserved by the
+  // React Compiler lint — cache by viewedMonth|tz instead.
+  const [atCache, setAtCache] = React.useState<{ key: string; at: string | undefined }>({
+    key: '',
+    at: undefined
+  });
+  const atKey = viewedMonth && timeZone ? `${viewedMonth}|${timeZone}` : '';
+  if (atCache.key !== atKey) {
+    setAtCache({
+      key: atKey,
+      at: viewedMonth && timeZone ? instantForViewedMonth(viewedMonth, timeZone) : undefined
+    });
+  }
+  const at = atKey === atCache.key ? atCache.at : undefined;
 
   const updateSearch = (next: Partial<TransactionsSearch>) => {
     const merged: TransactionsSearch = { ...searchParams, ...next };
@@ -146,7 +197,7 @@ function TransactionsPage() {
 
   const transactionsQuery = useQuery({
     ...transactionsQueryOptions({
-      timeZone: timeZone ?? 'UTC',
+      timeZone: timeZone ?? '',
       ...(viewedMonth ? { month: viewedMonth } : {}),
       ...(searchParams.wallet ? { walletId: searchParams.wallet } : {}),
       ...(searchParams.category ? { categoryId: searchParams.category } : {}),
@@ -158,75 +209,95 @@ function TransactionsPage() {
     enabled: Boolean(timeZone && viewedMonth)
   });
 
-  // Wallet filter options come from the overview read (the only
-  // wallet list the read services expose). Category options are
-  // derived WITHOUT new backend scope: this month's expense
-  // breakdown from analytics (names+ids) merged with categories
-  // actually present on the current transactions page. Categories
-  // with no spending in the viewed month — and income-only ones
-  // outside the page — may be missing from the select; the active
-  // filter value is always kept selectable below regardless.
+  // Filter options come from full server lists: wallets via the
+  // overview read, categories via the dedicated categories read —
+  // so income-only and zero-spend categories are selectable too.
   const overviewQuery = useQuery({
-    ...overviewQueryOptions({ timeZone: timeZone ?? 'UTC', ...(at ? { at } : {}) }),
+    ...overviewQueryOptions({ timeZone: timeZone ?? '', ...(at ? { at } : {}) }),
     enabled: Boolean(timeZone && at)
   });
-  const analyticsQuery = useQuery({
-    ...analyticsQueryOptions({ timeZone: timeZone ?? 'UTC', ...(at ? { at } : {}) }),
-    enabled: Boolean(timeZone && at)
+  const categoriesQuery = useQuery({
+    ...categoriesQueryOptions(),
+    enabled: Boolean(timeZone && viewedMonth)
   });
 
-  const categoryOptions = React.useMemo(() => {
-    const byId = new Map<string, { id: string; name: string }>();
-    for (const row of analyticsQuery.data?.categoryBreakdown ?? []) {
-      if (row.categoryId) {
-        byId.set(row.categoryId, { id: row.categoryId, name: row.name });
-      }
-    }
-    for (const row of transactionsQuery.data?.rows ?? []) {
-      if (row.categoryName) {
-        // Rows carry only the name (no id) beyond the filter value
-        // itself; dedupe by name so page-present categories surface.
-        const existing = [...byId.values()].find((option) => option.name === row.categoryName);
-        if (!existing && searchParams.category && row.categoryName) {
-          byId.set(`name:${row.categoryName}`, {
-            id: searchParams.category,
-            name: row.categoryName
-          });
-        }
-      }
-    }
-    if (searchParams.category && !byId.has(searchParams.category)) {
-      const active = [...byId.values()].find((option) => option.id === searchParams.category);
-      if (!active) {
-        byId.set(searchParams.category, { id: searchParams.category, name: searchParams.category });
-      }
-    }
-    return [...byId.values()];
-  }, [analyticsQuery.data, transactionsQuery.data, searchParams.category]);
+  const categoryOptions = (categoriesQuery.data ?? []).map((category) => ({
+    id: category.id,
+    name: category.name
+  }));
 
-  // Local text state seeds from the URL once; typing debounces back
-  // into the URL, so the two never need an effect to resync.
-  const [searchText, setSearchText] = React.useState(searchParams.search ?? '');
+  // Search text <-> URL sync (see syncSearchTextFromUrl for the
+  // state machine): local typing is immediate; only EXTERNAL URL
+  // moves (back/forward, other controls) overwrite the input, and
+  // echoes of our own debounced writes never clobber in-flight text.
+  // Adjustment happens during render — React's sanctioned pattern
+  // for deriving state from a changing prop without an effect.
+  const [searchSync, setSearchSync] = React.useState<SearchTextSyncState>(() => ({
+    text: searchParams.search ?? '',
+    lastWritten: searchParams.search,
+    lastExternal: searchParams.search
+  }));
+  const syncedSearch = syncSearchTextFromUrl(searchSync, searchParams.search);
+  if (syncedSearch !== searchSync) {
+    setSearchSync(syncedSearch);
+  }
+  const searchText = searchSync.text;
   const searchTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const handleSearchChange = (value: string) => {
-    setSearchText(value);
+    setSearchSync((prev) => ({ ...prev, text: value }));
     if (searchTimer.current) {
       clearTimeout(searchTimer.current);
     }
     searchTimer.current = setTimeout(() => {
-      updateSearch({ search: value.trim() || undefined, page: 1 });
+      const written = value.trim() || undefined;
+      setSearchSync((prev) => ({ ...prev, lastWritten: written }));
+      // Updater-form navigate reads the LATEST params at fire time,
+      // so a debounce queued before other filter changes cannot
+      // resurrect stale search values.
+      void navigate({
+        to: '/dashboard/transactions',
+        search: (prev) => ({ ...prev, search: written, page: undefined })
+      });
     }, 300);
   };
+
+  // Tampered-URL canonicalization (narrow: transactions page only):
+  // when validateSearch sanitized the raw query down to defaults,
+  // replace the address bar with the sanitized params exactly once.
+  // After the replace the raw query equals the expected form, so
+  // the equality check makes further runs no-ops (no loop).
+  const location = useLocation();
+  React.useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    const expected: Record<string, string> = {};
+    if (searchParams.month) expected.month = searchParams.month;
+    if (searchParams.wallet) expected.wallet = searchParams.wallet;
+    if (searchParams.category) expected.category = searchParams.category;
+    if (searchParams.type) expected.type = searchParams.type;
+    if (searchParams.search) expected.search = searchParams.search;
+    if (searchParams.page && searchParams.page > 1) expected.page = `${searchParams.page}`;
+    if (searchParams.perPage && searchParams.perPage !== 20)
+      expected.perPage = `${searchParams.perPage}`;
+    if (!rawSearchDiffers(window.location.search, expected)) {
+      return;
+    }
+    void navigate({ to: '/dashboard/transactions', search: searchParams, replace: true });
+  }, [location.search, navigate, searchParams]);
 
   const data = transactionsQuery.data;
   const totalPages = data ? Math.max(1, Math.ceil(data.total / pageSize)) : 1;
 
   // Group rows by tz-local day with a separator heading (mirrors the
   // mobile day-grouped list); rows arrive date-DESC from the service.
+  // Day groups carry their signed day-net, computed client-side
+  // from the page rows like mobile's day net.
   const groupedRows: Array<{
     dayKey: string;
     first: TransactionReadRow;
     rows: TransactionReadRow[];
+    netIdr: number;
   }> = [];
   if (data && timeZone) {
     for (const row of data.rows) {
@@ -234,8 +305,9 @@ function TransactionsPage() {
       const lastGroup = groupedRows[groupedRows.length - 1];
       if (lastGroup && lastGroup.dayKey === dayKey) {
         lastGroup.rows.push(row);
+        lastGroup.netIdr += signedAmountOf(row);
       } else {
-        groupedRows.push({ dayKey, first: row, rows: [row] });
+        groupedRows.push({ dayKey, first: row, rows: [row], netIdr: signedAmountOf(row) });
       }
     }
   }
@@ -407,9 +479,24 @@ function TransactionsPage() {
                         className='bg-muted/50 hover:bg-muted/50'
                       >
                         <TableCell colSpan={6} className='font-medium'>
-                          {timeZone
-                            ? formatDayLabel(group.first.transactionDateISO, timeZone, locale)
-                            : group.dayKey}
+                          <span className='flex items-center justify-between gap-2'>
+                            <span>
+                              {timeZone
+                                ? formatDayLabel(group.first.transactionDateISO, timeZone, locale)
+                                : group.dayKey}
+                            </span>
+                            <span
+                              className={
+                                group.netIdr > 0
+                                  ? 'text-emerald-600 tabular-nums dark:text-emerald-400'
+                                  : group.netIdr < 0
+                                    ? 'text-rose-600 tabular-nums dark:text-rose-400'
+                                    : 'text-muted-foreground tabular-nums'
+                              }
+                            >
+                              {formatSignedIDR(group.netIdr, locale)}
+                            </span>
+                          </span>
                         </TableCell>
                       </TableRow>,
                       ...group.rows.map((row) => (

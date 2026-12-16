@@ -26,11 +26,13 @@ import { CashflowSummary } from '@/features/dashboard/components/cashflow-summar
 import { MonthNavigator } from '@/features/dashboard/components/month-navigator';
 import { parseMonthSearch } from '@/features/dashboard/lib/search';
 import { useBrowserTimeZone } from '@/features/dashboard/lib/use-browser-time-zone';
+import { useDocumentTitle } from '@/features/dashboard/lib/use-document-title';
 import { analyticsQueryOptions } from '@/features/analytics/api/queries';
 import {
   currentMonthInTimeZone,
   formatIDR,
   formatIDRCompact,
+  formatSharePercent,
   formatWeekStartLabel,
   instantForViewedMonth
 } from '@/lib/format';
@@ -49,17 +51,21 @@ export const Route = createFileRoute('/dashboard/analytics')({
 
 function AnalyticsPage() {
   const { copy, locale } = useLocaleCopy();
+  useDocumentTitle(copy.analytics.documentTitle);
   const navigate = useNavigate();
   const timeZone = useBrowserTimeZone();
   const { month: monthParam } = Route.useSearch();
-  const viewedMonth = monthParam ?? (timeZone ? currentMonthInTimeZone(timeZone) : undefined);
+  // Re-validated defensively: validateSearch omits (not strips)
+  // invalid keys, so a tampered month can survive into useSearch().
+  const viewedMonth =
+    parseMonthSearch(monthParam) ?? (timeZone ? currentMonthInTimeZone(timeZone) : undefined);
   const at = React.useMemo(
     () => (viewedMonth && timeZone ? instantForViewedMonth(viewedMonth, timeZone) : undefined),
     [viewedMonth, timeZone]
   );
 
   const query = useQuery({
-    ...analyticsQueryOptions({ timeZone: timeZone ?? 'UTC', ...(at ? { at } : {}) }),
+    ...analyticsQueryOptions({ timeZone: timeZone ?? '', ...(at ? { at } : {}) }),
     enabled: Boolean(timeZone && viewedMonth && at)
   });
 
@@ -255,11 +261,7 @@ function AnalyticsPage() {
                               {formatIDR(row.totalIdr, locale)}
                             </span>
                             <span className='w-14 text-right text-muted-foreground tabular-nums'>
-                              {new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-US', {
-                                maximumFractionDigits: 1,
-                                minimumFractionDigits: 1
-                              }).format(share)}
-                              %
+                              {formatSharePercent(share, locale)}
                             </span>
                           </li>
                         );

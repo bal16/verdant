@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as schema from '../db/schema';
 import { getAnalytics } from './analytics.server';
 import { listBudgetsProgress } from './budgets-read.server';
+import { listCategories } from './categories-read.server';
 import { getOverview } from './overview.server';
 import { listTransactions } from './transactions-read.server';
 
@@ -710,6 +711,7 @@ describe.skipIf(!testDatabaseUrl)('dashboard read services (TEST_DATABASE_URL)',
     expect(byId.get(txBoundary)).toEqual({
       id: txBoundary,
       walletName: 'A Main',
+      categoryId: catFood,
       categoryName: 'Food',
       categoryIcon: 'fast-food',
       categoryColor: '#f43f5e',
@@ -721,6 +723,7 @@ describe.skipIf(!testDatabaseUrl)('dashboard read services (TEST_DATABASE_URL)',
     });
     expect(byId.get(txTransfer)).toMatchObject({
       walletName: 'A Main',
+      categoryId: null,
       categoryName: null,
       categoryIcon: null,
       categoryColor: null,
@@ -813,6 +816,36 @@ describe.skipIf(!testDatabaseUrl)('dashboard read services (TEST_DATABASE_URL)',
     await expect(listTransactions(db, { ...base, timeZone: 'Mars/Olympus' })).rejects.toThrow(
       /Invalid timeZone.*Mars\/Olympus/
     );
+  });
+
+  it('categories: full user list ordered type-then-name, isolated per user', async () => {
+    const rowsA = await listCategories(db, { userId: userA });
+    // type ASC groups expense before income; name ASC within type.
+    expect(rowsA.map((row) => row.id)).toEqual([
+      catDaily,
+      catFood,
+      catMonthly,
+      catNear,
+      catOver,
+      catTransport,
+      catWeekly,
+      catSalary
+    ]);
+    expect(rowsA[1]).toEqual({
+      id: catFood,
+      name: 'Food',
+      type: 'expense',
+      icon: 'fast-food',
+      color: '#f43f5e'
+    });
+    // Income-only and zero-spend categories are present (filter completeness).
+    expect(rowsA.find((row) => row.id === catSalary)?.type).toBe('income');
+    expect(rowsA.find((row) => row.id === catOver)?.name).toBe('Over Cat');
+
+    const rowsB = await listCategories(db, { userId: userB });
+    expect(rowsB).toEqual([
+      { id: catFood, name: 'B Food', type: 'expense', icon: 'fast-food', color: '#0000ff' }
+    ]);
   });
 
   it('budgets: stored daily/weekly/monthly windows in tz; percent uncapped; meter thresholds', async () => {

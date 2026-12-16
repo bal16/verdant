@@ -55,6 +55,10 @@ export interface WebCopy {
     net: string;
   };
   overview: {
+    documentTitle: string;
+    walletTypeCash: string;
+    walletTypeBank: string;
+    walletTypeEWallet: string;
     title: string;
     subtitle: string;
     totalBalance: string;
@@ -64,6 +68,7 @@ export interface WebCopy {
     previousPeriod: string;
   };
   transactions: {
+    documentTitle: string;
     title: string;
     subtitle: string;
     searchPlaceholder: string;
@@ -88,6 +93,7 @@ export interface WebCopy {
     perPage: string;
   };
   analytics: {
+    documentTitle: string;
     title: string;
     subtitle: string;
     weeklyTrend: string;
@@ -102,6 +108,7 @@ export interface WebCopy {
     weekdaysShort: [string, string, string, string, string, string, string];
   };
   budgets: {
+    documentTitle: string;
     title: string;
     subtitle: string;
     noBudgets: string;
@@ -163,6 +170,10 @@ const en: WebCopy = {
     net: 'Net'
   },
   overview: {
+    documentTitle: 'SpendSense: Overview',
+    walletTypeCash: 'Cash',
+    walletTypeBank: 'Bank',
+    walletTypeEWallet: 'E-wallet',
     title: 'Overview',
     subtitle: 'Balances and cashflow for the viewed month.',
     totalBalance: 'Total balance',
@@ -172,6 +183,7 @@ const en: WebCopy = {
     previousPeriod: 'Previous period'
   },
   transactions: {
+    documentTitle: 'SpendSense: Transactions',
     title: 'Transactions',
     subtitle: 'Income, expenses, and transfers for the viewed month.',
     searchPlaceholder: 'Search notes…',
@@ -196,6 +208,7 @@ const en: WebCopy = {
     perPage: 'Rows per page'
   },
   analytics: {
+    documentTitle: 'SpendSense: Analytics',
     title: 'Analytics',
     subtitle: 'Trends and breakdowns for the viewed month.',
     weeklyTrend: 'Weekly trend',
@@ -210,6 +223,7 @@ const en: WebCopy = {
     weekdaysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
   },
   budgets: {
+    documentTitle: 'SpendSense: Budgets',
     title: 'Budgets',
     subtitle: 'Spending progress for budgets in the viewed month.',
     noBudgets: 'No budgets overlap this month.',
@@ -251,6 +265,10 @@ const id: WebCopy = {
     net: 'Bersih'
   },
   overview: {
+    documentTitle: 'SpendSense: Ringkasan',
+    walletTypeCash: 'Tunai',
+    walletTypeBank: 'Bank',
+    walletTypeEWallet: 'E-wallet',
     title: 'Ringkasan',
     subtitle: 'Saldo dan arus kas untuk bulan yang dilihat.',
     totalBalance: 'Total saldo',
@@ -260,6 +278,7 @@ const id: WebCopy = {
     previousPeriod: 'Periode sebelumnya'
   },
   transactions: {
+    documentTitle: 'SpendSense: Transaksi',
     title: 'Transaksi',
     subtitle: 'Pemasukan, pengeluaran, dan transfer untuk bulan yang dilihat.',
     searchPlaceholder: 'Cari catatan…',
@@ -284,6 +303,7 @@ const id: WebCopy = {
     perPage: 'Baris per halaman'
   },
   analytics: {
+    documentTitle: 'SpendSense: Analisis',
     title: 'Analisis',
     subtitle: 'Tren dan rincian untuk bulan yang dilihat.',
     weeklyTrend: 'Tren mingguan',
@@ -298,6 +318,7 @@ const id: WebCopy = {
     weekdaysShort: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
   },
   budgets: {
+    documentTitle: 'SpendSense: Anggaran',
     title: 'Anggaran',
     subtitle: 'Progres belanja anggaran pada bulan yang dilihat.',
     noBudgets: 'Tidak ada anggaran pada bulan ini.',

@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 
+import { listCategoriesFn } from './categories.functions';
 import { listTransactionsFn } from './transactions.functions';
 
 export interface TransactionsQueryParams {
@@ -51,4 +52,12 @@ export const transactionsQueryOptions = (params: TransactionsQueryParams) =>
           pageSize: params.pageSize
         }
       })
+  });
+
+// Full category list for the transactions filter select (user-scoped
+// server-side; no client params, so the key is static).
+export const categoriesQueryOptions = () =>
+  queryOptions({
+    queryKey: [...transactionsKeys.all, 'categories'] as const,
+    queryFn: () => listCategoriesFn()
   });

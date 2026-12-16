@@ -35,6 +35,9 @@ export interface ListTransactionsParams {
 export interface TransactionReadRow {
   id: string;
   walletName: string;
+  // Raw FK value (null preserved for uncategorized rows), carried
+  // alongside the joined display fields.
+  categoryId: string | null;
   categoryName: string | null;
   categoryIcon: string | null;
   categoryColor: string | null;
@@ -140,6 +143,7 @@ export const listTransactions = async (
       .select({
         id: transactions.id,
         walletName: wallets.name,
+        categoryId: transactions.categoryId,
         categoryName: categories.name,
         categoryIcon: categories.icon,
         categoryColor: categories.color,
@@ -182,6 +186,7 @@ export const listTransactions = async (
       // The composite FK guarantees the source wallet exists for this
       // user; the fallback only satisfies the join's nullability.
       walletName: row.walletName ?? '',
+      categoryId: row.categoryId,
       categoryName: row.categoryName,
       categoryIcon: row.categoryIcon,
       categoryColor: row.categoryColor,
