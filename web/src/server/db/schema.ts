@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
@@ -29,14 +29,19 @@ export const authUser = pgTable('user', {
   email: text('email').notNull().unique(),
   emailVerified: boolean('email_verified').notNull().default(false),
   image: text('image'),
-  // Admin gate lives here ('admin' vs 'user'); Task 4 maps it onto its
-  // SessionUser.isAdmin field once the adapter config is locked.
-  role: text('role').notNull().default('user'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at')
     .defaultNow()
     .$onUpdate(() => new Date())
+    .notNull(),
+  // Admin gate lives here ('admin' vs 'user'); Task 4 maps it onto its
+  // SessionUser.isAdmin field. Enum-typed per the Better Auth CLI
+  // output (auth@1.7.30 generate, Task 4 diff); kept NOT NULL with a
+  // DB default where the generated column is nullable — the adapter
+  // always writes the additionalField defaultValue ('user') itself.
+  role: text('role', { enum: ['user', 'admin'] })
     .notNull()
+    .default('user')
 });
 
 export const authSession = pgTable(
@@ -99,6 +104,27 @@ export const authVerification = pgTable(
   },
   (table) => [index('verification_identifier_idx').on(table.identifier)]
 );
+
+// Adapter relations, mirroring the CLI-generated schema exports so the
+// Drizzle adapter can resolve relation keys from the same schema object.
+export const userRelations = relations(authUser, ({ many }) => ({
+  sessions: many(authSession),
+  accounts: many(authAccount)
+}));
+
+export const sessionRelations = relations(authSession, ({ one }) => ({
+  user: one(authUser, {
+    fields: [authSession.userId],
+    references: [authUser.id]
+  })
+}));
+
+export const accountRelations = relations(authAccount, ({ one }) => ({
+  user: one(authUser, {
+    fields: [authAccount.userId],
+    references: [authUser.id]
+  })
+}));
 
 // Invite allowlist: an email may be redeemed once by the Google account
 // that matches it. Uniqueness is on lower(email) so case variants of

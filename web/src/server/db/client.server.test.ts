@@ -6,6 +6,7 @@ import { getDb, getServerEnv, selectDbDriver } from './client.server';
 const neonEnv = {
   DATABASE_URL: 'postgres://user:pass@ep-example.aws.neon.tech/neondb?sslmode=require',
   BETTER_AUTH_URL: 'https://spendsense-web.example.workers.dev',
+  BETTER_AUTH_SECRET: 'test-secret',
   GOOGLE_CLIENT_ID: 'google-id',
   GOOGLE_CLIENT_SECRET: 'google-secret',
   ADMIN_EMAIL: 'admin@example.com'
@@ -20,6 +21,7 @@ describe('getServerEnv', () => {
     expect(getServerEnv(neonEnv)).toEqual({
       databaseUrl: neonEnv.DATABASE_URL,
       baseURL: neonEnv.BETTER_AUTH_URL,
+      betterAuthSecret: 'test-secret',
       googleClientId: 'google-id',
       googleClientSecret: 'google-secret',
       adminEmail: 'admin@example.com'
@@ -29,6 +31,7 @@ describe('getServerEnv', () => {
   it('defaults baseURL to localhost and omits adminEmail when unset', () => {
     const env = getServerEnv(localEnv);
     expect(env.baseURL).toBe('http://localhost:3000');
+    expect(env.betterAuthSecret).toBe('');
     expect(env.googleClientId).toBe('');
     expect(env.googleClientSecret).toBe('');
     expect(env.adminEmail).toBeUndefined();

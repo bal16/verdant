@@ -210,3 +210,100 @@ provisioning postponed; config recorded, nothing deployed):
   plugin, so the `pg` TCP path serves bun scripts/tests against
   compose Postgres; dev-server DB access against local Postgres is not
   proven (Neon HTTP is the Workers path). Revisit if local dev needs it.
+
+## Auth (Task 4: Better Auth, Google, invite allowlist)
+
+Installed `better-auth@1.7.30` (Bun). Sources (ctx7, libraryId
+`/better-auth/better-auth`): "TanStack Start server route handler
+Drizzle adapter pg databaseHooks user create Google social provider
+additionalFields role"; "databaseHooks user create before after hook
+signature throw APIError additionalFields user role input false
+defaultValue session cookie cache customSession getSession
+api.getSession headers"; "databaseHooks user create after hook
+signature return data Google signInSocial callback redirectUri
+installation generate drizzle schema CLI npx better-auth generate";
+plus a CLI follow-up ("better-auth CLI install @better-auth/cli
+generate command version 1.7 drizzle adapter output file
+non-interactive flags") which identified the successor CLI package
+as `auth` (`auth@1.7.30`, matching the library version; the old
+`@better-auth/cli` 1.4.22 is deprecated). Signatures were also
+verified in the installed 1.7.30 type declarations
+(`@better-auth/core` init-options `databaseHooks`, drizzle adapter
+`schema[model]` lookup, `better-call` `APIError('FORBIDDEN')`).
+
+Schema CLI diff (`bunx auth@latest generate --config <temp auth.ts>
+--output <temp> -y` against a throwaway config using the real
+`schema.ts` tables + the `role` additionalField; diffed auth tables
+only):
+
+- `role`: generated as enum-typed text (`enum: ['user','admin']`),
+  nullable, default `'user'`. Adopted the enum typing; kept our
+  stricter `.notNull()` (adapter always writes the JS-layer
+  defaultValue, and the DB default is a backstop).
+- `session.updated_at`: generated omits `.defaultNow()` (adapter
+  supplies timestamps). Kept ours — stricter, harmless.
+- Index names: generated `session_userId_idx`/`account_userId_idx`
+  vs ours `session_user_id_idx`/`account_user_id_idx` (cosmetic;
+  kept snake_case).
+- Generated `relations()` exports were added to `schema.ts`
+  (`userRelations`, `sessionRelations`, `accountRelations`) so the
+  adapter resolves relation keys from the same schema object.
+- Everything else matched. The single `0000` migration was
+  squash-regenerated (`0000_minor_blazing_skull`) and re-applied to
+  a fresh local DB (no real users existed).
+
+Implementation notes:
+
+- `createAuth(config, db?)` in `src/server/auth/auth.server.ts`
+  never reads env; config comes from `getServerEnv()` (now also
+  returning `betterAuthSecret`). Missing Google pair / secret /
+  baseURL throw naming the variable. Drizzle adapter `provider:
+  'pg'`, schema keyed by model name; `transaction` left off (adapter
+  default) because neon-http has no interactive transactions.
+- Invite gate is `databaseHooks.user.create`: `before` rejects with
+  `APIError('FORBIDDEN', 'This email is not invited yet.')` unless
+  `findRedeemableInvite` finds an unredeemed invite; `after` redeems
+  exactly once (`redeemInvite`, atomic IS NULL guard) and promotes
+  `ADMIN_EMAIL` (case-insensitive) to `role='admin'` via a DB update.
+- `role` additionalField: `{type: ['user','admin'], required:false,
+  defaultValue:'user', input:false}` per docs. Session cookie
+  defaults unchanged (no overrides).
+- Endpoints in 1.7.30: there is **no** `GET /sign-in/google` (404);
+  the flow is `POST /api/auth/sign-in/social {provider:'google'}`
+  → 200 with a `Location` header / `url` to follow. The route file
+  mounts GET+POST delegation to `auth.handler` per the TanStack
+  docs either way.
+- `scripts/seed-admin.ts` (`bun run seed:admin`) inserts the
+  `ADMIN_EMAIL` invite with `createdBy:'seed'` idempotently; the
+  email value is never printed. Verified twice against local
+  Postgres (still one row).
+
+Workerd bundle-load proof (Task 2 carryover, discharge): `vite dev`
+(SSR in workerd/Miniflare) with the static `pg` import in the bundle
+served `/api/health` 200, `/api/auth/get-session` 200 (`null`
+session), and repeated `POST /api/auth/sign-in/social` attempts
+returning a well-formed Google redirect (host `accounts.google.com`,
+`client_id` matching env presence, `redirect_uri` path
+`/api/auth/callback/google` with origin matching `BETTER_AUTH_URL`;
+verified with boolean-only probes, no env values printed). Module
+init does **not** throw in workerd, so no dynamic-import switch was
+made. Two caveats: (1) the committed `compatibility_date:
+2026-12-16` exceeded the bundled workerd's maximum (2026-12-15) and
+blocked Miniflare startup outright — lowered to `2026-12-15` in
+`wrangler.jsonc` (all `nodejs_compat` thresholds unchanged);
+(2) one of three sign-in POST attempts hung until workerd canceled
+it — `pg` TCP pooling from Miniflare to localhost Postgres is
+intermittently unreliable locally; production Workers use the
+neon-http branch and are unaffected.
+
+DEFERRED CHECKPOINT (real Google consent E2E): owner credentials are
+present in `web/.env` and the HTTP probe above passes, but no consent
+was completed in Task 4 (no clicks/credentials by the agent; a Brave
+tab was activated on the Google sign-in page during the task run).
+To finish: start `bun run dev` (port 3000), trigger sign-in from the
+app origin (`POST /api/auth/sign-in/social` with
+`{provider:'google', callbackURL:'/'}` — the Task 5 Google button
+does exactly this), complete consent as the seeded `ADMIN_EMAIL`
+account, then confirm `GET /api/auth/get-session` returns the user
+with the admin role and the invite shows redeemed; repeat with a
+non-invited Google account and confirm rejection (no `user` row).

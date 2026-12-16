@@ -12,6 +12,7 @@ export type EnvSource = Record<string, string | undefined>;
 export interface ServerEnv {
   databaseUrl: string;
   baseURL: string;
+  betterAuthSecret: string;
   googleClientId: string;
   googleClientSecret: string;
   adminEmail?: string;
@@ -57,7 +58,7 @@ const definedEntries = (source: EnvSource | undefined): EnvSource => {
 // wins, then Workers bindings, then process.env (local Bun/scripts).
 // Only DATABASE_URL is hard-required here because DB tasks run before
 // Google credentials exist (deferred OAuth); auth construction in
-// Task 4 validates the Google pair.
+// Task 4 validates the Google pair and the Better Auth secret.
 export const getServerEnv = (injected?: EnvSource): ServerEnv => {
   const source: EnvSource = injected ?? { ...getProcessEnv(), ...definedEntries(cloudflareEnv) };
 
@@ -73,6 +74,7 @@ export const getServerEnv = (injected?: EnvSource): ServerEnv => {
   return {
     databaseUrl,
     baseURL: source.BETTER_AUTH_URL?.trim() || DEFAULT_BASE_URL,
+    betterAuthSecret: source.BETTER_AUTH_SECRET?.trim() ?? '',
     googleClientId: source.GOOGLE_CLIENT_ID?.trim() ?? '',
     googleClientSecret: source.GOOGLE_CLIENT_SECRET?.trim() ?? '',
     ...(adminEmail ? { adminEmail } : {})

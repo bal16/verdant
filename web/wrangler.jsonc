@@ -6,6 +6,11 @@
   // the requirement (and process.env population) survives any future
   // compatibility_date lowering; the current date would also enable
   // it by default (>= 2026-08-04).
+  // compatibility_date is 2026-12-15 (Task 4): the workerd binary
+  // bundled with the pinned Miniflare rejects 2026-12-16 outright
+  // ("newest date supported is 2026-12-15"), which blocked local
+  // `vite dev` entirely. 2026-12-15 keeps every threshold above;
+  // raise again once the bundled workerd supports a later date.
   //
   // Secrets are set out-of-band, never in this file:
   //   wrangler secret put DATABASE_URL
@@ -16,7 +21,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "spendsense-web",
   "main": "@tanstack/react-start/server-entry",
-  "compatibility_date": "2026-12-16",
+  "compatibility_date": "2026-12-15",
   "compatibility_flags": ["nodejs_compat"],
   "observability": {
     "enabled": true

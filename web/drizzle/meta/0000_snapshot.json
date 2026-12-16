@@ -1,5 +1,5 @@
 {
-  "id": "ad4a4321-4659-4280-b7db-77ab7b8c5bb2",
+  "id": "0296b846-fb28-4fc5-95d6-c22d99faffa8",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -263,13 +263,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "role": {
-          "name": "role",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'user'"
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp",
@@ -283,6 +276,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'user'"
         }
       },
       "indexes": {},
