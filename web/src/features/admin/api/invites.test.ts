@@ -214,13 +214,22 @@ describe.skipIf(!testDatabaseUrl)('admin invite cores (TEST_DATABASE_URL)', () =
       redeemedByUserId: redeemerId,
       redeemedAt: new Date('2026-02-01T00:00:00.000Z')
     });
+    // Capture the full stored row before the refused revoke: the
+    // post-attempt row must deep-equal it (every column — email,
+    // createdBy, redeemedByUserId, redeemedAt, createdAt — not just
+    // the redemption stamp), pinning 'refused' as 'untouched'.
+    const [rowBefore] = await db
+      .select()
+      .from(schema.invites)
+      .where(eq(schema.invites.id, redeemedId));
+    expect(rowBefore).toBeDefined();
     expect(await revokeInviteCore(db, { id: redeemedId })).toEqual({
       revoked: false,
       reason: 'redeemed'
     });
     const kept = await db.select().from(schema.invites).where(eq(schema.invites.id, redeemedId));
     expect(kept).toHaveLength(1);
-    expect(kept[0]?.redeemedAt?.toISOString()).toBe('2026-02-01T00:00:00.000Z');
+    expect(kept[0]).toEqual(rowBefore);
 
     expect(await revokeInviteCore(db, { id: inviteId('revoke-missing') })).toEqual({
       revoked: false,

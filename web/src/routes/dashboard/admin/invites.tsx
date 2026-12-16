@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -57,6 +57,10 @@ export const Route = createFileRoute('/dashboard/admin/invites')({
   component: InvitesPage
 });
 
+// The null-timeZone fallback is defensive only: InvitesPage gates
+// the list query and the page skeleton on the resolved browser tz
+// (transactions.tsx pattern), so rows never render before a zone
+// exists — unlike a raw-ISO flash during hydration.
 function formatInviteDate(isoInstant: string, timeZone: string | null, locale: WebLocale): string {
   if (!timeZone) return isoInstant;
   return formatDateInTimeZone(isoInstant, timeZone, locale, {
@@ -71,15 +75,29 @@ function formatInviteDate(isoInstant: string, timeZone: string | null, locale: W
 function InvitesPage() {
   const { copy } = useLocaleCopy();
   useDocumentTitle(copy.admin.invites.documentTitle);
+  const timeZone = useBrowserTimeZone();
+  // Transactions.tsx pattern: the query stays disabled until the
+  // browser tz resolves (null during SSR/hydration) and the page
+  // skeleton covers both states, so invite rows can never render
+  // with unformatted ISO dates. listInvitesFn takes no tz argument
+  // (dates are formatted client-side), so unlike the transactions
+  // queries there is no '' placeholder to keep unsent — the disabled
+  // query simply does not fire.
+  const invitesQuery = useQuery({
+    ...listInvitesQueryOptions(),
+    enabled: Boolean(timeZone)
+  });
+  const isPending = invitesQuery.isPending || !timeZone;
 
   return (
     <PageContainer
       pageTitle={copy.admin.invites.title}
       pageDescription={copy.admin.invites.subtitle}
+      isLoading={isPending}
     >
       <div className='flex flex-col gap-10'>
         <CreateInviteSection />
-        <InviteListSection />
+        <InviteListSection invitesQuery={invitesQuery} timeZone={timeZone} />
       </div>
     </PageContainer>
   );
@@ -163,10 +181,14 @@ function CreateInviteSection() {
   );
 }
 
-function InviteListSection() {
+function InviteListSection({
+  invitesQuery,
+  timeZone
+}: {
+  invitesQuery: UseQueryResult<AdminInviteRow[]>;
+  timeZone: string | null;
+}) {
   const { copy, locale } = useLocaleCopy();
-  const timeZone = useBrowserTimeZone();
-  const invitesQuery = useQuery(listInvitesQueryOptions());
 
   return (
     <section className='flex flex-col gap-4'>
