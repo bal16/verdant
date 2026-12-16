@@ -213,7 +213,9 @@ function downloadExport(content: string, mimeType: string, fileName: string): vo
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(url);
+  // Deferred revoke: revoking synchronously in the same tick can
+  // abort the download navigation in some browsers before it starts.
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 function DataSection() {
@@ -269,10 +271,7 @@ function ExportRow({
 }) {
   return (
     <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4'>
-      <div className='flex flex-col gap-1'>
-        <span className='font-medium'>{label}</span>
-        <p className='text-sm text-muted-foreground'>{description}</p>
-      </div>
+      <p className='text-sm text-muted-foreground'>{description}</p>
       <Button type='button' variant='outline' disabled={disabled} onClick={onClick}>
         {label}
       </Button>

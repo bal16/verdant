@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { authKeys, currentUserQueryOptions } from '@/features/auth/api/queries';
 import { useDocumentTitle } from '@/features/dashboard/lib/use-document-title';
@@ -30,8 +31,28 @@ export function ProfileSettings() {
   useDocumentTitle(copy.settings.profileDocumentTitle);
   // The root beforeLoad already resolved this query, so the signed-in
   // user's real name/email are available synchronously from cache;
-  // the loading branch only covers a cold cache race.
+  // the loading branch only covers a cold cache race. A query error
+  // is a distinct state (mirrors the account page's sessions error):
+  // without it the profile would spin on "loading" forever.
   const userQuery = useQuery(currentUserQueryOptions());
+
+  if (userQuery.isError) {
+    return (
+      <SettingsSection
+        title={copy.settings.profile.title}
+        description={copy.settings.profile.description}
+      >
+        <div className='flex flex-col items-start gap-3'>
+          <p role='alert' className='text-sm text-destructive'>
+            {copy.common.loadFailed}
+          </p>
+          <Button type='button' variant='outline' onClick={() => void userQuery.refetch()}>
+            {copy.common.retry}
+          </Button>
+        </div>
+      </SettingsSection>
+    );
+  }
 
   if (!userQuery.data) {
     return (

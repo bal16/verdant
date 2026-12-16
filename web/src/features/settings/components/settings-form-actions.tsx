@@ -3,8 +3,8 @@ import { Button } from '@/components/ui/button';
 import { useFormContext } from '@/lib/form-context';
 import { useLocaleCopy } from '@/lib/locale-context';
 
-/** Save + discard for a settings form. Render inside `form.AppForm`. */
-export function SettingsFormActions({ label = 'Save changes' }: { label?: string }) {
+/** Save + discard for a settings form. Render inside `form.AppForm`. The label is required so no caller silently falls back to hardcoded copy. */
+export function SettingsFormActions({ label }: { label: string }) {
   const form = useFormContext();
   const { copy } = useLocaleCopy();
 

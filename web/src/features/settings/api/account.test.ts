@@ -300,9 +300,25 @@ describe.skipIf(!testDatabaseUrl)('account cores (TEST_DATABASE_URL)', () => {
     expect(wallet?.initialBalance).toBe(100000);
     expect(wallet?.createdAt).toBeInstanceOf(Date);
 
-    const raw = JSON.parse(result.content) as { wallets: Array<Record<string, unknown>> };
-    expect(raw.wallets[0]).not.toHaveProperty('userId');
-    expect(raw.wallets[0]).not.toHaveProperty('serverRevision');
+    // M7a hardening: EVERY row in EVERY exported array must be free
+    // of ownership/revision columns, not just the first wallet.
+    const raw = JSON.parse(result.content) as Record<
+      'categories' | 'wallets' | 'budgets' | 'transactions' | 'tombstones',
+      Array<Record<string, unknown>>
+    >;
+    for (const table of [
+      'categories',
+      'wallets',
+      'budgets',
+      'transactions',
+      'tombstones'
+    ] as const) {
+      expect(raw[table].length).toBeGreaterThan(0);
+      for (const row of raw[table]) {
+        expect(row).not.toHaveProperty('userId');
+        expect(row).not.toHaveProperty('serverRevision');
+      }
+    }
   });
 
   it('export CSV: exact mobile header, notes quoting (comma + doubled quotes), nulls empty, exact row count', async () => {
@@ -370,6 +386,23 @@ describe.skipIf(!testDatabaseUrl)('account cores (TEST_DATABASE_URL)', () => {
 
     const withoutCurrent = await listMySessionsCore(db, { userId: userA, currentSessionId: null });
     expect(withoutCurrent.every((row) => !row.current)).toBe(true);
+  });
+
+  it('sessions list tiebreak: equal createdAt orders by id ASC deterministically across calls (M7b)', async () => {
+    const userId = freshUserId('sess-tie');
+    await seedUser(userId);
+    const sameInstant = new Date('2026-02-01T00:00:00.000Z');
+    // Insert in REVERSE id order: without the id tiebreak the heap
+    // scan order leaks insertion order and this assertion fails.
+    for (const id of ['tie-z', 'tie-m', 'tie-a']) {
+      await seedSession(userId, `${id}-${userSuffix}`, { createdAt: sameInstant });
+    }
+
+    const expected = [`tie-a-${userSuffix}`, `tie-m-${userSuffix}`, `tie-z-${userSuffix}`];
+    const first = await listMySessionsCore(db, { userId, currentSessionId: null });
+    const second = await listMySessionsCore(db, { userId, currentSessionId: null });
+    expect(first.map((row) => row.id)).toEqual(expected);
+    expect(second.map((row) => row.id)).toEqual(expected);
   });
 
   it('revoke: own session deleted, other user session untouched, nonexistent id is a no-op', async () => {

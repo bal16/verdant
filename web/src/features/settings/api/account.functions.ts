@@ -80,7 +80,10 @@ export const listMySessionsCore = async (
     })
     .from(schema.authSession)
     .where(eq(schema.authSession.userId, params.userId))
-    .orderBy(desc(schema.authSession.createdAt));
+    // id ASC tiebreak: createdAt alone leaves equal-timestamp rows
+    // in unspecified (heap) order, which would shuffle the list
+    // between calls.
+    .orderBy(desc(schema.authSession.createdAt), asc(schema.authSession.id));
 
   return rows.map((row) => ({
     id: row.id,
@@ -268,12 +271,19 @@ export const exportMyDataCore = async (
 // WHY no interactive transaction: the production neon-http driver has
 // no interactive transactions (Task 2 spike), and every statement
 // here is a scoped delete that is a no-op when its rows are already
-// gone — so a failure mid-sequence is safely retryable and converges
-// to the same end state. The user row deletes LAST so the caller's
-// session stays valid until the erasure completes, otherwise a
-// partial failure could never be retried. invites.redeemedByUserId
+// gone, so the core itself is idempotent — re-running it after a
+// partial failure converges to the same end state (proven by the
+// double-delete assertion in account.test.ts). Retryability through
+// the HTTP surface splits by where the failure lands, because the
+// caller's session rows delete BEFORE the account/user rows below:
+// a failure before the session delete can be retried in the same
+// session; a failure after it leaves the user row present but
+// sessionless, so the user must sign in again (the user row still
+// exists, so re-login recovers) and retry with the fresh session,
+// which then deletes the remaining scoped rows. invites.redeemedByUserId
 // is nulled by its FK ON DELETE SET NULL (schema.ts) and the invite
-// row is retained for audit; verification rows are left untouched.
+// row is retained for audit; verification rows carry no user linkage
+// in the schema and are left untouched.
 export const deleteMyAccountCore = async (
   db: Db,
   params: { userId: string }
