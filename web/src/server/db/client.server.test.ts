@@ -1,3 +1,4 @@
+import type { Pool } from 'pg';
 import { describe, expect, it } from 'vitest';
 
 import { getDb, getServerEnv, selectDbDriver } from './client.server';
@@ -51,6 +52,25 @@ describe('selectDbDriver', () => {
     );
   });
 
+  it('selects neon-http for true neon.tech subdomains', () => {
+    expect(selectDbDriver('postgres://user:pass@ephemeral.aws.neon.tech/db')).toBe('neon-http');
+    expect(selectDbDriver('postgres://user:pass@neon.tech/db')).toBe('neon-http');
+  });
+
+  it('rejects lookalike hosts that merely contain neon.tech', () => {
+    expect(selectDbDriver('postgres://user:pass@neon.tech.evil.com/db')).toBe('node-postgres');
+    expect(selectDbDriver('postgres://user:pass@notneon.tech/db')).toBe('node-postgres');
+  });
+
+  it('ignores neon.tech in the password or query of a non-Neon URL', () => {
+    expect(selectDbDriver('postgres://user:neon.tech@localhost:5432/spendsense_dev')).toBe(
+      'node-postgres'
+    );
+    expect(
+      selectDbDriver('postgres://user:pass@localhost:5432/spendsense_dev?host_hint=neon.tech')
+    ).toBe('node-postgres');
+  });
+
   it('rejects malformed URLs without echoing the value', () => {
     expect(() => selectDbDriver('not a url')).toThrow(/DATABASE_URL is not a valid URL/);
   });
@@ -67,5 +87,25 @@ describe('getDb', () => {
 
   it('caches the instance for the same URL', () => {
     expect(getDb(localEnv)).toBe(getDb(localEnv));
+  });
+
+  it('ends the previous pool when the URL switches', () => {
+    const ended: string[] = [];
+    const makeFactory =
+      (label: string) =>
+      (_connectionString: string): Pool =>
+        ({
+          end: async () => {
+            ended.push(label);
+          }
+        }) as unknown as Pool;
+
+    const firstEnv = { DATABASE_URL: 'postgres://u:p@localhost:55431/spendsense_dev' };
+    const secondEnv = { DATABASE_URL: 'postgres://u:p@localhost:55432/spendsense_dev' };
+
+    getDb(firstEnv, makeFactory('first'));
+    getDb(secondEnv, makeFactory('second'));
+
+    expect(ended).toEqual(['first']);
   });
 });

@@ -89,26 +89,51 @@ export const selectDbDriver = (databaseUrl: string): DbDriverKind => {
     // Never echo the URL itself: it may embed credentials.
     throw new Error('DATABASE_URL is not a valid URL.');
   }
-  return hostname.includes('neon.tech') ? 'neon-http' : 'node-postgres';
+  // Exact host or a true subdomain only: a substring check would also
+  // match lookalike hosts (neon.tech.evil.com, notneon.tech) and route
+  // them over HTTP to a non-Neon endpoint.
+  return hostname === 'neon.tech' || hostname.endsWith('.neon.tech')
+    ? 'neon-http'
+    : 'node-postgres';
 };
 
 let cachedDb: Db | undefined;
 let cachedDatabaseUrl: string | undefined;
+let cachedPool: Pool | undefined;
+
+type PoolFactory = (connectionString: string) => Pool;
 
 // The only DB construction point in server code. Cached per URL so
 // repeated calls in one isolate reuse a single client/pool, while a
-// changed URL (tests injecting env) builds a fresh instance.
-export const getDb = (injected?: EnvSource): Db => {
+// changed URL (tests injecting env) builds a fresh instance and ends
+// the replaced pool so idle clients are not leaked across switches.
+export const getDb = (
+  injected?: EnvSource,
+  createPool: PoolFactory = (connectionString) => new Pool({ connectionString })
+): Db => {
   const databaseUrl = getDatabaseUrl(injected);
 
   if (cachedDb && cachedDatabaseUrl === databaseUrl) {
     return cachedDb;
   }
 
-  const db: Db =
-    selectDbDriver(databaseUrl) === 'neon-http'
-      ? drizzleNeonHttp(neon(databaseUrl))
-      : drizzleNodePg(new Pool({ connectionString: databaseUrl }));
+  const previousPool = cachedPool;
+  cachedPool = undefined;
+
+  let db: Db;
+  if (selectDbDriver(databaseUrl) === 'neon-http') {
+    db = drizzleNeonHttp(neon(databaseUrl));
+  } else {
+    const pool = createPool(databaseUrl);
+    cachedPool = pool;
+    db = drizzleNodePg(pool);
+  }
+
+  if (previousPool) {
+    // Fire-and-forget drain: the previous pool is already replaced, so
+    // a close failure must not fail the caller that just got a live Db.
+    void previousPool.end().catch(() => undefined);
+  }
 
   cachedDb = db;
   cachedDatabaseUrl = databaseUrl;

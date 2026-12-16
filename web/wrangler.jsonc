@@ -2,9 +2,10 @@
   // Deployment is a deferred checkpoint (owner instruction 2026-12-16):
   // this file is config only until real Cloudflare credentials exist.
   // The Cloudflare Vite plugin generates the assets binding, so no
-  // "assets" key is set here. compatibility_date >= 2026-08-04 enables
-  // nodejs_compat (and process.env population) by default, so no
-  // compatibility_flags are listed.
+  // "assets" key is set here. nodejs_compat is listed explicitly so
+  // the requirement (and process.env population) survives any future
+  // compatibility_date lowering; the current date would also enable
+  // it by default (>= 2026-08-04).
   //
   // Secrets are set out-of-band, never in this file:
   //   wrangler secret put DATABASE_URL
@@ -16,6 +17,7 @@
   "name": "spendsense-web",
   "main": "@tanstack/react-start/server-entry",
   "compatibility_date": "2026-12-16",
+  "compatibility_flags": ["nodejs_compat"],
   "observability": {
     "enabled": true
   }
