@@ -9,6 +9,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
+    "dev:node": "SPENDSENSE_DEV_NODE=1 vite dev",
     "build": "vite build && tsc --noEmit",
     "preview": "vite preview",
     "deploy": "bun run build && wrangler deploy",

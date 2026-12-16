@@ -211,6 +211,31 @@ provisioning postponed; config recorded, nothing deployed):
   plugin, so the `pg` TCP path serves bun scripts/tests against
   compose Postgres; dev-server DB access against local Postgres is not
   proven (Neon HTTP is the Workers path). Revisit if local dev needs it.
+  (Superseded by §Local dev below: workerd dev access proven unreliable,
+  Node-host dev mode added.)
+
+### Local dev SSR modes (workerd vs Node/Bun host)
+
+Symptom (owner's real browser Google sign-in click, local dev): the request
+hangs and workerd reports "Workers runtime canceled ... code had hung";
+repeated `POST /api/auth/sign-in/social` calls in workerd dev intermittently
+hang the same way, while the first request usually passes.
+
+Root cause (one line): locally the SSR code runs in workerd/Miniflare and
+`client.server.ts` reuses a cached node-postgres `Pool` across requests,
+whose TCP sockets do not survive Miniflare request boundaries reliably.
+(The official Cloudflare pattern is a new `Client` per request via
+Hyperdrive, which owns pooling; production here uses the `neon-http`
+branch and never creates a `Pool`, so production is unaffected.)
+
+Fix (dev only): `bun run dev:node` sets `SPENDSENSE_DEV_NODE=1`, and
+`vite.config.ts` then omits the Cloudflare plugin for `vite dev` only —
+SSR runs in the Node/Bun host process, where the local `pg` Pool works
+normally against compose Postgres. **Use `bun run dev:node` for local
+browser development and consent E2E.** `bun run dev` is retained for
+workerd-parity checks, with the known local `pg` limitation above.
+`vite build` always keeps the Cloudflare plugin (env or not), so Workers
+build/deploy output is unchanged.
 
 ## Auth (Task 4: Better Auth, Google, invite allowlist)
 
