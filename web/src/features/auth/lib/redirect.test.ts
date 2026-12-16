@@ -93,12 +93,34 @@ describe('resolvePostSignInRedirect', () => {
     }
   });
 
+  it('rejects dot-segment spellings that normalize into the auth area (or anywhere)', () => {
+    for (const raw of [
+      // URL parsing collapses these to /auth/sign-in downstream
+      '/./auth/sign-in',
+      '/dashboard/../auth/sign-in',
+      // encoded dots: single layer decodes to a '.' segment…
+      '/%2e/auth/sign-in',
+      '/%2E/auth/sign-in',
+      // …double layer needs two decode steps to expose it
+      '/%252e/auth/sign-in',
+      // dot segments anywhere else are rejected too (no app route uses them)
+      '/dashboard/./transactions',
+      '/../dashboard/overview',
+      '/dashboard/..',
+      '/.'
+    ]) {
+      expect(resolvePostSignInRedirect(raw)).toBe(DEFAULT_POST_SIGN_IN_REDIRECT);
+    }
+  });
+
   it('still accepts encoded spaces and lookalike non-auth paths verbatim', () => {
     expect(resolvePostSignInRedirect('/dashboard/my%20report')).toBe('/dashboard/my%20report');
     expect(resolvePostSignInRedirect('/dashboard/search?q=hello%20world')).toBe(
       '/dashboard/search?q=hello%20world'
     );
     expect(resolvePostSignInRedirect('/authentication')).toBe('/authentication');
+    // A dot INSIDE a segment name is not a dot-segment
+    expect(resolvePostSignInRedirect('/dashboard/my.report')).toBe('/dashboard/my.report');
   });
 
   it('rejects whitespace and control characters', () => {
