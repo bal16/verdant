@@ -3,6 +3,8 @@ import { drizzle as drizzleNeonHttp, type NeonHttpDatabase } from 'drizzle-orm/n
 import { drizzle as drizzleNodePg, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
+import * as schema from './schema';
+
 // Plain string map so tests can inject an env without touching real
 // process state or any live database.
 export type EnvSource = Record<string, string | undefined>;
@@ -15,9 +17,10 @@ export interface ServerEnv {
   adminEmail?: string;
 }
 
-// Schema tables arrive in Task 3; until then both drivers carry the
-// empty-schema default so services can already share one `Db` type.
-export type Db = NeonHttpDatabase | NodePgDatabase;
+// Both driver branches are parametrized with the real schema so
+// service signatures typed against `Db` keep full table typing on
+// either runtime (Neon HTTP in production, node-postgres locally).
+export type Db = NeonHttpDatabase<typeof schema> | NodePgDatabase<typeof schema>;
 
 export type DbDriverKind = 'neon-http' | 'node-postgres';
 
@@ -122,11 +125,11 @@ export const getDb = (
 
   let db: Db;
   if (selectDbDriver(databaseUrl) === 'neon-http') {
-    db = drizzleNeonHttp(neon(databaseUrl));
+    db = drizzleNeonHttp(neon(databaseUrl), { schema });
   } else {
     const pool = createPool(databaseUrl);
     cachedPool = pool;
-    db = drizzleNodePg(pool);
+    db = drizzleNodePg(pool, { schema });
   }
 
   if (previousPool) {
