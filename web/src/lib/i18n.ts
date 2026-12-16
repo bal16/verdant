@@ -27,6 +27,9 @@ export interface AuthCopy {
   signInNotInvited: string;
   signInFailed: string;
   signOut: string;
+  signOutConfirmTitle: string;
+  signOutConfirmDescription: string;
+  signOutFailed: string;
 }
 
 export interface WebCopy {
@@ -39,13 +42,28 @@ export interface WebCopy {
     analytics: string;
     budgets: string;
     settings: string;
-    settingsSubtitle: string;
     adminInvites: string;
   };
   locale: {
     label: string;
     en: string;
     id: string;
+  };
+  palette: {
+    actionsGroup: string;
+    toggleThemeToLight: string;
+    toggleThemeToDark: string;
+    switchLanguageToId: string;
+    switchLanguageToEn: string;
+    signOutSubtitle: string;
+    goTo: string;
+    searchLabel: string;
+    dialogLabel: string;
+    noResults: string;
+    navigateHint: string;
+    openHint: string;
+    closeHint: string;
+    closeLabel: string;
   };
   common: {
     previousMonth: string;
@@ -230,7 +248,11 @@ const enAuth: AuthCopy = {
   signInSigningIn: 'Redirecting to Google…',
   signInNotInvited: 'This email is not invited yet. Ask an admin for an invite to continue.',
   signInFailed: 'Sign-in failed. Please try again.',
-  signOut: 'Sign out'
+  signOut: 'Sign out',
+  signOutConfirmTitle: 'Sign out of SpendSense?',
+  signOutConfirmDescription:
+    'You will be signed out on this device. Your data stays saved in your account.',
+  signOutFailed: 'Could not sign out. Please try again.'
 };
 
 const idAuth: AuthCopy = {
@@ -240,7 +262,11 @@ const idAuth: AuthCopy = {
   signInSigningIn: 'Mengalihkan ke Google…',
   signInNotInvited: 'Email ini belum diundang. Minta undangan dari admin untuk melanjutkan.',
   signInFailed: 'Gagal masuk. Silakan coba lagi.',
-  signOut: 'Keluar'
+  signOut: 'Keluar',
+  signOutConfirmTitle: 'Keluar dari SpendSense?',
+  signOutConfirmDescription:
+    'Anda akan keluar di perangkat ini. Data Anda tetap tersimpan di akun Anda.',
+  signOutFailed: 'Tidak dapat keluar. Silakan coba lagi.'
 };
 
 const en: WebCopy = {
@@ -253,13 +279,28 @@ const en: WebCopy = {
     analytics: 'Analytics',
     budgets: 'Budgets',
     settings: 'Settings',
-    settingsSubtitle: 'Account & preferences',
     adminInvites: 'Invites'
   },
   locale: {
     label: 'Language',
     en: 'EN',
     id: 'ID'
+  },
+  palette: {
+    actionsGroup: 'Actions',
+    toggleThemeToLight: 'Switch to light mode',
+    toggleThemeToDark: 'Switch to dark mode',
+    switchLanguageToId: 'Switch language to Indonesian',
+    switchLanguageToEn: 'Switch language to English',
+    signOutSubtitle: 'End this device session',
+    goTo: 'Go to {name}',
+    searchLabel: 'Search commands',
+    dialogLabel: 'Command palette',
+    noResults: 'No results found.',
+    navigateHint: 'navigate',
+    openHint: 'open',
+    closeHint: 'close',
+    closeLabel: 'Close command palette'
   },
   common: {
     previousMonth: 'Previous month',
@@ -453,13 +494,28 @@ const id: WebCopy = {
     analytics: 'Analisis',
     budgets: 'Anggaran',
     settings: 'Pengaturan',
-    settingsSubtitle: 'Akun & preferensi',
     adminInvites: 'Undangan'
   },
   locale: {
     label: 'Bahasa',
     en: 'EN',
     id: 'ID'
+  },
+  palette: {
+    actionsGroup: 'Aksi',
+    toggleThemeToLight: 'Beralih ke mode terang',
+    toggleThemeToDark: 'Beralih ke mode gelap',
+    switchLanguageToId: 'Ganti bahasa ke Bahasa Indonesia',
+    switchLanguageToEn: 'Ganti bahasa ke English',
+    signOutSubtitle: 'Akhiri sesi perangkat ini',
+    goTo: 'Buka {name}',
+    searchLabel: 'Cari perintah',
+    dialogLabel: 'Palet perintah',
+    noResults: 'Tidak ada hasil.',
+    navigateHint: 'navigasi',
+    openHint: 'buka',
+    closeHint: 'tutup',
+    closeLabel: 'Tutup palet perintah'
   },
   common: {
     previousMonth: 'Bulan sebelumnya',

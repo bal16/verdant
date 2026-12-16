@@ -1,5 +1,7 @@
+import { useCallback, useState } from 'react';
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
 import CommandPalette from '@/components/command-palette';
+import { SignOutConfirmDialog } from '@/features/dashboard/components/sign-out-confirm-dialog';
 import AppSidebar from '@/components/layout/app-sidebar';
 import Header from '@/components/layout/header';
 import { InfoSidebar } from '@/components/layout/info-sidebar';
@@ -44,10 +46,14 @@ export const Route = createFileRoute('/dashboard')({
 
 function DashboardLayout() {
   // The user narrowed by this route's beforeLoad; the sidebar uses
-  // isAdmin to append the admin-only nav group for admins.
+  // it for the account card and to append the admin-only nav group
+  // for admins. Sign-out confirmation state lives here so both the
+  // account menu and the command palette action open the same dialog.
   const { user } = Route.useRouteContext();
+  const [isSignOutOpen, setIsSignOutOpen] = useState(false);
+  const openSignOut = useCallback(() => setIsSignOutOpen(true), []);
   return (
-    <CommandPalette>
+    <CommandPalette isAdmin={user.isAdmin} onSignOutRequest={openSignOut}>
       {/* Fixed-height shell: the sidebar sits on the --sidebar canvas and the page is an
           inset panel with a single scroller, so nothing needs calc(100vh - header) maths.
           The 2.375rem icon rail leaves 12px either side of the 32px icons. */}
@@ -61,7 +67,7 @@ function DashboardLayout() {
         >
           Skip to content
         </a>
-        <AppSidebar isAdmin={user.isAdmin} />
+        <AppSidebar user={user} onSignOutRequest={openSignOut} />
         <SidebarInset
           id='main-content'
           tabIndex={-1}
@@ -81,6 +87,7 @@ function DashboardLayout() {
           </InfobarProvider>
         </SidebarInset>
       </SidebarProvider>
+      <SignOutConfirmDialog open={isSignOutOpen} onOpenChange={setIsSignOutOpen} />
     </CommandPalette>
   );
 }

@@ -5,10 +5,8 @@ import { useRouter } from '@tanstack/react-router';
 import { useHotkey, useHotkeys, type HotkeySequence } from '@tanstack/react-hotkeys';
 import { useTheme } from 'next-themes';
 import { Kbd } from '@/components/ui/kbd';
-import { navGroups } from '@/config/nav-config';
-import { useFilteredNavGroups } from '@/hooks/use-nav';
-import { useThemeConfig } from '@/components/themes/active-theme';
-import { THEMES } from '@/components/themes/theme.config';
+import { buildPaletteItems } from '@/features/dashboard/lib/palette-items';
+import { setLocaleCookie, useLocaleCopy } from '@/lib/locale-context';
 
 type CommandPaletteContextValue = {
   open: boolean;
@@ -41,9 +39,10 @@ type PaletteGroup = {
   items: PaletteAction[];
 };
 
-// Sequences owned by the theme actions. A nav item carrying the same combo
-// (Dashboard's `d d`) yields to the theme toggle, as it does in kbar.
-const RESERVED_SEQUENCES = new Set(['t,t', 'd,d']);
+// The `d d` sequence is owned by the dark/light toggle action. A nav
+// item carrying the same combo (Dashboard's `d d`) yields to it, as
+// it does in kbar.
+const RESERVED_SEQUENCES = new Set(['d,d']);
 const isReserved = (shortcut?: string[]) =>
   !!shortcut?.length && RESERVED_SEQUENCES.has(shortcut.join(','));
 
@@ -51,85 +50,55 @@ const isReserved = (shortcut?: string[]) =>
  * ⌘K palette with the same look as the Next.js starter's kbar, built on Base UI
  * Dialog + Autocomplete (no cmdk/kbar, so no Radix underneath).
  */
-export default function CommandPalette({ children }: { children: React.ReactNode }) {
+export default function CommandPalette({
+  children,
+  isAdmin = false,
+  onSignOutRequest
+}: {
+  children: React.ReactNode;
+  isAdmin?: boolean;
+  onSignOutRequest?: () => void;
+}) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const toggle = React.useCallback(() => setOpen((prev) => !prev), []);
 
   const { resolvedTheme, setTheme } = useTheme();
-  const { activeTheme, setActiveTheme } = useThemeConfig();
-  const filteredGroups = useFilteredNavGroups(navGroups);
+  const { copy, locale } = useLocaleCopy();
 
   const actions = React.useMemo<PaletteAction[]>(() => {
     const navigateTo = (url: string) => router.navigate({ to: url });
-
-    const navActions = filteredGroups
-      .flatMap((group) => group.items)
-      .flatMap((navItem) => {
-        const baseAction: PaletteAction[] =
-          navItem.url !== '#'
-            ? [
-                {
-                  id: `${navItem.title.toLowerCase()}Action`,
-                  name: navItem.title,
-                  shortcut: navItem.shortcut,
-                  section: 'Navigation',
-                  subtitle: `Go to ${navItem.title}`,
-                  perform: () => navigateTo(navItem.url)
-                }
-              ]
-            : [];
-        const childActions = (navItem.items ?? []).map((childItem) => ({
-          id: `${childItem.title.toLowerCase()}Action`,
-          name: childItem.title,
-          shortcut: childItem.shortcut,
-          section: navItem.title,
-          subtitle: `Go to ${childItem.title}`,
-          perform: () => navigateTo(childItem.url)
-        }));
-        return [...baseAction, ...childActions];
-      });
-
-    const themeActions: PaletteAction[] = [
-      {
-        id: 'cycleTheme',
-        name: 'Switch Theme',
-        shortcut: ['t', 't'],
-        section: 'Theme',
-        perform: () => {
-          const currentIndex = THEMES.findIndex((t) => t.value === activeTheme);
-          setActiveTheme(THEMES[(currentIndex + 1) % THEMES.length].value);
-        }
-      },
-      {
-        id: 'toggleDarkLight',
-        name: 'Toggle Dark/Light Mode',
-        shortcut: ['d', 'd'],
-        section: 'Theme',
-        // resolvedTheme, not theme: with 'system' the latter would always pick light.
-        perform: () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')
-      },
-      {
-        id: 'setLightTheme',
-        name: 'Set Light Theme',
-        section: 'Theme',
-        perform: () => setTheme('light')
-      },
-      {
-        id: 'setDarkTheme',
-        name: 'Set Dark Theme',
-        section: 'Theme',
-        perform: () => setTheme('dark')
+    // Role-aware items: pages the user may open plus the theme /
+    // language / sign-out actions. Sign-out only opens the shared
+    // confirmation dialog — the palette never ends a session itself.
+    const defs = buildPaletteItems({ copy, locale, isAdmin, isDark: resolvedTheme === 'dark' });
+    return defs.map((def): PaletteAction => {
+      const base = {
+        id: def.id,
+        name: def.name,
+        section: def.section,
+        subtitle: def.subtitle,
+        shortcut: def.shortcut
+      };
+      if (def.kind === 'page') {
+        return { ...base, perform: () => navigateTo(def.url) };
       }
-    ];
-
-    return [
-      ...navActions.map((action) =>
-        isReserved(action.shortcut) ? { ...action, shortcut: undefined } : action
-      ),
-      ...themeActions
-    ];
-  }, [router, filteredGroups, resolvedTheme, setTheme, activeTheme, setActiveTheme]);
+      switch (def.action) {
+        case 'toggle-theme':
+          // resolvedTheme, not theme: with 'system' the latter would always pick light.
+          return { ...base, perform: () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark') };
+        case 'switch-language':
+          return {
+            ...base,
+            perform: () => {
+              if (def.targetLocale) setLocaleCookie(def.targetLocale);
+            }
+          };
+        case 'sign-out':
+          return { ...base, perform: () => onSignOutRequest?.() };
+      }
+    });
+  }, [router, copy, locale, isAdmin, resolvedTheme, setTheme, onSignOutRequest]);
 
   const groups = React.useMemo<PaletteGroup[]>(() => {
     const map = new Map<string, PaletteAction[]>();
@@ -167,7 +136,7 @@ export default function CommandPalette({ children }: { children: React.ReactNode
           <Dialog.Backdrop className='fixed inset-0 z-50 bg-black/10 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs' />
           <Dialog.Viewport className='fixed inset-0 z-50 flex items-start justify-center p-4 pt-[14vh]'>
             <Dialog.Popup
-              aria-label='Command palette'
+              aria-label={copy.palette.dialogLabel}
               className='relative mx-auto w-full max-w-[600px] overflow-hidden rounded-xl bg-popover text-popover-foreground shadow-lg ring-1 ring-foreground/10 transition-[scale,opacity] duration-150 data-ending-style:scale-98 data-ending-style:opacity-0 data-starting-style:scale-98 data-starting-style:opacity-0'
             >
               <Autocomplete.Root
@@ -180,16 +149,16 @@ export default function CommandPalette({ children }: { children: React.ReactNode
               >
                 <div className='sticky top-0 z-10 border-b bg-popover'>
                   <Autocomplete.Input
-                    aria-label='Search commands'
-                    placeholder='Type a command or search…'
+                    aria-label={copy.palette.searchLabel}
+                    placeholder={copy.palette.searchLabel}
                     className='h-12 w-full border-none bg-transparent px-4 text-base outline-hidden placeholder:text-muted-foreground md:text-sm'
                   />
                 </div>
-                <Dialog.Close className='sr-only'>Close command palette</Dialog.Close>
+                <Dialog.Close className='sr-only'>{copy.palette.closeLabel}</Dialog.Close>
 
                 <div className='h-[400px] scroll-py-2 overflow-y-auto overscroll-contain'>
                   <Autocomplete.Empty className='flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground empty:hidden'>
-                    No results found.
+                    {copy.palette.noResults}
                   </Autocomplete.Empty>
                   <Autocomplete.List className='pb-1.5'>
                     {(group: PaletteGroup) => (
@@ -234,13 +203,13 @@ export default function CommandPalette({ children }: { children: React.ReactNode
                 <div className='flex h-10 items-center gap-4 border-t bg-muted/50 px-3 text-xs text-muted-foreground'>
                   <span className='flex items-center gap-1'>
                     <Kbd>↑</Kbd>
-                    <Kbd>↓</Kbd> navigate
+                    <Kbd>↓</Kbd> {copy.palette.navigateHint}
                   </span>
                   <span className='flex items-center gap-1'>
-                    <Kbd>↵</Kbd> open
+                    <Kbd>↵</Kbd> {copy.palette.openHint}
                   </span>
                   <span className='flex items-center gap-1'>
-                    <Kbd>esc</Kbd> close
+                    <Kbd>esc</Kbd> {copy.palette.closeHint}
                   </span>
                 </div>
               </Autocomplete.Root>

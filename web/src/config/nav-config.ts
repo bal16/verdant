@@ -13,8 +13,9 @@ import { NavGroup } from '@/types';
  * Admin-only nav group, kept OUT of the static `navGroups` above:
  * the sidebar appends it only when the signed-in user's `isAdmin`
  * flag is set (derived from the route context in dashboard.tsx), so
- * non-admins never see the entry and the command palette (which
- * reads the static config) stays public-only too.
+ * non-admins never see the entry. The command palette builds its
+ * items through the same role gate (palette-items.ts) rather than
+ * reading this config directly.
  */
 export const adminNavGroup: NavGroup = {
   labelKey: 'groupAdmin',
@@ -71,16 +72,10 @@ export const navGroups: NavGroup[] = [
         shortcut: ['b', 'b'],
         isActive: false,
         items: []
-      },
-      {
-        titleKey: 'settings',
-        title: 'Settings',
-        url: '/dashboard/settings',
-        icon: 'settings',
-        shortcut: ['s', 's'],
-        isActive: false,
-        items: []
       }
+      // Settings intentionally absent: it is reached from the
+      // account menu in the sidebar footer, the one place identity
+      // and account actions live.
     ]
   }
 ];

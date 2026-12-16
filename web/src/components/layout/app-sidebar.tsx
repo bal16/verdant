@@ -5,6 +5,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
 import {
@@ -23,12 +24,13 @@ import {
   useSidebar
 } from '@/components/ui/sidebar';
 import { adminNavGroup, navGroups } from '@/config/nav-config';
+import { getUserInitials } from '@/features/dashboard/lib/user-initials';
 import { useFilteredNavGroups } from '@/hooks/use-nav';
 import { useLocaleCopy } from '@/lib/locale-context';
 import type { WebCopy } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { NavGroup, NavItem } from '@/types';
-import { Link, useLocation } from '@tanstack/react-router';
+import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { Icons } from '../icons';
 
 // Nav styling lives here so ui/sidebar.tsx stays identical to upstream.
@@ -49,13 +51,26 @@ function resolveNavTitle(item: NavItem, copy: WebCopy): string {
   return item.titleKey ? copy.nav[item.titleKey] : item.title;
 }
 
-export default function AppSidebar({ isAdmin = false }: { isAdmin?: boolean }) {
+/** Identity subset the sidebar footer needs; structurally the session user. */
+export interface SidebarUserSummary {
+  name: string;
+  email: string;
+  isAdmin: boolean;
+}
+
+export default function AppSidebar({
+  user,
+  onSignOutRequest
+}: {
+  user: SidebarUserSummary;
+  onSignOutRequest: () => void;
+}) {
   const { copy } = useLocaleCopy();
   const { pathname } = useLocation();
   const filteredGroups = useFilteredNavGroups(navGroups);
   // Admin entry is appended by role (from the dashboard route
   // context), never part of the static public config.
-  const visibleGroups = isAdmin ? [...filteredGroups, adminNavGroup] : filteredGroups;
+  const visibleGroups = user.isAdmin ? [...filteredGroups, adminNavGroup] : filteredGroups;
   const activeUrl = getActiveUrl(pathname, visibleGroups);
 
   return (
@@ -72,7 +87,6 @@ export default function AppSidebar({ isAdmin = false }: { isAdmin?: boolean }) {
               </div>
               <div className='grid flex-1 text-left text-sm leading-tight'>
                 <span className='truncate font-medium'>SpendSense</span>
-                <span className='truncate text-xs text-muted-foreground'>{copy.nav.dashboard}</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -97,7 +111,7 @@ export default function AppSidebar({ isAdmin = false }: { isAdmin?: boolean }) {
         ))}
       </SidebarContent>
       <SidebarFooter className={railPadding}>
-        <SidebarSettingsLink />
+        <SidebarAccountMenu user={user} onSignOutRequest={onSignOutRequest} />
       </SidebarFooter>
     </Sidebar>
   );
@@ -262,28 +276,82 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
   );
 }
 
-function SidebarSettingsLink() {
+/**
+ * Footer account card: the one place identity and session actions
+ * live. Settings is reached from this menu only (it was removed
+ * from the Finance nav group to end the duplicate entry), and
+ * Sign out opens the shared confirmation dialog instead of acting
+ * immediately. In the collapsed rail only the avatar remains and
+ * the menu pops out to the side.
+ */
+function SidebarAccountMenu({
+  user,
+  onSignOutRequest
+}: {
+  user: SidebarUserSummary;
+  onSignOutRequest: () => void;
+}) {
   const { copy } = useLocaleCopy();
-  // No signed-in user exists until the auth backend lands, so the footer is a
-  // plain Settings link instead of the template's user menu.
+  const navigate = useNavigate();
+  const { state } = useSidebar();
+  const collapsed = state === 'collapsed';
+  const initials = getUserInitials(user.name, user.email);
+  const UserIcon = Icons.user;
+  const SettingsIcon = Icons.settings;
+  const LogoutIcon = Icons.logout;
+  const ChevronDownIcon = Icons.chevronDown;
+
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <SidebarMenuButton
-          size='lg'
-          render={<Link to='/dashboard/settings/profile' aria-label={copy.nav.settings} />}
-          tooltip={copy.nav.settings}
-        >
-          <div className='flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground'>
-            <Icons.settings className='size-4' />
-          </div>
-          <div className='grid flex-1 text-left text-sm leading-tight'>
-            <span className='truncate font-medium'>{copy.nav.settings}</span>
-            <span className='truncate text-xs text-muted-foreground'>
-              {copy.nav.settingsSubtitle}
-            </span>
-          </div>
-        </SidebarMenuButton>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <SidebarMenuButton
+                size='lg'
+                tooltip={collapsed ? `${user.name} — ${user.email}` : undefined}
+                aria-label={`${user.name} — ${user.email}`}
+                className='data-popup-open:bg-sidebar-accent'
+              />
+            }
+          >
+            <div className='flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-xs font-semibold text-sidebar-primary-foreground'>
+              {initials ?? <UserIcon className='size-4' />}
+            </div>
+            {!collapsed && (
+              <>
+                <div className='grid min-w-0 flex-1 text-left text-sm leading-tight'>
+                  <span className='flex min-w-0 items-center gap-1.5'>
+                    <span className='truncate font-medium'>{user.name}</span>
+                    {user.isAdmin && (
+                      <span className='shrink-0 rounded-full bg-sidebar-primary/15 px-1.5 py-px text-[10px] font-medium text-sidebar-primary'>
+                        {copy.settings.profile.adminBadge}
+                      </span>
+                    )}
+                  </span>
+                  <span className='truncate text-xs text-muted-foreground'>{user.email}</span>
+                </div>
+                <ChevronDownIcon className='ml-auto size-4 shrink-0 text-muted-foreground' />
+              </>
+            )}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            side={collapsed ? 'right' : 'top'}
+            align={collapsed ? 'end' : 'start'}
+            sideOffset={collapsed ? 16 : 8}
+            className='w-auto min-w-56 p-1 shadow-lg'
+          >
+            <DropdownMenuItem onClick={() => void navigate({ to: '/dashboard/settings/profile' })}>
+              <SettingsIcon className='mr-2 size-4' />
+              {copy.nav.settings}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onSignOutRequest}>
+              <LogoutIcon className='mr-2 size-4' />
+              {copy.auth.signOut}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>
   );
