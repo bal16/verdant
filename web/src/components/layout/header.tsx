@@ -4,7 +4,9 @@ import { useNavigate } from '@tanstack/react-router';
 
 import { authKeys } from '@/features/auth/api/queries';
 import { authClient } from '@/lib/auth-client';
-import { authCopy } from '@/lib/i18n';
+import type { WebLocale } from '@/lib/i18n';
+import { setLocaleCookie, useLocaleCopy } from '@/lib/locale-context';
+import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
 import { Separator } from '../ui/separator';
 import { Breadcrumbs } from '../breadcrumbs';
@@ -13,7 +15,37 @@ import { ThemeSelector } from '../themes/theme-selector';
 import { ThemeModeToggle } from '../themes/theme-mode-toggle';
 import { SidebarToggle } from './sidebar-toggle';
 
+// Minimal locale toggle next to the theme controls: writes the
+// `spendsense_locale` cookie and reloads so SSR re-renders in the
+// new locale (root loader owns the read).
+function LocaleToggle() {
+  const { copy, locale } = useLocaleCopy();
+  const options: WebLocale[] = ['en', 'id'];
+  return (
+    <div role='group' aria-label={copy.locale.label} className='flex items-center gap-0.5'>
+      {options.map((option) => (
+        <Button
+          key={option}
+          type='button'
+          variant='ghost'
+          size='sm'
+          aria-pressed={locale === option}
+          className={cn('px-1.5', locale === option && 'bg-accent font-semibold')}
+          onClick={() => {
+            if (locale !== option) {
+              setLocaleCookie(option);
+            }
+          }}
+        >
+          {copy.locale[option]}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 export default function Header() {
+  const { copy } = useLocaleCopy();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -52,8 +84,9 @@ export default function Header() {
           disabled={isSigningOut}
           onClick={() => void handleSignOut()}
         >
-          {authCopy.signOut}
+          {copy.auth.signOut}
         </Button>
+        <LocaleToggle />
         <SearchInput />
         <ThemeModeToggle />
         <div className='hidden sm:block'>

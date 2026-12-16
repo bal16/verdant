@@ -17,8 +17,11 @@ import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AuthIndexRouteImport } from './routes/auth/index'
 import { Route as AuthSignInRouteImport } from './routes/auth/sign-in'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
+import { Route as DashboardAnalyticsRouteImport } from './routes/dashboard/analytics'
+import { Route as DashboardBudgetsRouteImport } from './routes/dashboard/budgets'
 import { Route as DashboardOverviewRouteImport } from './routes/dashboard/overview'
 import { Route as DashboardSettingsRouteImport } from './routes/dashboard/settings'
+import { Route as DashboardTransactionsRouteImport } from './routes/dashboard/transactions'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiSyncPullRouteImport } from './routes/api/sync/pull'
 import { Route as ApiSyncPushRouteImport } from './routes/api/sync/push'
@@ -68,6 +71,16 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardAnalyticsRoute = DashboardAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardBudgetsRoute = DashboardBudgetsRouteImport.update({
+  id: '/budgets',
+  path: '/budgets',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardOverviewRoute = DashboardOverviewRouteImport.update({
   id: '/overview',
   path: '/overview',
@@ -76,6 +89,11 @@ const DashboardOverviewRoute = DashboardOverviewRouteImport.update({
 const DashboardSettingsRoute = DashboardSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardTransactionsRoute = DashboardTransactionsRouteImport.update({
+  id: '/transactions',
+  path: '/transactions',
   getParentRoute: () => DashboardRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -130,8 +148,11 @@ export interface FileRoutesByFullPath {
   '/maintenance': typeof MaintenanceRoute
   '/api/health': typeof ApiHealthRoute
   '/auth/sign-in': typeof AuthSignInRoute
+  '/dashboard/analytics': typeof DashboardAnalyticsRoute
+  '/dashboard/budgets': typeof DashboardBudgetsRoute
   '/dashboard/overview': typeof DashboardOverviewRoute
   '/dashboard/settings': typeof DashboardSettingsRouteWithChildren
+  '/dashboard/transactions': typeof DashboardTransactionsRoute
   '/auth/': typeof AuthIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -148,7 +169,10 @@ export interface FileRoutesByTo {
   '/maintenance': typeof MaintenanceRoute
   '/api/health': typeof ApiHealthRoute
   '/auth/sign-in': typeof AuthSignInRoute
+  '/dashboard/analytics': typeof DashboardAnalyticsRoute
+  '/dashboard/budgets': typeof DashboardBudgetsRoute
   '/dashboard/overview': typeof DashboardOverviewRoute
+  '/dashboard/transactions': typeof DashboardTransactionsRoute
   '/auth': typeof AuthIndexRoute
   '/dashboard': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -168,8 +192,11 @@ export interface FileRoutesById {
   '/maintenance': typeof MaintenanceRoute
   '/api/health': typeof ApiHealthRoute
   '/auth/sign-in': typeof AuthSignInRoute
+  '/dashboard/analytics': typeof DashboardAnalyticsRoute
+  '/dashboard/budgets': typeof DashboardBudgetsRoute
   '/dashboard/overview': typeof DashboardOverviewRoute
   '/dashboard/settings': typeof DashboardSettingsRouteWithChildren
+  '/dashboard/transactions': typeof DashboardTransactionsRoute
   '/auth/': typeof AuthIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -190,8 +217,11 @@ export interface FileRouteTypes {
     | '/maintenance'
     | '/api/health'
     | '/auth/sign-in'
+    | '/dashboard/analytics'
+    | '/dashboard/budgets'
     | '/dashboard/overview'
     | '/dashboard/settings'
+    | '/dashboard/transactions'
     | '/auth/'
     | '/dashboard/'
     | '/api/auth/$'
@@ -208,7 +238,10 @@ export interface FileRouteTypes {
     | '/maintenance'
     | '/api/health'
     | '/auth/sign-in'
+    | '/dashboard/analytics'
+    | '/dashboard/budgets'
     | '/dashboard/overview'
+    | '/dashboard/transactions'
     | '/auth'
     | '/dashboard'
     | '/api/auth/$'
@@ -227,8 +260,11 @@ export interface FileRouteTypes {
     | '/maintenance'
     | '/api/health'
     | '/auth/sign-in'
+    | '/dashboard/analytics'
+    | '/dashboard/budgets'
     | '/dashboard/overview'
     | '/dashboard/settings'
+    | '/dashboard/transactions'
     | '/auth/'
     | '/dashboard/'
     | '/api/auth/$'
@@ -310,6 +346,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/analytics': {
+      id: '/dashboard/analytics'
+      path: '/analytics'
+      fullPath: '/dashboard/analytics'
+      preLoaderRoute: typeof DashboardAnalyticsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/budgets': {
+      id: '/dashboard/budgets'
+      path: '/budgets'
+      fullPath: '/dashboard/budgets'
+      preLoaderRoute: typeof DashboardBudgetsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/overview': {
       id: '/dashboard/overview'
       path: '/overview'
@@ -322,6 +372,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/dashboard/settings'
       preLoaderRoute: typeof DashboardSettingsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/transactions': {
+      id: '/dashboard/transactions'
+      path: '/transactions'
+      fullPath: '/dashboard/transactions'
+      preLoaderRoute: typeof DashboardTransactionsRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/api/auth/$': {
@@ -415,14 +472,20 @@ const DashboardSettingsRouteWithChildren =
   DashboardSettingsRoute._addFileChildren(DashboardSettingsRouteChildren)
 
 interface DashboardRouteChildren {
+  DashboardAnalyticsRoute: typeof DashboardAnalyticsRoute
+  DashboardBudgetsRoute: typeof DashboardBudgetsRoute
   DashboardOverviewRoute: typeof DashboardOverviewRoute
   DashboardSettingsRoute: typeof DashboardSettingsRouteWithChildren
+  DashboardTransactionsRoute: typeof DashboardTransactionsRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardAnalyticsRoute: DashboardAnalyticsRoute,
+  DashboardBudgetsRoute: DashboardBudgetsRoute,
   DashboardOverviewRoute: DashboardOverviewRoute,
   DashboardSettingsRoute: DashboardSettingsRouteWithChildren,
+  DashboardTransactionsRoute: DashboardTransactionsRoute,
   DashboardIndexRoute: DashboardIndexRoute,
 }
 

@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { getSignInErrorMessageKey } from '@/features/auth/lib/sign-in-error';
 import { resolvePostSignInRedirect } from '@/features/auth/lib/redirect';
 import { authClient } from '@/lib/auth-client';
-import { authCopy } from '@/lib/i18n';
+import { useLocaleCopy } from '@/lib/locale-context';
 
 export const Route = createFileRoute('/auth/sign-in')({
   // `redirect` is sanitized to a same-origin path (open-redirect guard);
@@ -36,6 +36,8 @@ export const Route = createFileRoute('/auth/sign-in')({
 });
 
 function SignInPage() {
+  const { copy } = useLocaleCopy();
+  const authCopy = copy.auth;
   const { redirect: redirectParam, error } = Route.useSearch();
   const redirect = resolvePostSignInRedirect(redirectParam);
   const [isSigningIn, setIsSigningIn] = useState(false);

@@ -5,14 +5,17 @@ import { NavGroup } from '@/types';
  *
  * This configuration is used for both the sidebar navigation and Cmd+K bar.
  * Items are organized into groups, each rendered with a SidebarGroupLabel.
- * Only the kept shell pages are listed; finance pages arrive with the
- * read-only dashboard tasks and add their entries here.
+ * Finance items point at the read-only dashboard pages; their visible
+ * titles resolve through `titleKey` against the locale dictionary
+ * (the English `title` remains the fallback/filter key).
  */
 export const navGroups: NavGroup[] = [
   {
-    label: 'Overview',
+    labelKey: 'groupFinance',
+    label: 'Finance',
     items: [
       {
+        titleKey: 'dashboard',
         title: 'Dashboard',
         url: '/dashboard/overview',
         icon: 'dashboard',
@@ -21,6 +24,34 @@ export const navGroups: NavGroup[] = [
         items: []
       },
       {
+        titleKey: 'transactions',
+        title: 'Transactions',
+        url: '/dashboard/transactions',
+        icon: 'page',
+        shortcut: ['t', 't'],
+        isActive: false,
+        items: []
+      },
+      {
+        titleKey: 'analytics',
+        title: 'Analytics',
+        url: '/dashboard/analytics',
+        icon: 'trendingUp' as const,
+        shortcut: ['a', 'a'],
+        isActive: false,
+        items: []
+      },
+      {
+        titleKey: 'budgets',
+        title: 'Budgets',
+        url: '/dashboard/budgets',
+        icon: 'circleCheck',
+        shortcut: ['b', 'b'],
+        isActive: false,
+        items: []
+      },
+      {
+        titleKey: 'settings',
         title: 'Settings',
         url: '/dashboard/settings',
         icon: 'settings',

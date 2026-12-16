@@ -1,4 +1,5 @@
 import { Icons } from '@/components/icons';
+import type { WebCopy } from '@/lib/i18n';
 
 export interface PermissionCheck {
   permission?: string;
@@ -9,6 +10,9 @@ export interface PermissionCheck {
 }
 
 export interface NavItem {
+  // Dictionary key resolved against the active locale copy in the
+  // sidebar; `title` stays as the English fallback / filter key.
+  titleKey?: keyof WebCopy['nav'];
   title: string;
   url: string;
   disabled?: boolean;
@@ -23,6 +27,7 @@ export interface NavItem {
 }
 
 export interface NavGroup {
+  labelKey?: keyof WebCopy['nav'];
   label: string;
   items: NavItem[];
 }

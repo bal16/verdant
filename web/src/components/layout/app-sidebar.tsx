@@ -24,6 +24,8 @@ import {
 } from '@/components/ui/sidebar';
 import { navGroups } from '@/config/nav-config';
 import { useFilteredNavGroups } from '@/hooks/use-nav';
+import { useLocaleCopy } from '@/lib/locale-context';
+import type { WebCopy } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { NavGroup, NavItem } from '@/types';
 import { Link, useLocation } from '@tanstack/react-router';
@@ -43,7 +45,12 @@ const subItemClass =
 // 4px horizontal padding on the icon rail lets 32px buttons fit the 2.375rem rail
 const railPadding = 'group-data-[collapsible=icon]:px-1';
 
+function resolveNavTitle(item: NavItem, copy: WebCopy): string {
+  return item.titleKey ? copy.nav[item.titleKey] : item.title;
+}
+
 export default function AppSidebar() {
+  const { copy } = useLocaleCopy();
   const { pathname } = useLocation();
   const filteredGroups = useFilteredNavGroups(navGroups);
   const activeUrl = getActiveUrl(pathname, filteredGroups);
@@ -55,14 +62,14 @@ export default function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton
               size='lg'
-              render={<Link to='/dashboard/overview' aria-label='Dashboard' />}
+              render={<Link to='/dashboard/overview' aria-label={copy.nav.dashboard} />}
             >
               <div className='flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground'>
                 <Icons.logo className='size-4' />
               </div>
               <div className='grid flex-1 text-left text-sm leading-tight'>
                 <span className='truncate font-medium'>SpendSense</span>
-                <span className='truncate text-xs text-muted-foreground'>Dashboard</span>
+                <span className='truncate text-xs text-muted-foreground'>{copy.nav.dashboard}</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -70,12 +77,12 @@ export default function AppSidebar() {
       </SidebarHeader>
       <SidebarContent className='overflow-x-hidden'>
         {filteredGroups.map((group) => (
-          <SidebarGroup key={group.label || 'ungrouped'} className={railPadding}>
-            {group.label && (
+          <SidebarGroup key={group.labelKey ?? group.label} className={railPadding}>
+            {(group.labelKey || group.label) && (
               // The rail hides labels by pulling them up over the previous group's last item
               // (-mt-8 + opacity-0); without pointer-events-none they swallow its clicks
               <SidebarGroupLabel className='group-data-[collapsible=icon]:pointer-events-none'>
-                {group.label}
+                {group.labelKey ? copy.nav[group.labelKey] : group.label}
               </SidebarGroupLabel>
             )}
             <SidebarMenu className='gap-0.5'>
@@ -110,6 +117,8 @@ function getActiveUrl(pathname: string, groups: NavGroup[]) {
 }
 
 function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string }) {
+  const { copy } = useLocaleCopy();
+  const title = resolveNavTitle(item, copy);
   const { state, isMobile, setOpenMobile } = useSidebar();
   const Icon = item.icon ? Icons[item.icon] : Icons.logo;
   const children = item.items ?? [];
@@ -121,19 +130,15 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
       <SidebarMenuItem>
         <SidebarMenuButton
           render={
-            <Link
-              to={item.url}
-              aria-label={item.title}
-              aria-current={active ? 'page' : undefined}
-            />
+            <Link to={item.url} aria-label={title} aria-current={active ? 'page' : undefined} />
           }
-          tooltip={item.title}
+          tooltip={title}
           isActive={active}
           className={itemClass}
           onClick={closeMobile}
         >
           <Icon />
-          <span>{item.title}</span>
+          <span>{title}</span>
         </SidebarMenuButton>
       </SidebarMenuItem>
     );
@@ -149,7 +154,7 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
           <DropdownMenuTrigger
             render={
               <SidebarMenuButton
-                tooltip={item.title}
+                tooltip={title}
                 isActive={hasActiveChild}
                 className={cn(
                   itemClass,
@@ -159,7 +164,7 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
             }
           >
             <Icon />
-            <span>{item.title}</span>
+            <span>{title}</span>
           </DropdownMenuTrigger>
           {/* sideOffset 16 clears the rail's own padding so the menu doesn't touch the panel */}
           <DropdownMenuContent
@@ -171,7 +176,7 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
             <DropdownMenuGroup className='border-b px-2.5 py-2'>
               <DropdownMenuLabel className='flex items-center gap-2 p-0 text-sm text-foreground'>
                 <Icon className='size-4 text-muted-foreground' />
-                {item.title}
+                {title}
                 <span className='ml-auto text-xs font-normal text-muted-foreground tabular-nums'>
                   {children.length}
                 </span>
@@ -183,11 +188,11 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
                 const active = child.url === activeUrl;
                 return (
                   <DropdownMenuItem
-                    key={child.title}
+                    key={child.titleKey ?? child.title}
                     render={
                       <Link
                         to={child.url}
-                        aria-label={child.title}
+                        aria-label={child.titleKey ? copy.nav[child.titleKey] : child.title}
                         aria-current={active ? 'page' : undefined}
                       />
                     }
@@ -197,7 +202,7 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
                     )}
                   >
                     {ChildIcon && <ChildIcon />}
-                    {child.title}
+                    {child.titleKey ? copy.nav[child.titleKey] : child.title}
                   </DropdownMenuItem>
                 );
               })}
@@ -215,14 +220,14 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
       <CollapsibleTrigger
         render={
           <SidebarMenuButton
-            tooltip={item.title}
+            tooltip={title}
             isActive={item.url === activeUrl}
             className={cn('group/collapsible', itemClass, branchActive && branchActiveClass)}
           />
         }
       >
         {item.icon && <Icon />}
-        <span>{item.title}</span>
+        <span>{title}</span>
         <Icons.chevronRight className='ml-auto transition-transform duration-200 group-data-panel-open/collapsible:rotate-90' />
       </CollapsibleTrigger>
       <CollapsibleContent>
@@ -230,12 +235,12 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
           {children.map((child) => {
             const active = child.url === activeUrl;
             return (
-              <SidebarMenuSubItem key={child.title}>
+              <SidebarMenuSubItem key={child.titleKey ?? child.title}>
                 <SidebarMenuSubButton
                   render={
                     <Link
                       to={child.url}
-                      aria-label={child.title}
+                      aria-label={child.titleKey ? copy.nav[child.titleKey] : child.title}
                       aria-current={active ? 'page' : undefined}
                     />
                   }
@@ -243,7 +248,7 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
                   className={subItemClass}
                   onClick={closeMobile}
                 >
-                  <span>{child.title}</span>
+                  <span>{child.titleKey ? copy.nav[child.titleKey] : child.title}</span>
                 </SidebarMenuSubButton>
               </SidebarMenuSubItem>
             );
@@ -255,6 +260,7 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
 }
 
 function SidebarSettingsLink() {
+  const { copy } = useLocaleCopy();
   // No signed-in user exists until the auth backend lands, so the footer is a
   // plain Settings link instead of the template's user menu.
   return (
@@ -262,15 +268,17 @@ function SidebarSettingsLink() {
       <SidebarMenuItem>
         <SidebarMenuButton
           size='lg'
-          render={<Link to='/dashboard/settings/profile' aria-label='Settings' />}
-          tooltip='Settings'
+          render={<Link to='/dashboard/settings/profile' aria-label={copy.nav.settings} />}
+          tooltip={copy.nav.settings}
         >
           <div className='flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground'>
             <Icons.settings className='size-4' />
           </div>
           <div className='grid flex-1 text-left text-sm leading-tight'>
-            <span className='truncate font-medium'>Settings</span>
-            <span className='truncate text-xs text-muted-foreground'>Account & preferences</span>
+            <span className='truncate font-medium'>{copy.nav.settings}</span>
+            <span className='truncate text-xs text-muted-foreground'>
+              {copy.nav.settingsSubtitle}
+            </span>
           </div>
         </SidebarMenuButton>
       </SidebarMenuItem>
