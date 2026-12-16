@@ -176,6 +176,22 @@ Doc-sourced Neon/Drizzle facts (via ctx7, no Neon endpoint in this pass):
   `UPDATE … RETURNING`, balance recalculation last. A failed batch is
   safely re-pushable and converges through LWW idempotency. Interactive
   transactions on neon-http are rejected per the docs above.
+- **Pull cursor contract (Task 9; amended by review fixes C1/I-1):**
+  pushes register their revision block `open` atomically with the
+  counter advance (`sync_revision_blocks`), heartbeat it with the
+  DATABASE clock (`sql\`now()\``) once per planned item and before
+  recalculation, and finish it in a `finally`. `getSyncPull`runs a
+  bounded revalidation loop (5 attempts): read barrier + counter
+  head, take a single-statement`UNION ALL`snapshot, re-read
+  barrier + head, and accept the page only if both reads still
+  match exactly. Rows at/above the smallest fresh open block are
+  withheld; finished-block gaps and heartbeat-stale blocks
+  (TTL 120s, judged by`now()`in SQL on both sides) are not
+  barriers. On exhaustion pull returns an empty page with the
+  caller's cursor unchanged and`hasMore=true`. Accepted residual:
+  a live push paused >TTL between heartbeats loses its barrier —
+  approximated away on Workers, real for self-hosted/long-pause
+  runtimes; lease fencing is the documented future hardening.
 
 Env access (`src/server/db/client.server.ts`, the only DB/env
 construction point): `getServerEnv()` precedence is injected env >

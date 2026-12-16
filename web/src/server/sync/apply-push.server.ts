@@ -392,12 +392,15 @@ export const applySyncPush = async (
   // allocated as a block BEFORE sequential execution, so a concurrent
   // pull may observe counter head beyond committed rows. The block
   // is registered `open` atomically with the counter advance, its
-  // heartbeat is refreshed before every planned write, and the
-  // `finally` below marks it `finished` on success OR failure — so
-  // pull can treat only fresh open blocks as barriers and can skip
-  // burned gaps inside finished blocks. A push that dies with the
-  // process never reaches `finally`; its block heartbeat then ages
-  // past REVISION_BLOCK_STALE_MS and pull stops barring on it.
+  // heartbeat is refreshed once per planned item (a tombstone item
+  // heartbeats once before its up-to-two writes) and again before
+  // recalculation, and the `finally` below marks it `finished` on
+  // success OR failure — so pull can treat only fresh open blocks
+  // as barriers and can skip burned gaps inside finished blocks. A
+  // push that dies with the process never reaches `finally`; its
+  // block heartbeat then ages past REVISION_BLOCK_STALE_MS and pull
+  // stops barring on it (as it also does — accepted v1 residual —
+  // for a live push paused >TTL between heartbeats).
   const allocatedBlock =
     revisionsNeeded > 0 ? await allocateRevisionBlock(db, userId, revisionsNeeded) : undefined;
   const allocated = allocatedBlock
@@ -651,7 +654,12 @@ export const applySyncPush = async (
       }
     }
 
-    // (4) Recalculate last, from stored rows only.
+    // (4) Recalculate last, from stored rows only. Heartbeat first:
+    // recalculation over a large ledger is the longest heartbeat-free
+    // stretch in the push, so refresh the barrier right before it.
+    if (allocatedBlock) {
+      await heartbeatRevisionBlock(db, userId, allocatedBlock.start);
+    }
     await recalculateUserWalletBalances(db, userId);
   } finally {
     // WHY finally (not only the success path): a failed push must

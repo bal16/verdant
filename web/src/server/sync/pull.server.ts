@@ -18,8 +18,24 @@ export interface GetSyncPullResult {
   changes: SyncPayload;
 }
 
+// Deterministic test seam ONLY: production callers (the pull route)
+// never pass hooks. `afterBarrierRead` runs after an attempt's
+// barrier read and before its head read, letting a test inject a
+// concurrent allocation exactly inside the validation window.
+export interface GetSyncPullHooks {
+  afterBarrierRead?: (info: {
+    attempt: number;
+    barrierStart: number | undefined;
+  }) => Promise<void> | void;
+}
+
 const MAX_PULL_LIMIT = 2000;
 const DEFAULT_PULL_LIMIT = 500;
+// Bounded revalidation attempts (see the loop in getSyncPull). Five
+// is generous for ordinary push/pull overlap — a mismatch requires
+// a real allocation/finish inside a few milliseconds of reads —
+// while keeping worst-case pull latency finite under churn.
+const MAX_PULL_ATTEMPTS = 5;
 
 interface PullCandidateRow {
   revision: number;
@@ -45,59 +61,16 @@ const readCounterHead = async (db: Db, userId: string): Promise<number> => {
   return counter ? Number(counter.revision) : 0;
 };
 
-// Reads this user's domain + tombstone rows with
-// serverRevision > sinceRevision, oldest first across ALL tables,
-// capped at `limit` rows in total. `changes` carries contract fields
-// only (userId/serverRevision are stripped by construction: each
-// branch builds its payload with jsonb_build_object over contract
-// columns) and is validated/normalized through syncPayloadSchema, so
-// dates leave here as Date objects and serialize to ISO strings at
-// the HTTP boundary, which the mobile Zod date union accepts.
-//
-// CURSOR CONTRACT (the only value a client may store is nextCursor):
-// - headRevision is diagnostic counter head; it may exceed committed
-//   rows while a push is in flight, and it is reported at at least
-//   nextCursor so the invariant nextCursor <= headRevision always
-//   holds (a caller cursor ahead of the counter is never rewound).
-// - When a page is returned, nextCursor is the last delivered
-//   revision. When nothing is delivered, nextCursor advances only
-//   over revisions that are provably finished: up to the counter
-//   head read BEFORE the row snapshot, capped at barrier-1 while an
-//   open block bars progress, and never below sinceRevision.
-//
-// WHY the block registry makes this safe (Task 8 review M1): a push
-// allocates its revision block atomically with registering it as
-// `open`, executes writes while heartbeating, and marks it
-// `finished` in a finally. Two invariants follow:
-// (I1) No-skip. The barrier (smallest fresh open blockStart) is read
-// BEFORE the single-statement row snapshot, and rows at/above the
-// barrier are withheld. If the block finishes between the barrier
-// read and the snapshot, we merely withhold rows that are already
-// committed and ask the client to retry — safe. Rows below the
-// barrier belong to earlier blocks; the smallest open block means
-// every earlier block is finished, so all their writes committed
-// before the barrier read, hence before the snapshot: nothing at or
-// below a returned cursor can commit late.
-// (I2) No-stall. Permanent holes live only inside finished blocks
-// (failed push, burned conditional upsert) or behind a crashed
-// push's block once its heartbeat ages past REVISION_BLOCK_STALE_MS;
-// neither is a barrier, so pull advances past missing revisions
-// instead of waiting for contiguity that will never come. A crashed
-// push therefore delays pull by at most the TTL, while a live push
-// (heartbeating per write) is never waited out prematurely.
-export const getSyncPull = async (
+// Smallest fresh open blockStart for this user beyond `since`, or
+// undefined. Freshness is judged by the DATABASE clock on both
+// sides (heartbeats/finish write now(); this predicate compares
+// against now() - TTL with the TTL as a bound parameter), so app
+// clocks can never skew the barrier.
+const readBarrierStart = async (
   db: Db,
-  params: GetSyncPullParams
-): Promise<GetSyncPullResult> => {
-  const { userId } = params;
-  const sinceRevision = normalizeSinceRevision(params.sinceRevision);
-  const limit = normalizeLimit(params.limit);
-
-  // (1) Barrier BEFORE the counter/snapshot reads, for the reason
-  // above: a barrier read after the snapshot could miss a block
-  // that finished mid-pull and let the cursor jump over rows that
-  // committed after the snapshot but inside that block.
-  const staleThreshold = new Date(Date.now() - REVISION_BLOCK_STALE_MS);
+  userId: string,
+  sinceRevision: number
+): Promise<number | undefined> => {
   const [barrierBlock] = await db
     .select({ blockStart: syncRevisionBlocks.blockStart })
     .from(syncRevisionBlocks)
@@ -106,24 +79,25 @@ export const getSyncPull = async (
         eq(syncRevisionBlocks.userId, userId),
         eq(syncRevisionBlocks.state, 'open'),
         gt(syncRevisionBlocks.blockEnd, sinceRevision),
-        gt(syncRevisionBlocks.updatedAt, staleThreshold)
+        sql`${syncRevisionBlocks.updatedAt} > now() - (${REVISION_BLOCK_STALE_MS} * interval '1 millisecond')`
       )
     )
     .orderBy(asc(syncRevisionBlocks.blockStart))
     .limit(1);
-  const barrierStart = barrierBlock ? Number(barrierBlock.blockStart) : undefined;
+  return barrierBlock ? Number(barrierBlock.blockStart) : undefined;
+};
 
-  // (2) Counter head BEFORE the row snapshot. This — never a head
-  // read after the snapshot — bounds how far an empty page may
-  // advance the cursor: revisions at/below it committed before this
-  // read, hence are visible to the snapshot that follows.
-  const headBefore = await readCounterHead(db, userId);
-
-  // (3) Row snapshot: ONE statement over a UNION ALL of all five
-  // tables, so every table reads the same snapshot (separate
-  // per-table queries could let a row commit between queries and
-  // fall behind a cursor derived from a later table). Fetching
-  // limit+1 rows doubles as the hasMore probe.
+// One statement over a UNION ALL of all five tables, so every table
+// reads the same snapshot (separate per-table queries could let a
+// row commit between queries and fall behind a cursor derived from
+// a later table). Fetching limit+1 rows doubles as the hasMore
+// probe.
+const fetchPullCandidates = async (
+  db: Db,
+  userId: string,
+  sinceRevision: number,
+  limit: number
+): Promise<PullCandidateRow[]> => {
   const result: unknown = await db.execute(sql`
     SELECT "rev", "kind", "payload" FROM (
       (
@@ -187,64 +161,154 @@ export const getSyncPull = async (
   const rawRows = (
     Array.isArray(result) ? result : ((result as { rows?: unknown }).rows ?? [])
   ) as Array<{ rev: number | string; kind: string; payload: Record<string, unknown> }>;
-  const fetched: PullCandidateRow[] = rawRows.map((row) => ({
+  return rawRows.map((row) => ({
     revision: Number(row.rev),
     kind: row.kind as PullCandidateRow['kind'],
     payload: row.payload
   }));
+};
 
-  // (4) Diagnostic head read AFTER the snapshot (never used to
-  // advance the cursor — rows it implies may be absent from the
-  // snapshot above).
-  const headAfter = await readCounterHead(db, userId);
-
-  // Rows at/above the barrier are withheld as one suffix of the
-  // ascending fetch (every deliverable revision is < barrierStart
-  // <= every withheld revision), so the page is a clean prefix.
-  const deliverable =
-    barrierStart === undefined ? fetched : fetched.filter((row) => row.revision < barrierStart);
-  const page = deliverable.slice(0, limit);
-  const withheldCount = fetched.length - deliverable.length;
-  const hasMore = deliverable.length > limit || withheldCount > 0;
-
-  let nextCursor: number;
-  if (page.length > 0) {
-    nextCursor = page[page.length - 1]?.revision ?? sinceRevision;
-  } else {
-    const ceiling =
-      barrierStart === undefined ? headBefore : Math.min(headBefore, barrierStart - 1);
-    nextCursor = Math.max(sinceRevision, ceiling);
-  }
-
-  const grouped: SyncPayload = {
+const emptyChanges = (): SyncPayload =>
+  syncPayloadSchema.parse({
     tombstones: [],
     categories: [],
     wallets: [],
     budgets: [],
     transactions: []
-  };
-  for (const row of page) {
-    switch (row.kind) {
-      case 'tombstones':
-        grouped.tombstones.push(row.payload as SyncPayload['tombstones'][number]);
-        break;
-      case 'categories':
-        grouped.categories.push(row.payload as SyncPayload['categories'][number]);
-        break;
-      case 'wallets':
-        grouped.wallets.push(row.payload as SyncPayload['wallets'][number]);
-        break;
-      case 'budgets':
-        grouped.budgets.push(row.payload as SyncPayload['budgets'][number]);
-        break;
-      case 'transactions':
-        grouped.transactions.push(row.payload as SyncPayload['transactions'][number]);
-        break;
+  });
+
+// Reads this user's domain + tombstone rows with
+// serverRevision > sinceRevision, oldest first across ALL tables,
+// capped at `limit` rows in total. `changes` carries contract fields
+// only (userId/serverRevision are stripped by construction: each
+// branch builds its payload with jsonb_build_object over contract
+// columns) and is validated/normalized through syncPayloadSchema, so
+// dates leave here as Date objects and serialize to ISO strings at
+// the HTTP boundary, which the mobile Zod date union accepts.
+//
+// CURSOR CONTRACT (the only value a client may store is nextCursor):
+// - headRevision is diagnostic counter head; it may exceed committed
+//   rows while a push is in flight, and it is reported at at least
+//   nextCursor so the invariant nextCursor <= headRevision always
+//   holds (a caller cursor ahead of the counter is never rewound).
+// - When a page is returned, nextCursor is the last delivered
+//   revision. When nothing is delivered, nextCursor advances only
+//   over revisions that are provably finished: up to the ACCEPTED
+//   attempt's head (H1 below), capped at barrier-1 while an open
+//   block bars progress, and never below sinceRevision.
+// - If the validation window churns on every attempt (see below),
+//   the page is empty with nextCursor = sinceRevision and
+//   hasMore = true: the client retries the same cursor later.
+//
+// WHY the block registry + revalidation loop make this safe
+// (Task 8 review M1, Task 9 review C1): a push allocates its
+// revision block atomically with registering it as `open`,
+// executes writes while heartbeating per planned item, and marks
+// it `finished` in a finally. Each pull attempt reads barrier B1
+// and head H1, takes the row snapshot, then re-reads barrier B2
+// and head H2, accepting the page ONLY if B1 == B2 && H1 == H2:
+// (I1) No-skip. Any allocation inside the window advances the
+// counter, so H2 > H1 and the attempt retries; a finish or
+// stale-transition of the barrier block changes B, also retrying.
+// On an accepted attempt nothing affecting the page changed inside
+// the window: blocks open at B1 withhold their rows (revision >=
+// B1), every earlier block was already finished at B1 (writes
+// committed before the snapshot), and any allocation after the
+// final head read starts above the accepted head, hence above any
+// cursor derived from it. Transitions in blocks above the smallest
+// barrier cannot affect rows below it, which caps the cursor.
+// (I2) No-stall. Permanent holes live only inside finished blocks
+// (failed push, burned conditional upsert) or behind a block whose
+// heartbeat aged past REVISION_BLOCK_STALE_MS; neither is a
+// barrier, so pull advances past missing revisions instead of
+// waiting for contiguity that will never come. TTL RESIDUAL: a
+// live push paused >120s between heartbeats (or before its first
+// heartbeat) loses its barrier and a peer may advance past its
+// later commits — accepted for the v1 Workers deployment (mid-
+// request suspension+resume approximates platform kill) but real
+// for self-hosted/long-pause runtimes; lease fencing is the
+// documented future hardening.
+export const getSyncPull = async (
+  db: Db,
+  params: GetSyncPullParams,
+  hooks?: GetSyncPullHooks
+): Promise<GetSyncPullResult> => {
+  const { userId } = params;
+  const sinceRevision = normalizeSinceRevision(params.sinceRevision);
+  const limit = normalizeLimit(params.limit);
+
+  let lastHead = 0;
+  for (let attempt = 1; attempt <= MAX_PULL_ATTEMPTS; attempt += 1) {
+    const barrierStart1 = await readBarrierStart(db, userId, sinceRevision);
+    await hooks?.afterBarrierRead?.({ attempt, barrierStart: barrierStart1 });
+    const head1 = await readCounterHead(db, userId);
+    const fetched = await fetchPullCandidates(db, userId, sinceRevision, limit);
+    const barrierStart2 = await readBarrierStart(db, userId, sinceRevision);
+    const head2 = await readCounterHead(db, userId);
+    lastHead = Math.max(lastHead, head2);
+
+    // Accept only a window with no observable change: B1==B2 under
+    // exact value comparison (undefined counts) and H1==H2.
+    if (barrierStart1 !== barrierStart2 || head1 !== head2) {
+      continue;
     }
+
+    // Rows at/above the barrier are withheld as one suffix of the
+    // ascending fetch (every deliverable revision is < barrier
+    // <= every withheld revision), so the page is a clean prefix.
+    const deliverable =
+      barrierStart1 === undefined ? fetched : fetched.filter((row) => row.revision < barrierStart1);
+    const page = deliverable.slice(0, limit);
+    const withheldCount = fetched.length - deliverable.length;
+    const hasMore = deliverable.length > limit || withheldCount > 0;
+
+    let nextCursor: number;
+    if (page.length > 0) {
+      nextCursor = page[page.length - 1]?.revision ?? sinceRevision;
+    } else {
+      const ceiling = barrierStart1 === undefined ? head1 : Math.min(head1, barrierStart1 - 1);
+      nextCursor = Math.max(sinceRevision, ceiling);
+    }
+
+    const grouped: SyncPayload = {
+      tombstones: [],
+      categories: [],
+      wallets: [],
+      budgets: [],
+      transactions: []
+    };
+    for (const row of page) {
+      switch (row.kind) {
+        case 'tombstones':
+          grouped.tombstones.push(row.payload as SyncPayload['tombstones'][number]);
+          break;
+        case 'categories':
+          grouped.categories.push(row.payload as SyncPayload['categories'][number]);
+          break;
+        case 'wallets':
+          grouped.wallets.push(row.payload as SyncPayload['wallets'][number]);
+          break;
+        case 'budgets':
+          grouped.budgets.push(row.payload as SyncPayload['budgets'][number]);
+          break;
+        case 'transactions':
+          grouped.transactions.push(row.payload as SyncPayload['transactions'][number]);
+          break;
+      }
+    }
+    const changes = syncPayloadSchema.parse(grouped);
+
+    const headRevision = Math.max(head1, head2, nextCursor);
+    return { headRevision, nextCursor, hasMore, changes };
   }
-  const changes = syncPayloadSchema.parse(grouped);
 
-  const headRevision = Math.max(headBefore, headAfter, nextCursor);
-
-  return { headRevision, nextCursor, hasMore, changes };
+  // Exhaustion: the window never validated. Deliver nothing, keep
+  // the caller's cursor, and signal retry — never guess a cursor
+  // across an unvalidated window.
+  return {
+    headRevision: Math.max(lastHead, sinceRevision),
+    nextCursor: sinceRevision,
+    hasMore: true,
+    changes: emptyChanges()
+  };
 };

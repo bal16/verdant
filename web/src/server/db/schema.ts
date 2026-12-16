@@ -166,9 +166,13 @@ export const syncCounters = pgTable('sync_counters', {
 // while refreshing `updatedAt` as a heartbeat, and marks the block
 // `finished` when execution ends (success or failure). Pull treats
 // only a fresh, still-`open` block as a barrier; a block whose
-// heartbeat goes stale (crashed push) stops barring after the TTL in
-// revisions.server.ts, so an abandoned block can never stall pull
-// forever. See pull.server.ts for the cursor invariants.
+// heartbeat goes stale (crashed OR long-paused push — accepted v1
+// residual, see revisions.server.ts) stops barring after the TTL,
+// so an abandoned block can never stall pull forever. Heartbeat
+// timestamps are database-clock `now()` on every write path, and
+// pull compares freshness in SQL against the same clock; there is
+// deliberately no `$onUpdate` app-clock callback on `updatedAt`.
+// See pull.server.ts for the cursor invariants.
 export const syncRevisionBlocks = pgTable(
   'sync_revision_blocks',
   {
@@ -181,10 +185,10 @@ export const syncRevisionBlocks = pgTable(
       .notNull()
       .default('open'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp('updated_at', { withTimezone: true })
-      .defaultNow()
-      .$onUpdate(() => new Date())
-      .notNull()
+    // No $onUpdate app-clock callback: heartbeat/finish writes set
+    // this explicitly to sql`now()` (revisions.server.ts), and the
+    // allocate INSERT relies on the DB default above.
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.blockStart] }),

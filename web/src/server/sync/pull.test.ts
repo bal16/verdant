@@ -457,4 +457,148 @@ describe.skipIf(!testDatabaseUrl)('getSyncPull (TEST_DATABASE_URL)', () => {
     expect(result.nextCursor).toBe(1);
     expect(result.hasMore).toBe(false);
   });
+
+  // C1 regression (Task 9 review): a block allocated between the
+  // barrier read and the head read must not be jumped. The hook
+  // pauses pull exactly in that window while a real allocation and
+  // a late high-revision commit land.
+  it('allocation inside the read window: empty page never advances past the new block, late row still delivered (C1)', async () => {
+    const userId = freshUser('window-empty');
+    await seedUser(userId);
+
+    let injectedBlock: Awaited<ReturnType<typeof allocateRevisionBlock>> | undefined;
+    const lateId = `window-late-${userId}`;
+    const result = await getSyncPull(
+      db,
+      { userId, sinceRevision: 0, limit: 500 },
+      {
+        afterBarrierRead: async ({ attempt }) => {
+          if (attempt !== 1 || injectedBlock) {
+            return;
+          }
+          // Inside the window: allocate [1,3], commit only rev 3.
+          injectedBlock = await allocateRevisionBlock(db, userId, 3);
+          await seedWallet(userId, lateId, injectedBlock.end);
+        }
+      }
+    );
+    expect(injectedBlock).toBeDefined();
+    const block = injectedBlock as NonNullable<typeof injectedBlock>;
+    // No skip: cursor stays below the block (its earlier revisions
+    // may still commit), and the rev-3 row is not consumable yet.
+    expect(result.nextCursor).toBeLessThan(block.start);
+    expect(result.changes.wallets.map((row) => row.id)).not.toContain(lateId);
+    expect(result.hasMore).toBe(true);
+
+    // The missing rows commit late; the block finishes.
+    await seedWallet(userId, `window-early-${userId}`, block.start);
+    await finishRevisionBlock(db, userId, block.start);
+
+    const followUp = await getSyncPull(db, {
+      userId,
+      sinceRevision: result.nextCursor,
+      limit: 500
+    });
+    expect(followUp.changes.wallets.map((row) => row.id).sort()).toEqual(
+      [lateId, `window-early-${userId}`].sort()
+    );
+    expect(followUp.nextCursor).toBe(block.end);
+    expect(followUp.hasMore).toBe(false);
+  });
+
+  it('allocation inside the read window: non-empty page does not jump a slow earlier block (C1)', async () => {
+    const userId = freshUser('window-two-block');
+    await seedUser(userId);
+    // Committed rev 1 in a finished block (manual seed + counter).
+    const firstId = `tb-first-${userId}`;
+    await seedWallet(userId, firstId, 1);
+    await setCounter(userId, 1);
+
+    const slowLateId = `tb-slow-late-${userId}`;
+    const fastId = `tb-fast-${userId}`;
+    let slowBlock: Awaited<ReturnType<typeof allocateRevisionBlock>> | undefined;
+    const result = await getSyncPull(
+      db,
+      { userId, sinceRevision: 0, limit: 500 },
+      {
+        afterBarrierRead: async ({ attempt }) => {
+          if (attempt !== 1 || slowBlock) {
+            return;
+          }
+          // Inside the window: a slow block [2,3] opens (nothing
+          // committed yet), then a fast block [4,4] allocates,
+          // commits rev 4 and finishes.
+          slowBlock = await allocateRevisionBlock(db, userId, 2);
+          const fastBlock = await allocateRevisionBlock(db, userId, 1);
+          await seedWallet(userId, fastId, fastBlock.start);
+          await finishRevisionBlock(db, userId, fastBlock.start);
+        }
+      }
+    );
+    expect(slowBlock).toBeDefined();
+    const slow = slowBlock as NonNullable<typeof slowBlock>;
+    // The cursor must not jump the slow block: rev 4 is withheld
+    // behind it, only the pre-window rev 1 is consumable.
+    expect(result.nextCursor).toBeLessThan(slow.start);
+    expect(result.changes.wallets.map((row) => row.id)).toEqual([firstId]);
+    expect(result.hasMore).toBe(true);
+
+    // Slow block commits its low row late and finishes; pulling
+    // from the returned cursor delivers everything exactly once.
+    await seedWallet(userId, slowLateId, slow.start);
+    await finishRevisionBlock(db, userId, slow.start);
+
+    const followUp = await getSyncPull(db, {
+      userId,
+      sinceRevision: result.nextCursor,
+      limit: 500
+    });
+    const union = [
+      ...result.changes.wallets.map((row) => row.id),
+      ...followUp.changes.wallets.map((row) => row.id)
+    ];
+    expect(new Set(union).size).toBe(union.length);
+    expect(union.sort()).toEqual([firstId, slowLateId, fastId].sort());
+    expect(followUp.nextCursor).toBe(4);
+    expect(followUp.hasMore).toBe(false);
+  });
+
+  it('retry exhaustion: window churn on every attempt returns a conservative empty page', async () => {
+    const userId = freshUser('exhaustion');
+    await seedUser(userId);
+    let injections = 0;
+    // Five open blocks [1..5]. (An allocation ABOVE the current
+    // barrier between barrier-read and head-read is harmless — the
+    // snapshot and both barrier reads agree on the smallest block —
+    // so churn must move the barrier itself: finish the barrier
+    // block inside every window, changing B2 vs B1 each attempt.)
+    for (let index = 0; index < 5; index += 1) {
+      await allocateRevisionBlock(db, userId, 1);
+    }
+
+    const result = await getSyncPull(
+      db,
+      { userId, sinceRevision: 0, limit: 500 },
+      {
+        afterBarrierRead: async ({ barrierStart }) => {
+          injections += 1;
+          if (barrierStart !== undefined) {
+            await finishRevisionBlock(db, userId, barrierStart);
+          }
+        }
+      }
+    );
+
+    expect(injections).toBe(5);
+    expect(result.changes).toEqual({
+      tombstones: [],
+      categories: [],
+      wallets: [],
+      budgets: [],
+      transactions: []
+    });
+    expect(result.nextCursor).toBe(0);
+    expect(result.hasMore).toBe(true);
+    expect(result.headRevision).toBeGreaterThanOrEqual(result.nextCursor);
+  });
 });

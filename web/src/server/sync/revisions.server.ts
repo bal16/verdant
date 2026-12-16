@@ -47,11 +47,18 @@ export interface AllocatedRevisionBlock {
 
 // How long an `open` block may go without a heartbeat before pull
 // stops treating it as a barrier. A live push refreshes its block
-// before every planned write, so legitimate execution gaps are the
-// duration of one statement; a crashed push (process death — no
-// `finally` can run) is the only way the heartbeat ages out. The TTL
-// only has to bound how long pull waits out a crash; 2 minutes keeps
-// that wait short while staying far above any single-statement gap.
+// once per planned item (a tombstone item heartbeats once before
+// up to two writes) and again before balance recalculation, so
+// legitimate execution gaps are the duration of a few statements.
+// TTL RESIDUAL (accepted for v1): a live push paused >120s between
+// heartbeats — or before its first heartbeat — loses its barrier
+// exactly like a crashed one, and a peer may advance past its
+// later commits. On the v1 Workers deployment a mid-request
+// suspension+resume approximates platform kill, so long pauses are
+// rare; for self-hosted/long-pause runtimes this is real, and
+// lease fencing is the documented future hardening. Freshness is
+// judged on the database clock (heartbeats write now(); pull
+// compares against now() - TTL), never app clocks.
 export const REVISION_BLOCK_STALE_MS = 120_000;
 
 // Allocates the next `count` revisions for one user AND registers
@@ -105,7 +112,7 @@ export const finishRevisionBlock = async (
 ): Promise<void> => {
   await db
     .update(syncRevisionBlocks)
-    .set({ state: 'finished', updatedAt: new Date() })
+    .set({ state: 'finished', updatedAt: sql`now()` })
     .where(
       and(
         eq(syncRevisionBlocks.userId, userId),
@@ -115,10 +122,13 @@ export const finishRevisionBlock = async (
     );
 };
 
-// Refreshes an open block's heartbeat. applySyncPush calls this
-// before each planned write so the stale-TTL barrier in pull only
-// ever expires for pushes that stopped making progress (crashed),
-// never for pushes merely executing a large batch.
+// Refreshes an open block's heartbeat with the DATABASE clock
+// (sql`now()`), matching the now()-based freshness predicate in
+// pull. applySyncPush calls this once per planned item and again
+// before balance recalculation, so the stale-TTL barrier only
+// expires for pushes that stop making progress for >TTL — crashed
+// pushes, and (the accepted v1 residual) live pushes paused that
+// long between heartbeats. See REVISION_BLOCK_STALE_MS above.
 export const heartbeatRevisionBlock = async (
   db: Db,
   userId: string,
@@ -126,7 +136,7 @@ export const heartbeatRevisionBlock = async (
 ): Promise<void> => {
   await db
     .update(syncRevisionBlocks)
-    .set({ updatedAt: new Date() })
+    .set({ updatedAt: sql`now()` })
     .where(
       and(
         eq(syncRevisionBlocks.userId, userId),
