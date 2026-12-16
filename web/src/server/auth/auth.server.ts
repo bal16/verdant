@@ -3,9 +3,12 @@ import { APIError } from 'better-auth/api';
 import { betterAuth } from 'better-auth';
 import { eq } from 'drizzle-orm';
 
+import { createLogger } from '../../lib/logger';
 import { getDb, type Db } from '../db/client.server';
 import * as schema from '../db/schema';
 import { findRedeemableInvite, normalizeInviteEmail, redeemInvite } from './invites.server';
+
+const logger = createLogger('Auth');
 
 // Auth construction inputs, always built from getServerEnv() by
 // callers (plan Task 4). createAuth itself never reads the
@@ -19,6 +22,42 @@ export interface AuthConfig {
   adminEmail?: string;
 }
 
+// Single normalization point: createAuth validates AND passes the
+// trimmed values onward (never the raw config), and getAuth keys
+// its cache on the same normalized shape.
+export const normalizeAuthConfig = (config: AuthConfig): AuthConfig => ({
+  databaseUrl: config.databaseUrl.trim(),
+  baseURL: config.baseURL.trim(),
+  betterAuthSecret: config.betterAuthSecret.trim(),
+  googleClientId: config.googleClientId.trim(),
+  googleClientSecret: config.googleClientSecret.trim(),
+  ...(config.adminEmail?.trim() ? { adminEmail: config.adminEmail.trim() } : {})
+});
+
+export const EMAIL_NOT_INVITED_CODE = 'EMAIL_NOT_INVITED';
+
+// WHY the `code` matters (not cosmetic): Better Auth's OAuth
+// callback only takes its error-redirect path when the thrown
+// APIError carries a body code (`isAPIError(e) && e.body?.code` →
+// redirect to callbackURL?error=<code>, the Task 5 error-param
+// contract; verified in better-auth@1.7.30
+// dist/api/routes/callback.mjs). Without `code` the callback
+// rethrows and the browser lands on a raw 403 JSON body instead.
+export const emailNotInvitedError = (): APIError =>
+  new APIError('FORBIDDEN', {
+    code: EMAIL_NOT_INVITED_CODE,
+    message: 'This email is not invited yet.'
+  });
+
+// The user-create before-hook's testable core: reject signup unless
+// an unredeemed invite exists for the email (case-insensitive).
+export const assertInvitedForSignup = async (db: Db, email: string): Promise<void> => {
+  const invite = await findRedeemableInvite(db, email);
+  if (!invite) {
+    throw emailNotInvitedError();
+  }
+};
+
 // Better Auth instance with Google-only social sign-in behind the
 // invite allowlist. Adapter notes (verified against better-auth
 // 1.7.30 types/docs, see TEMPLATE.md §Auth):
@@ -28,24 +67,27 @@ export interface AuthConfig {
 //   driver used on Workers has no interactive transactions, and the
 //   hooks below are written as sequential idempotent statements.
 export const createAuth = (config: AuthConfig, db?: Db) => {
-  if (!config.googleClientId.trim() || !config.googleClientSecret.trim()) {
+  const normalized = normalizeAuthConfig(config);
+  if (!normalized.googleClientId || !normalized.googleClientSecret) {
     throw new Error(
       'GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set to create the auth handler.'
     );
   }
-  if (!config.betterAuthSecret.trim()) {
+  if (!normalized.betterAuthSecret) {
     throw new Error('BETTER_AUTH_SECRET must be set to create the auth handler.');
   }
-  if (!config.baseURL.trim()) {
+  if (!normalized.baseURL) {
     throw new Error('BETTER_AUTH_URL (baseURL) must be set to create the auth handler.');
   }
 
-  const database = db ?? getDb({ DATABASE_URL: config.databaseUrl });
-  const adminEmail = config.adminEmail ? normalizeInviteEmail(config.adminEmail) : undefined;
+  const database = db ?? getDb({ DATABASE_URL: normalized.databaseUrl });
+  const adminEmail = normalized.adminEmail
+    ? normalizeInviteEmail(normalized.adminEmail)
+    : undefined;
 
   return betterAuth({
-    baseURL: config.baseURL,
-    secret: config.betterAuthSecret,
+    baseURL: normalized.baseURL,
+    secret: normalized.betterAuthSecret,
     database: drizzleAdapter(database, {
       provider: 'pg',
       schema: {
@@ -57,8 +99,8 @@ export const createAuth = (config: AuthConfig, db?: Db) => {
     }),
     socialProviders: {
       google: {
-        clientId: config.googleClientId,
-        clientSecret: config.googleClientSecret
+        clientId: normalized.googleClientId,
+        clientSecret: normalized.googleClientSecret
       }
     },
     user: {
@@ -80,18 +122,25 @@ export const createAuth = (config: AuthConfig, db?: Db) => {
           // Invite gate: signup is rejected unless an unredeemed
           // invite exists for the Google email (case-insensitive).
           before: async (user) => {
-            const invite = await findRedeemableInvite(database, user.email);
-            if (!invite) {
-              throw new APIError('FORBIDDEN', {
-                message: 'This email is not invited yet.'
-              });
-            }
+            await assertInvitedForSignup(database, user.email);
             return { data: user };
           },
           // On account creation: redeem the invite exactly once and
           // promote the configured admin email to the admin role.
           after: async (user) => {
-            await redeemInvite(database, { email: user.email, userId: user.id });
+            const redeemed = await redeemInvite(database, {
+              email: user.email,
+              userId: user.id
+            });
+            if (!redeemed) {
+              // The user row already exists — throwing here would
+              // not roll it back — so a missed redemption only
+              // warn-logs (userId only, never email/payload) and
+              // sign-in continues.
+              logger.warn('invite redemption missed at user creation; continuing', {
+                userId: user.id
+              });
+            }
             if (adminEmail && normalizeInviteEmail(user.email) === adminEmail) {
               await database
                 .update(schema.authUser)
@@ -114,18 +163,19 @@ let cachedAuth: Auth | undefined;
 let cachedAuthKey: string | undefined;
 
 export const getAuth = (config: AuthConfig): Auth => {
+  const normalized = normalizeAuthConfig(config);
   const key = JSON.stringify([
-    config.databaseUrl,
-    config.baseURL,
-    config.betterAuthSecret,
-    config.googleClientId,
-    config.googleClientSecret,
-    config.adminEmail ?? ''
+    normalized.databaseUrl,
+    normalized.baseURL,
+    normalized.betterAuthSecret,
+    normalized.googleClientId,
+    normalized.googleClientSecret,
+    normalized.adminEmail ?? ''
   ]);
   if (cachedAuth && cachedAuthKey === key) {
     return cachedAuth;
   }
-  cachedAuth = createAuth(config);
+  cachedAuth = createAuth(normalized);
   cachedAuthKey = key;
   return cachedAuth;
 };

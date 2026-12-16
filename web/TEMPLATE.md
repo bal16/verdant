@@ -181,7 +181,8 @@ Env access (`src/server/db/client.server.ts`, the only DB/env
 construction point): `getServerEnv()` precedence is injected env >
 `cloudflare:workers` bindings (dynamic import, caught where the module
 does not exist) > `process.env`. On Workers this works because
-`compatibility_date: 2026-12-16` enables `nodejs_compat` by default
+`compatibility_date: 2026-12-15` (lowered in Task 4 — see §Auth)
+enables `nodejs_compat` by default
 (≥2026-08-04) and `nodejs_compat_populate_process_env` is default-on
 for dates ≥2025-04-01, putting vars/secrets on `process.env` (Cloudflare
 docs). Only `DATABASE_URL` is hard-required in the accessor (DB tasks

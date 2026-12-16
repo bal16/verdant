@@ -6,6 +6,9 @@ export function createLogger(scope: string) {
   return {
     error: (message: string, detail?: unknown) => {
       console.error(`[${scope}] ${message}`, detail ?? '');
+    },
+    warn: (message: string, detail?: unknown) => {
+      console.warn(`[${scope}] ${message}`, detail ?? '');
     }
   };
 }
