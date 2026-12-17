@@ -64,10 +64,16 @@ export const CloudSyncCard = () => {
   // OAuth failures (e.g. invite rejection) land back here through the
   // errorCallbackURL deep link with a machine-readable `error` param.
   // Surface it once per value, then clear the param so a remount or
-  // navigation does not alert again.
+  // navigation does not alert again. Once the param is gone the
+  // dedup resets, so a later identical failure alerts again instead
+  // of being swallowed by the stale handled value.
   useEffect(() => {
     const errorCode = typeof params.error === "string" ? params.error : undefined;
-    if (!errorCode || handledErrorRef.current === errorCode) {
+    if (!errorCode) {
+      handledErrorRef.current = null;
+      return;
+    }
+    if (handledErrorRef.current === errorCode) {
       return;
     }
     handledErrorRef.current = errorCode;
@@ -122,13 +128,17 @@ export const CloudSyncCard = () => {
               className="w-full bg-muted/30"
               variant="outline"
               onPress={handleSignOut}
-              disabled={isAuthenticating}
+              disabled={isAuthenticating || isSyncing}
             >
               {t("cloud_sign_out")}
             </Button>
           </View>
         ) : (
-          <Button className="w-full" onPress={handleSignIn} disabled={isAuthenticating}>
+          <Button
+            className="w-full"
+            onPress={handleSignIn}
+            disabled={isAuthenticating || isSyncing}
+          >
             {isAuthenticating ? t("cloud_signing_in") : t("cloud_sign_in_google")}
           </Button>
         )}

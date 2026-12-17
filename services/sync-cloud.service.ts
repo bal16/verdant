@@ -194,8 +194,13 @@ const PULL_PAGE_LIMIT = 500;
  * legitimately return `hasMore: true` with `nextCursor` unchanged
  * while a concurrent push churns: retrying the same cursor later is
  * the correct response, not another spin.
+ *
+ * `truncated` is true only when the page bound is hit with
+ * `hasMore` still true (falling out of the loop without a break):
+ * the caller must not claim a fully-synced timestamp for a cycle
+ * that stopped at the bound with server rows possibly remaining.
  */
-const pullAllPages = async (): Promise<number> => {
+const pullAllPages = async (): Promise<{ pulled: number; truncated: boolean }> => {
   let totalPulled = 0;
   for (let page = 0; page < MAX_PULL_PAGES; page += 1) {
     const cursorBefore = useCloudSyncStore.getState().cursorRevision;
@@ -211,13 +216,13 @@ const pullAllPages = async (): Promise<number> => {
     }
     useCloudSyncStore.getState().advanceCursor(parsed.nextCursor);
     if (!parsed.hasMore) {
-      break;
+      return { pulled: totalPulled, truncated: false };
     }
     if (parsed.nextCursor <= cursorBefore) {
-      break;
+      return { pulled: totalPulled, truncated: false };
     }
   }
-  return totalPulled;
+  return { pulled: totalPulled, truncated: true };
 };
 
 /**
@@ -258,7 +263,7 @@ export const runCloudSync = async (
       store.setCloudUserId(user.id);
     }
 
-    const pulledFirst = await pullAllPages();
+    const pulledFirst = (await pullAllPages()).pulled;
 
     // WHY the watermark is captured BEFORE collecting (not at
     // response time): a row edited locally while the push is in
@@ -280,7 +285,12 @@ export const runCloudSync = async (
     });
     parseCloudResponse(pushResponseSchema, pushRaw);
 
-    useCloudSyncStore.getState().setPushWatermark(pushStartISO);
+    // Mark `syncedAt` BEFORE advancing the watermark: if marking
+    // fails, the old watermark stays and the next cycle re-pushes
+    // the same delta (harmless duplicate under LWW). The reverse
+    // order would lose nothing either — `syncedAt` is only a
+    // journal, never the watermark source — but marking first
+    // keeps both failure modes on the safe side.
     if (changes.transactions.length > 0) {
       db.update(Transactions)
         .set({ syncedAt: new Date() })
@@ -292,14 +302,20 @@ export const runCloudSync = async (
         )
         .run();
     }
+    useCloudSyncStore.getState().setPushWatermark(pushStartISO);
 
     const pulledSecond = await pullAllPages();
-    useCloudSyncStore.getState().setLastSyncedAt(new Date().toISOString());
+    // Honest last-synced: only stamp it when the closing pull
+    // drained to completion; a bound-truncated pull may still
+    // have server rows outstanding.
+    if (!pulledSecond.truncated) {
+      useCloudSyncStore.getState().setLastSyncedAt(new Date().toISOString());
+    }
 
     return {
       revision: useCloudSyncStore.getState().cursorRevision,
       pushed,
-      pulled: pulledFirst + pulledSecond,
+      pulled: pulledFirst + pulledSecond.pulled,
     };
   } catch (err) {
     const code: CloudSyncErrorCode = err instanceof CloudSyncError ? err.code : "request-failed";

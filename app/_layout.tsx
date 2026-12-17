@@ -106,17 +106,38 @@ function AppLockGate({ children }: { children: React.ReactNode }) {
     const sub = AppState.addEventListener("change", async (next) => {
       const prev = prevStateRef.current;
       prevStateRef.current = next;
-      if (prev === "background" && next === "active" && isEnabled) {
-        try {
-          const exists = await hasPin();
-          if (exists) setIsLocked(true);
-        } catch (err) {
-          appLockLogger.warn("Failed to check PIN on app active", { err, cause: err });
+      // Clear resolved SYNCHRONOUSLY on backgrounding, before any
+      // async work: the mirrored "resolved + unlocked" state must
+      // go stale the moment the app leaves foreground, regardless
+      // of AppState listener registration order, or a foreground
+      // sync trigger could read it before this gate's async PIN
+      // recheck below has a chance to re-lock.
+      if (next === "background") {
+        setIsAppLockResolved(false);
+      }
+      if (prev === "background" && next === "active") {
+        if (!isEnabled) {
+          // No recheck to run, but resolved was cleared above —
+          // restore it directly (local isLockResolved never changed,
+          // so the mirror effect would not rerun to restore it).
+          setIsAppLockResolved(true);
+        } else {
+          try {
+            const exists = await hasPin();
+            if (exists) setIsLocked(true);
+            // Direct store write on every settle path: on the
+            // no-PIN path local state does not change, so the
+            // mirror effect alone would leave resolved=false.
+            setIsAppLockResolved(true);
+          } catch (err) {
+            appLockLogger.warn("Failed to check PIN on app active", { err, cause: err });
+            setIsAppLockResolved(true);
+          }
         }
       }
     });
     return () => sub.remove();
-  }, [isEnabled]);
+  }, [isEnabled, setIsAppLockResolved]);
 
   const handleUnlock = useCallback(() => {
     setIsLocked(false);
