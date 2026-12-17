@@ -1,5 +1,5 @@
 import * as Crypto from "expo-crypto";
-import { inArray } from "drizzle-orm";
+import { count, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { authClient } from "@/lib/auth-client";
 import { collectPushChangesSince } from "@/lib/cloud-sync-changes";
@@ -51,19 +51,33 @@ export const signOutCloud = async (): Promise<void> => {
 };
 
 export const getCurrentCloudUser = async (): Promise<CloudUser | null> => {
-  const { data, error } = await authClient.getSession();
-  if (error || !data?.user) {
+  let result: Awaited<ReturnType<typeof authClient.getSession>>;
+  try {
+    result = await authClient.getSession();
+  } catch {
+    throw new CloudSyncError("request-failed");
+  }
+  const { data, error } = result;
+  if (data?.user) {
+    return { id: data.user.id, email: data.user.email, name: data.user.name };
+  }
+  // Genuinely signed out: get-session answers 200/null without a
+  // session cookie (verified in better-auth 1.7.30 session route);
+  // 401 is the other explicit unauthenticated answer.
+  if (!error || error.status === 401) {
     return null;
   }
-  return { id: data.user.id, email: data.user.email, name: data.user.name };
+  // Transport or server failure must never look like signed-out:
+  // callers would silently stop syncing instead of surfacing it.
+  throw new CloudSyncError("request-failed");
 };
 
 /** Row counts of local financial tables, for the adoption dialog. */
 export const getLocalDataCounts = (): LocalDataCounts => ({
-  wallets: db.select().from(Wallets).all().length,
-  transactions: db.select().from(Transactions).all().length,
-  budgets: db.select().from(Budgets).all().length,
-  categories: db.select().from(Categories).all().length,
+  wallets: db.select({ value: count() }).from(Wallets).all()[0]?.value ?? 0,
+  transactions: db.select({ value: count() }).from(Transactions).all()[0]?.value ?? 0,
+  budgets: db.select({ value: count() }).from(Budgets).all()[0]?.value ?? 0,
+  categories: db.select({ value: count() }).from(Categories).all()[0]?.value ?? 0,
 });
 
 export const hasLocalFinancialData = (): boolean => {

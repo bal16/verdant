@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Alert, View } from "react-native";
-import { authClient } from "@/lib/auth-client";
+import { authClient, isCloudConfigured } from "@/lib/auth-client";
 import { runCloudSync, signInWithGoogle, signOutCloud } from "@/services/sync-cloud.service";
 import { useCloudSyncStore } from "@/store/useCloudSyncStore";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ export const CloudSyncCard = () => {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const params = useLocalSearchParams<{ error?: string }>();
-  const { data: session, refetch } = authClient.useSession();
+  const { data: session, isPending, refetch } = authClient.useSession();
   const lastSyncedAtISO = useCloudSyncStore((state) => state.lastSyncedAtISO);
   const isSyncing = useCloudSyncStore((state) => state.isSyncing);
   const lastError = useCloudSyncStore((state) => state.lastError);
@@ -83,6 +83,10 @@ export const CloudSyncCard = () => {
     router.setParams({ error: undefined });
   }, [params.error, router, t]);
 
+  // While the session query resolves, show a neutral placeholder
+  // instead of flashing signed-out state.
+  const identityLabel = user ? user.name || user.email : t("cloud_not_signed_in");
+
   const lastSyncedLabel = lastSyncedAtISO
     ? `${t("cloud_last_synced")}: ${new Intl.DateTimeFormat(i18n.language, {
         dateStyle: "medium",
@@ -98,13 +102,17 @@ export const CloudSyncCard = () => {
             {t("cloud_title")}
           </Text>
           <Text variant="small" className="text-muted-foreground mt-0.5">
-            {user ? user.name : t("cloud_not_signed_in")}
+            {isPending ? "…" : identityLabel}
           </Text>
         </View>
       </View>
 
       <View className="p-4">
-        {user ? (
+        {isPending ? (
+          <Button className="w-full" disabled>
+            …
+          </Button>
+        ) : user ? (
           <View className="w-full space-y-2 gap-y-2">
             <Text variant="small" className="font-medium">
               {user.email}
@@ -133,7 +141,7 @@ export const CloudSyncCard = () => {
               {t("cloud_sign_out")}
             </Button>
           </View>
-        ) : (
+        ) : isCloudConfigured ? (
           <Button
             className="w-full"
             onPress={handleSignIn}
@@ -141,6 +149,15 @@ export const CloudSyncCard = () => {
           >
             {isAuthenticating ? t("cloud_signing_in") : t("cloud_sign_in_google")}
           </Button>
+        ) : (
+          <View className="w-full space-y-2 gap-y-2">
+            <Button className="w-full" disabled>
+              {t("cloud_sign_in_google")}
+            </Button>
+            <Text variant="small" className="text-muted-foreground">
+              {t("cloud_not_configured")}
+            </Text>
+          </View>
         )}
       </View>
     </View>

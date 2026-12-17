@@ -16,6 +16,11 @@ export const CLOUD_API_URL =
   envApiUrl ||
   (__DEV__ ? (Platform.OS === "android" ? "http://10.0.2.2:3000" : "http://localhost:3000") : "");
 
+// Production builds without EXPO_PUBLIC_CLOUD_API_URL have no backend
+// to talk to; UI must offer a disabled sign-in instead of failing at
+// request time. Dev always has the Metro-host default above.
+export const isCloudConfigured = Boolean(CLOUD_API_URL);
+
 // The scheme is read from app.json (expo.scheme) so the deep-link
 // callback the Expo plugin opens always matches the registered one.
 const rawScheme = Constants.expoConfig?.scheme;

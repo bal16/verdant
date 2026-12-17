@@ -14,7 +14,7 @@ import { useThemeColor } from "@/lib/colors";
 export const UserCard = () => {
   const { t } = useTranslation();
   const foregroundColor = useThemeColor("--foreground");
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
   const cloudUser = session?.user ?? null;
 
   return (
@@ -22,10 +22,10 @@ export const UserCard = () => {
       <Ionicons name="person-outline" size={24} color={foregroundColor} />
       <View className="flex-1 ml-3">
         <Text variant="p" className="text-base font-semibold">
-          {cloudUser ? cloudUser.name || cloudUser.email : t("local_profile")}
+          {isPending ? "…" : cloudUser ? cloudUser.name || cloudUser.email : t("local_profile")}
         </Text>
         <Text variant="small" className="text-muted-foreground">
-          {cloudUser ? cloudUser.email : t("profile_subtitle")}
+          {isPending ? "…" : cloudUser ? cloudUser.email : t("profile_subtitle")}
         </Text>
       </View>
     </View>
