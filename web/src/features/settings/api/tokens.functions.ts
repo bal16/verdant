@@ -33,7 +33,7 @@ export const MAX_TOKEN_NAME_LENGTH = 60;
 // (trim, max length, scope enum, positive integer days).
 const tokenNameSchema = z.string().trim().min(1).max(MAX_TOKEN_NAME_LENGTH);
 const tokenScopeSchema = z.enum(['read', 'read_write']);
-const expiresInDaysSchema = z.number().int().positive().max(3650).nullable();
+const expiresInDaysSchema = z.number().int().positive().nullable();
 
 export const listMyTokensFn = createServerFn({ method: 'GET' }).handler(async () => {
   const user = await requireSessionUser(getRequest().headers);
@@ -62,6 +62,9 @@ export const createMyTokenFn = createServerFn({ method: 'POST' })
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
       if (message.startsWith('Invalid ')) {
+        logger.warn('token create rejected', {
+          errorName: error instanceof Error ? error.name : 'UnknownError'
+        });
         throw new Error('Invalid request parameters.', { cause: error });
       }
       logger.warn('token create failed', {
