@@ -3,10 +3,13 @@ import { count, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { authClient } from "@/lib/auth-client";
 import { collectPushChangesSince } from "@/lib/cloud-sync-changes";
+import { EventBus } from "@/lib/event-bus";
 import { createLogger } from "@/lib/logger";
 import { db } from "@/db/client";
-import { Budgets, Categories, Transactions, Wallets } from "@/db/schema";
+import { Budgets, Categories, Tombstones, Transactions, Wallets } from "@/db/schema";
 import { useCloudSyncStore } from "@/store/useCloudSyncStore";
+import { useSettingsStore } from "@/store/useSettingsStore";
+import { exportSyncDataJSON } from "./sync-file.adapter";
 import { getSyncExportData, importSyncData, syncPayloadSchema } from "./sync.module";
 
 const logger = createLogger("SyncCloudService");
@@ -341,4 +344,50 @@ export const runCloudSync = async (
     // the failure the catch block just recorded for the UI.
     useCloudSyncStore.getState().setSyncingState({ isSyncing: false });
   }
+};
+
+/**
+ * Local JSON backup via the existing share-sheet export. Used by the
+ * identity-switch dialog as the recommended primary action before any
+ * destructive step; errors propagate so the card can surface them.
+ */
+export const exportLocalBackup = async (): Promise<void> => {
+  await exportSyncDataJSON();
+};
+
+/**
+ * Deletes every local financial row plus the tombstones describing
+ * them in ONE SQLite transaction, then clears account-bound sync state
+ * and re-arms onboarding. Used only by the identity-switch path: local
+ * data belonging to the previous account must never be merged into the
+ * newly signed-in account.
+ *
+ * FK-safe child-first order (db/schema.ts):
+ * - transactions reference wallets (`walletId`, `targetWalletId`,
+ *   onDelete "restrict") and categories (`categoryId`, "restrict");
+ * - budgets reference categories ("cascade");
+ * - after both are gone wallets and categories have no children;
+ * - tombstones have no FK but must not outlive the rows they describe:
+ *   a stale tombstone would delete a re-pulled server row with the same
+ *   id on a later merge.
+ */
+export const wipeLocalFinancialData = async (): Promise<void> => {
+  db.transaction((tx) => {
+    tx.delete(Transactions).run();
+    tx.delete(Budgets).run();
+    tx.delete(Wallets).run();
+    tx.delete(Categories).run();
+    tx.delete(Tombstones).run();
+  });
+  // In-memory stores still hold the deleted rows; the same event a
+  // merge emits refreshes them. Emitted here too because a first pull
+  // from an empty server account brings no rows and thus no event.
+  EventBus.emit("sync:completed");
+  useCloudSyncStore.getState().resetSyncState();
+  // Only the onboarding flag is reset: theme, language, currency and
+  // the app-lock PIN are device preferences, not account data. The
+  // index route re-completes onboarding automatically when a later
+  // pull brings server wallets back (app/index.tsx: hasExistingData
+  // bypass), so an empty server account lands on onboarding instead.
+  useSettingsStore.getState().setHasCompletedOnboarding(false);
 };

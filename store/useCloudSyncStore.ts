@@ -29,6 +29,7 @@ interface CloudSyncState {
   setPushWatermark: (watermarkISO: string | null) => void;
   setLastSyncedAt: (lastSyncedAtISO: string | null) => void;
   setAdoptionPending: (pending: boolean) => void;
+  prepareFirstSync: () => void;
   setSyncingState: (patch: { isSyncing?: boolean; lastError?: string | null }) => void;
   setHasHydrated: (v: boolean) => void;
   resetSyncState: () => void;
@@ -54,6 +55,17 @@ export const useCloudSyncStore = create<CloudSyncState>()(
       setPushWatermark: (watermarkISO) => set({ pushWatermarkISO: watermarkISO }),
       setLastSyncedAt: (lastSyncedAtISO) => set({ lastSyncedAtISO }),
       setAdoptionPending: (pending) => set({ adoptionPending: pending }),
+      // Fresh account binding (adoption or identity switch): pull from
+      // revision 0 and push every local row (null watermark). The
+      // identity marker and install-scoped deviceId are kept - the
+      // caller owns the marker and deviceId must survive resets.
+      prepareFirstSync: () =>
+        set({
+          cursorRevision: 0,
+          pushWatermarkISO: null,
+          lastSyncedAtISO: null,
+          lastError: null,
+        }),
       setSyncingState: (patch) => set(patch),
       setHasHydrated: (v) => set({ _hasHydrated: v }),
       resetSyncState: () =>

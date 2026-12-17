@@ -152,6 +152,22 @@ const resources = {
       cloud_sync_failed: "Cloud sync failed. Please try again.",
       cloud_sign_in_not_invited:
         "This email is not invited yet. Ask an admin for an invite to continue.",
+      cloud_adoption_title: "Upload local data?",
+      cloud_adoption_body:
+        "This account will receive your local data: {{wallets}} wallets, {{transactions}} transactions, {{budgets}} budgets, {{categories}} categories.",
+      cloud_adoption_confirm: "Upload and sync",
+      cloud_adoption_cancel: "Not now",
+      cloud_identity_switch_title: "Switch account?",
+      cloud_identity_switch_body:
+        "This device holds data from another account. Local data is never merged into the new account: export a backup first, then wipe local data to continue, or sign out and keep everything as it is.",
+      cloud_export_backup_first: "Export backup first",
+      cloud_wipe_local_data: "Wipe local data & continue",
+      cloud_sign_out_cancel: "Sign out instead",
+      cloud_wipe_confirm_title: "Delete all local data?",
+      cloud_wipe_confirm_message:
+        "All wallets, transactions, budgets, categories and tombstones on this device will be deleted. The exported backup is your only copy if you want the old data back.",
+      cloud_wipe_confirm_action: "Delete and continue",
+      cloud_sign_in_required: "Sign in with Google first to sync.",
       transaction_new: "New",
       transaction_edit: "Edit",
       transfer: "Transfer",
@@ -419,6 +435,22 @@ const resources = {
       cloud_sync_failed: "Sinkronisasi cloud gagal. Silakan coba lagi.",
       cloud_sign_in_not_invited:
         "Email ini belum diundang. Minta undangan dari admin untuk melanjutkan.",
+      cloud_adoption_title: "Unggah data lokal?",
+      cloud_adoption_body:
+        "Akun ini akan menerima data lokal Anda: {{wallets}} dompet, {{transactions}} transaksi, {{budgets}} anggaran, {{categories}} kategori.",
+      cloud_adoption_confirm: "Unggah dan sinkronkan",
+      cloud_adoption_cancel: "Nanti saja",
+      cloud_identity_switch_title: "Ganti akun?",
+      cloud_identity_switch_body:
+        "Perangkat ini menyimpan data dari akun lain. Data lokal tidak pernah digabungkan ke akun baru: ekspor cadangan dulu, lalu hapus data lokal untuk melanjutkan, atau keluar dan biarkan semuanya apa adanya.",
+      cloud_export_backup_first: "Ekspor cadangan dulu",
+      cloud_wipe_local_data: "Hapus data lokal & lanjutkan",
+      cloud_sign_out_cancel: "Keluar saja",
+      cloud_wipe_confirm_title: "Hapus semua data lokal?",
+      cloud_wipe_confirm_message:
+        "Semua dompet, transaksi, anggaran, kategori, dan tombstone di perangkat ini akan dihapus. Cadangan yang diekspor adalah satu-satunya salinan bila Anda ingin data lama kembali.",
+      cloud_wipe_confirm_action: "Hapus dan lanjutkan",
+      cloud_sign_in_required: "Masuk dengan Google terlebih dahulu untuk menyinkronkan.",
       transaction_new: "Baru",
       transaction_edit: "Ubah",
       transfer: "Transfer",
