@@ -3,16 +3,18 @@ import { useTranslation } from "react-i18next";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Alert, View } from "react-native";
 import { authClient } from "@/lib/auth-client";
-import { signInWithGoogle, signOutCloud } from "@/services/sync-cloud.service";
+import { runCloudSync, signInWithGoogle, signOutCloud } from "@/services/sync-cloud.service";
 import { useCloudSyncStore } from "@/store/useCloudSyncStore";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 
 /**
- * Cloud account card: Google sign-in state, last-synced status, and
- * sign-out. Deliberately separate from SyncCard below it, which now
- * owns only the local file backup section. Manual sync arrives with
- * the orchestrator slice; this card only manages identity state.
+ * Cloud account card: Google sign-in state, last-synced status,
+ * manual sync, and sign-out. Deliberately separate from SyncCard
+ * below it, which now owns only the local file backup section.
+ * Every manual-sync failure surfaces the same generic alert in
+ * this slice; adoption/identity resolution dialogs (Task 10) will
+ * intercept those error codes before this generic path.
  */
 export const CloudSyncCard = () => {
   const { t, i18n } = useTranslation();
@@ -20,6 +22,8 @@ export const CloudSyncCard = () => {
   const params = useLocalSearchParams<{ error?: string }>();
   const { data: session, refetch } = authClient.useSession();
   const lastSyncedAtISO = useCloudSyncStore((state) => state.lastSyncedAtISO);
+  const isSyncing = useCloudSyncStore((state) => state.isSyncing);
+  const lastError = useCloudSyncStore((state) => state.lastError);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const handledErrorRef = useRef<string | null>(null);
 
@@ -34,6 +38,14 @@ export const CloudSyncCard = () => {
       Alert.alert(t("cloud_sync_failed"));
     } finally {
       setIsAuthenticating(false);
+    }
+  };
+
+  const handleSync = async () => {
+    try {
+      await runCloudSync("manual");
+    } catch {
+      Alert.alert(t("cloud_sync_failed"));
     }
   };
 
@@ -94,6 +106,18 @@ export const CloudSyncCard = () => {
             <Text variant="small" className="text-muted-foreground">
               {lastSyncedLabel}
             </Text>
+            <Button
+              className="w-full"
+              onPress={handleSync}
+              disabled={isSyncing || isAuthenticating}
+            >
+              {isSyncing ? t("cloud_syncing") : t("cloud_sync_now")}
+            </Button>
+            {lastError && !isSyncing ? (
+              <Text variant="small" className="text-destructive">
+                {t("cloud_sync_failed")}
+              </Text>
+            ) : null}
             <Button
               className="w-full bg-muted/30"
               variant="outline"

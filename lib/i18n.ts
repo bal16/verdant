@@ -153,6 +153,7 @@ const resources = {
       cloud_last_synced: "Last synced",
       cloud_never_synced: "Never synced",
       cloud_sync_now: "Sync now",
+      cloud_syncing: "Syncing…",
       cloud_sync_failed: "Cloud sync failed. Please try again.",
       cloud_sign_in_not_invited:
         "This email is not invited yet. Ask an admin for an invite to continue.",
@@ -424,6 +425,7 @@ const resources = {
       cloud_last_synced: "Terakhir disinkronkan",
       cloud_never_synced: "Belum pernah disinkronkan",
       cloud_sync_now: "Sinkronkan sekarang",
+      cloud_syncing: "Menyinkronkan…",
       cloud_sync_failed: "Sinkronisasi cloud gagal. Silakan coba lagi.",
       cloud_sign_in_not_invited:
         "Email ini belum diundang. Minta undangan dari admin untuk melanjutkan.",

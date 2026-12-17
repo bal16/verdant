@@ -1,6 +1,15 @@
+import * as Crypto from "expo-crypto";
+import { inArray } from "drizzle-orm";
+import { z } from "zod";
 import { authClient } from "@/lib/auth-client";
+import { collectPushChangesSince } from "@/lib/cloud-sync-changes";
+import { createLogger } from "@/lib/logger";
 import { db } from "@/db/client";
 import { Budgets, Categories, Transactions, Wallets } from "@/db/schema";
+import { useCloudSyncStore } from "@/store/useCloudSyncStore";
+import { getSyncExportData, importSyncData, syncPayloadSchema } from "./sync.module";
+
+const logger = createLogger("SyncCloudService");
 
 export interface CloudUser {
   id: string;
@@ -62,4 +71,244 @@ export const hasLocalFinancialData = (): boolean => {
   return (
     counts.wallets > 0 || counts.transactions > 0 || counts.budgets > 0 || counts.categories > 0
   );
+};
+
+export type CloudSyncErrorCode =
+  | "not-signed-in"
+  | "adoption-pending"
+  | "identity-mismatch"
+  | "sync-in-progress"
+  | "request-failed";
+
+/**
+ * Machine-readable sync failure. The message is deliberately just
+ * the code: server error bodies and payload content must never be
+ * echoed into logs or UI alerts, so callers map the code to a
+ * generic i18n failure string instead.
+ */
+export class CloudSyncError extends Error {
+  readonly code: CloudSyncErrorCode;
+
+  constructor(code: CloudSyncErrorCode) {
+    super(code);
+    this.name = "CloudSyncError";
+    this.code = code;
+  }
+}
+
+const pullResponseSchema = z.object({
+  headRevision: z.number(),
+  nextCursor: z.number(),
+  hasMore: z.boolean(),
+  changes: syncPayloadSchema,
+});
+
+const pushResponseSchema = z.object({
+  revision: z.number(),
+  applied: z.number(),
+  skipped: z.number(),
+});
+
+type SyncPayloadCounts = {
+  tombstones: unknown[];
+  categories: unknown[];
+  wallets: unknown[];
+  budgets: unknown[];
+  transactions: unknown[];
+};
+
+const countSyncRows = (payload: SyncPayloadCounts): number =>
+  payload.tombstones.length +
+  payload.categories.length +
+  payload.wallets.length +
+  payload.budgets.length +
+  payload.transactions.length;
+
+/**
+ * Authenticated request to the cloud API through the Better Auth
+ * client's `$fetch`. WHY this mechanism over a raw `fetch` with a
+ * manually attached cookie: the installed `@better-auth/expo`
+ * 1.7.30 plugin registers a fetch-plugin `init` hook that injects
+ * the SecureStore session cookie (and `credentials: "omit"`) into
+ * every request the client makes, and the client already carries
+ * the configured API base URL — a raw fetch would duplicate both
+ * and could drift from the plugin's cookie handling. Verified
+ * against the installed types (`better-auth` 1.7.30
+ * `dist/client/react` exposes `$fetch`; `@better-auth/expo`
+ * `dist/client.d.ts`/`client.js` `init` adds the cookie header)
+ * and ctx7 `/better-auth/better-auth` (Expo integration docs,
+ * which show the manual `getCookie()` alternative this avoids
+ * needing). Any transport or HTTP failure becomes a generic
+ * `request-failed`; the server's error body is never surfaced.
+ */
+const cloudFetch = async <T>(
+  path: string,
+  init?: { method?: "GET" | "POST"; body?: unknown },
+): Promise<T> => {
+  try {
+    const { data, error } = await authClient.$fetch(path, {
+      method: init?.method ?? "GET",
+      body: init?.body,
+    });
+    if (error) {
+      throw new CloudSyncError("request-failed");
+    }
+    return data as T;
+  } catch (err) {
+    if (err instanceof CloudSyncError) {
+      throw err;
+    }
+    throw new CloudSyncError("request-failed");
+  }
+};
+
+const parseCloudResponse = <T>(schema: z.ZodType<T>, data: unknown): T => {
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) {
+    throw new CloudSyncError("request-failed");
+  }
+  return parsed.data;
+};
+
+const ensureDeviceId = (): string => {
+  const existing = useCloudSyncStore.getState().deviceId;
+  if (existing) {
+    return existing;
+  }
+  const deviceId = Crypto.randomUUID();
+  useCloudSyncStore.getState().setDeviceId(deviceId);
+  return deviceId;
+};
+
+// Upper bound on pull pages per cycle (500 rows each): a pathological
+// server must not keep one sync looping forever, and anything beyond
+// the bound simply waits for the next cycle.
+const MAX_PULL_PAGES = 200;
+const PULL_PAGE_LIMIT = 500;
+
+/**
+ * Drains every pull page since the stored cursor. A page's cursor is
+ * advanced only AFTER its rows were applied locally (or the page was
+ * empty), so a failure mid-cycle never skips unapplied server data.
+ * The no-progress break covers the server's exhaustion pages, which
+ * legitimately return `hasMore: true` with `nextCursor` unchanged
+ * while a concurrent push churns: retrying the same cursor later is
+ * the correct response, not another spin.
+ */
+const pullAllPages = async (): Promise<number> => {
+  let totalPulled = 0;
+  for (let page = 0; page < MAX_PULL_PAGES; page += 1) {
+    const cursorBefore = useCloudSyncStore.getState().cursorRevision;
+    const raw = await cloudFetch<unknown>(
+      `/api/sync/pull?sinceRevision=${cursorBefore}&limit=${PULL_PAGE_LIMIT}`,
+      { method: "GET" },
+    );
+    const parsed = parseCloudResponse(pullResponseSchema, raw);
+    const pulledCount = countSyncRows(parsed.changes);
+    if (pulledCount > 0) {
+      await importSyncData(parsed.changes);
+      totalPulled += pulledCount;
+    }
+    useCloudSyncStore.getState().advanceCursor(parsed.nextCursor);
+    if (!parsed.hasMore) {
+      break;
+    }
+    if (parsed.nextCursor <= cursorBefore) {
+      break;
+    }
+  }
+  return totalPulled;
+};
+
+/**
+ * One full cloud sync cycle: pull → push delta → pull again.
+ * Cursor and push watermark only advance past sub-steps that
+ * already succeeded, so any failure leaves the next cycle able to
+ * resume from the last consistent point; `lastError` records the
+ * machine-readable failure code (never payload content) for the UI.
+ */
+export const runCloudSync = async (
+  reason: "foreground" | "manual" | "first-login",
+): Promise<{ revision: number; pushed: number; pulled: number }> => {
+  if (useCloudSyncStore.getState().isSyncing) {
+    throw new CloudSyncError("sync-in-progress");
+  }
+  useCloudSyncStore.getState().setSyncingState({ isSyncing: true, lastError: null });
+  try {
+    const user = await getCurrentCloudUser();
+    if (!user) {
+      throw new CloudSyncError("not-signed-in");
+    }
+    const store = useCloudSyncStore.getState();
+    const marker = store.cloudUserId;
+    if (marker && marker !== user.id) {
+      throw new CloudSyncError("identity-mismatch");
+    }
+    if (store.adoptionPending && reason !== "first-login") {
+      throw new CloudSyncError("adoption-pending");
+    }
+    if (!marker) {
+      // No identity marker yet: local data (if any) was never bound
+      // to an account, so uploading it requires the explicit
+      // adoption confirmation flow — never a silent first push.
+      // With nothing local, binding the marker is safe as-is.
+      if (hasLocalFinancialData()) {
+        throw new CloudSyncError("adoption-pending");
+      }
+      store.setCloudUserId(user.id);
+    }
+
+    const pulledFirst = await pullAllPages();
+
+    // WHY the watermark is captured BEFORE collecting (not at
+    // response time): a row edited locally while the push is in
+    // flight is not in this payload, and with a response-time
+    // watermark its `updatedAt` could fall before the watermark
+    // and be skipped forever. The collect-start time can only
+    // re-include rows already pushed (harmless under LWW), never
+    // skip an unpushed edit.
+    const pushStartISO = new Date().toISOString();
+    const exportData = await getSyncExportData();
+    const changes = collectPushChangesSince(
+      exportData,
+      useCloudSyncStore.getState().pushWatermarkISO,
+    );
+    const pushed = countSyncRows(changes);
+    const pushRaw = await cloudFetch<unknown>("/api/sync/push", {
+      method: "POST",
+      body: { deviceId: ensureDeviceId(), changes },
+    });
+    parseCloudResponse(pushResponseSchema, pushRaw);
+
+    useCloudSyncStore.getState().setPushWatermark(pushStartISO);
+    if (changes.transactions.length > 0) {
+      db.update(Transactions)
+        .set({ syncedAt: new Date() })
+        .where(
+          inArray(
+            Transactions.id,
+            changes.transactions.map((transaction) => transaction.id),
+          ),
+        )
+        .run();
+    }
+
+    const pulledSecond = await pullAllPages();
+    useCloudSyncStore.getState().setLastSyncedAt(new Date().toISOString());
+
+    return {
+      revision: useCloudSyncStore.getState().cursorRevision,
+      pushed,
+      pulled: pulledFirst + pulledSecond,
+    };
+  } catch (err) {
+    const code: CloudSyncErrorCode = err instanceof CloudSyncError ? err.code : "request-failed";
+    useCloudSyncStore.getState().setSyncingState({ lastError: code });
+    logger.warn("Cloud sync failed", { code });
+    throw err instanceof CloudSyncError ? err : new CloudSyncError(code);
+  } finally {
+    // Only the in-flight flag: clearing `lastError` here would erase
+    // the failure the catch block just recorded for the UI.
+    useCloudSyncStore.getState().setSyncingState({ isSyncing: false });
+  }
 };

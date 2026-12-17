@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AppLockScreen } from "@/components/app-lock/app-lock-screen";
 import { useThemeColor } from "@/lib/colors";
 import { createLogger } from "@/lib/logger";
+import { useCloudSyncOnForeground } from "@/hooks/useCloudSyncOnForeground";
 import { hasPin } from "@/services/secure-pin.service";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import migrations from "@/drizzle/migrations";
@@ -38,13 +39,31 @@ function AppLockGate({ children }: { children: React.ReactNode }) {
   const isEnabled = useSettingsStore((s) => s.isAppLockEnabled);
   const hasHydrated = useSettingsStore((s) => s._hasHydrated);
   const setIsAppLockEnabled = useSettingsStore((s) => s.setIsAppLockEnabled);
+  const setIsAppLocked = useSettingsStore((s) => s.setIsAppLocked);
+  const setIsAppLockResolved = useSettingsStore((s) => s.setIsAppLockResolved);
   const [isLocked, setIsLocked] = useState(false);
+  const [isLockResolved, setIsLockResolved] = useState(false);
   const coldStartCheckedRef = useRef(false);
   const prevStateRef = useRef<AppStateStatus>(AppState.currentState);
 
+  // Mirror the gate's local lock state into the settings store so
+  // the cloud sync trigger (mounted in RootLayout, outside this
+  // gate) can refuse to sync before unlock without duplicating the
+  // lock logic. The store fields are transient: they reset to
+  // unresolved on every launch and only this gate resolves them.
+  useEffect(() => {
+    setIsAppLocked(isLocked);
+    setIsAppLockResolved(isLockResolved);
+  }, [isLocked, isLockResolved, setIsAppLocked, setIsAppLockResolved]);
+
   // Migration + cold start: run once after settings store hydrates so enabling lock in Settings won't immediately lock
   useEffect(() => {
-    if (Platform.OS === "web") return;
+    if (Platform.OS === "web") {
+      // Web has no lock gate to wait for; resolving immediately keeps
+      // lock-gated consumers (cloud sync) from parking forever there.
+      setIsLockResolved(true);
+      return;
+    }
     if (!hasHydrated || coldStartCheckedRef.current) return;
     let cancelled = false;
     (async () => {
@@ -55,6 +74,7 @@ function AppLockGate({ children }: { children: React.ReactNode }) {
         if (isEnabled && !exists) {
           setIsAppLockEnabled(false);
           setIsLocked(false);
+          setIsLockResolved(true);
           return;
         }
         if (isEnabled && exists) {
@@ -62,6 +82,7 @@ function AppLockGate({ children }: { children: React.ReactNode }) {
         } else {
           setIsLocked(false);
         }
+        setIsLockResolved(true);
       } catch (err) {
         if (cancelled) return;
         coldStartCheckedRef.current = true;
@@ -71,6 +92,7 @@ function AppLockGate({ children }: { children: React.ReactNode }) {
         });
         if (isEnabled) setIsAppLockEnabled(false);
         setIsLocked(false);
+        setIsLockResolved(true);
       }
     })();
     return () => {
@@ -168,6 +190,14 @@ export default function RootLayout() {
   });
 
   useDrizzleStudio(expoDb);
+
+  // Cloud sync trigger, mounted before every early return below so
+  // the hook (and its AppState listener) stays mounted for the whole
+  // session regardless of which branch renders. It self-guards on
+  // store hydration and the app-lock state mirrored by AppLockGate,
+  // so an attempt fired before the gate mounts parks as pending and
+  // flushes once the lock resolves/unlocks.
+  useCloudSyncOnForeground();
 
   // Debug log untuk diagnosa splash stuck
   useEffect(() => {
