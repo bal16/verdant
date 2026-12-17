@@ -85,6 +85,11 @@ describe.skipIf(!testDatabaseUrl)('MCP route (TEST_DATABASE_URL)', () => {
       .from(schema.mcpAudit)
       .where(and(eq(schema.mcpAudit.userId, userA), eq(schema.mcpAudit.tool, tool)));
 
+  // Scoped to this file's user: other test files run against the same
+  // throwaway database in parallel and create their own drafts.
+  const draftsForUser = async () =>
+    db.select().from(schema.mcpDrafts).where(eq(schema.mcpDrafts.userId, userA));
+
   beforeAll(async () => {
     // The route resolves its own Db through getDb(), which reads the
     // runtime env; point it at the throwaway database for this worker.
@@ -154,9 +159,10 @@ describe.skipIf(!testDatabaseUrl)('MCP route (TEST_DATABASE_URL)', () => {
     const payload = await response.json();
     expect(Array.isArray(payload.result?.tools)).toBe(true);
     const toolNames = payload.result.tools.map((tool: { name: string }) => tool.name);
-    expect(toolNames).toHaveLength(7);
+    expect(toolNames).toHaveLength(8);
     expect(toolNames).toEqual(
       expect.arrayContaining([
+        'confirm_transaction',
         'get_analytics',
         'get_overview',
         'list_budgets_progress',
@@ -168,31 +174,34 @@ describe.skipIf(!testDatabaseUrl)('MCP route (TEST_DATABASE_URL)', () => {
     );
   });
 
-  it('denies propose_transaction to a read-scope token without creating a draft', async () => {
-    const draftsBefore = await db.select().from(schema.mcpDrafts);
+  it('denies write tools to a read-scope token without side effects', async () => {
+    const draftsBefore = await draftsForUser();
 
-    const response = await handleMcpRequest(
-      rpcRequest(
-        validToken.plaintext,
-        toolCallBody(5, 'propose_transaction', {
-          type: 'expense',
-          amountIdr: 1000,
-          walletId: `scope-wallet-${userSuffix}`,
-          categoryId: `scope-category-${userSuffix}`
-        }),
-        versionHeaders
-      )
-    );
+    const calls = [
+      toolCallBody(5, 'propose_transaction', {
+        type: 'expense',
+        amountIdr: 1000,
+        walletId: `scope-wallet-${userSuffix}`,
+        categoryId: `scope-category-${userSuffix}`
+      }),
+      toolCallBody(6, 'confirm_transaction', { draftId: `scope-draft-${userSuffix}` })
+    ];
 
-    expect(response.status).toBe(200);
-    const payload = await response.json();
-    // The registry's per-tool scope gate answers before the handler runs,
-    // so the wallet/category ids above are never looked up.
-    expect(payload.error).toBeUndefined();
-    expect(payload.result?.isError).toBe(true);
-    expect(payload.result?.content?.[0]?.text).toContain('Permission denied');
+    for (const body of calls) {
+      const response = await handleMcpRequest(
+        rpcRequest(validToken.plaintext, body, versionHeaders)
+      );
 
-    const draftsAfter = await db.select().from(schema.mcpDrafts);
+      expect(response.status).toBe(200);
+      const payload = await response.json();
+      // The registry's per-tool scope gate answers before the handler runs,
+      // so the wallet/category/draft ids above are never looked up.
+      expect(payload.error).toBeUndefined();
+      expect(payload.result?.isError).toBe(true);
+      expect(payload.result?.content?.[0]?.text).toContain('Permission denied');
+    }
+
+    const draftsAfter = await draftsForUser();
     expect(draftsAfter).toHaveLength(draftsBefore.length);
   });
 

@@ -17,7 +17,12 @@ import {
   type McpToolContext,
   type McpToolResult
 } from './tools/read-tools';
-import { mcpProposeTransactionSchema, proposeTransactionTool } from './tools/write-tools';
+import {
+  confirmTransactionTool,
+  mcpConfirmTransactionSchema,
+  mcpProposeTransactionSchema,
+  proposeTransactionTool
+} from './tools/write-tools';
 
 // Re-exported so route code keeps one registry import surface.
 export type { McpToolContext, McpToolResult } from './tools/read-tools';
@@ -87,6 +92,14 @@ export const registeredTools: RegisteredTool[] = [
     inputSchema: mcpProposeTransactionSchema,
     requiredScope: 'read_write',
     handler: proposeTransactionTool
+  },
+  {
+    name: 'confirm_transaction',
+    description:
+      'Execute a draft created by propose_transaction: posts exactly one transaction through the sync path and recalculates wallet balances. Idempotent: a retry after a partial failure recovers the already-saved transaction instead of duplicating it. No money moves without propose then confirm. Amounts are IDR integers.',
+    inputSchema: mcpConfirmTransactionSchema,
+    requiredScope: 'read_write',
+    handler: confirmTransactionTool
   }
 ];
 

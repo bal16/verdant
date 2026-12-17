@@ -3,23 +3,38 @@ import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import type { Db } from '../../db/client.server';
 import * as schema from '../../db/schema';
+import { getSyncPull } from '../../sync/pull.server';
+import { recalculateUserWalletBalances } from '../../sync/recalculate.server';
 import {
   getRegisteredTool,
   isScopeAllowed,
   registeredTools,
   type McpToolContext
 } from '../register-tools.server';
-import { mcpProposeTransactionSchema, proposeTransactionTool } from './write-tools';
+import {
+  confirmDraft,
+  confirmTransactionTool,
+  mcpConfirmTransactionSchema,
+  mcpProposeTransactionSchema,
+  proposeTransactionTool
+} from './write-tools';
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 const userSuffix = `${process.pid}-${Date.now()}`;
 const userA = `mcp-write-a-${userSuffix}`;
 const userB = `mcp-write-b-${userSuffix}`;
 const tokenA = `mcp-write-token-a-${userSuffix}`;
+const tokenB = `mcp-write-token-b-${userSuffix}`;
 const walletA = `mcp-write-wallet-a-${userSuffix}`;
 const walletA2 = `mcp-write-wallet-a2-${userSuffix}`;
 const walletB = `mcp-write-wallet-b-${userSuffix}`;
+const walletConfirm = `mcp-write-wallet-confirm-${userSuffix}`;
+const walletDouble = `mcp-write-wallet-double-${userSuffix}`;
+const walletExpired = `mcp-write-wallet-expired-${userSuffix}`;
+const walletForeign = `mcp-write-wallet-foreign-${userSuffix}`;
+const walletRecovery = `mcp-write-wallet-recovery-${userSuffix}`;
 const catAExpense = `mcp-write-cat-a-exp-${userSuffix}`;
 const catAIncome = `mcp-write-cat-a-inc-${userSuffix}`;
 const catBExpense = `mcp-write-cat-b-exp-${userSuffix}`;
@@ -28,6 +43,26 @@ const catBExpense = `mcp-write-cat-b-exp-${userSuffix}`;
 // and this suite only needs the FK target for drafts.
 const fakeTokenHash = (label: string): string =>
   `${label}-${userSuffix}`.padEnd(64, '0').slice(0, 64);
+
+// Fails every `update(wallets)` statement while proxying the real database:
+// applySyncPush's post-insert balance recalculation always throws, so the
+// transaction insert stays committed and the recovery branch is exercised.
+const failWalletUpdates = (target: NodePgDatabase<typeof schema>): NodePgDatabase<typeof schema> =>
+  new Proxy(target, {
+    get(obj, prop, receiver) {
+      if (prop === 'update') {
+        const update = (table: unknown) => {
+          if (table === schema.wallets) {
+            throw new Error('simulated wallet balance update failure');
+          }
+          return obj.update(table as Parameters<typeof obj.update>[0]);
+        };
+        return update as typeof obj.update;
+      }
+      const value = Reflect.get(obj, prop, receiver);
+      return typeof value === 'function' ? value.bind(obj) : value;
+    }
+  });
 
 describe('mcp propose transaction registry', () => {
   it('registers propose_transaction with read_write scope', () => {
@@ -45,12 +80,21 @@ describe('mcp propose transaction registry', () => {
     expect(isScopeAllowed('read', 'read_write')).toBe(false);
     expect(isScopeAllowed('read_write', 'read_write')).toBe(true);
   });
+
+  it('registers confirm_transaction with read_write scope', () => {
+    const tool = getRegisteredTool('confirm_transaction');
+    expect(tool).toBeDefined();
+    expect(tool?.requiredScope).toBe('read_write');
+    expect(tool?.inputSchema).toBe(mcpConfirmTransactionSchema);
+    expect(registeredTools.filter((entry) => entry.name === 'confirm_transaction')).toHaveLength(1);
+  });
 });
 
 describe.skipIf(!testDatabaseUrl)('mcp propose transaction tool (TEST_DATABASE_URL)', () => {
   let pool: Pool;
   let db: NodePgDatabase<typeof schema>;
   let ctx: McpToolContext;
+  let ctxB: McpToolContext;
 
   const draftRows = async () => db.select().from(schema.mcpDrafts);
   const draftCount = async (): Promise<number> => (await draftRows()).length;
@@ -83,6 +127,71 @@ describe.skipIf(!testDatabaseUrl)('mcp propose transaction tool (TEST_DATABASE_U
     return text;
   };
 
+  const transactionRows = async (id: string) =>
+    db.select().from(schema.transactions).where(eq(schema.transactions.id, id));
+
+  const walletBalance = async (id: string): Promise<number | undefined> => {
+    const [row] = await db.select().from(schema.wallets).where(eq(schema.wallets.id, id));
+    return row?.balance;
+  };
+
+  const draftRow = async (id: string) => {
+    const [row] = await db.select().from(schema.mcpDrafts).where(eq(schema.mcpDrafts.id, id));
+    return row;
+  };
+
+  // Direct draft seed for the paths propose_transaction can never produce:
+  // expired rows and payloads naming a wallet that does not exist.
+  const seedDraft = async (
+    payloadOverrides: Record<string, unknown> = {},
+    rowOverrides: Partial<typeof schema.mcpDrafts.$inferInsert> = {}
+  ): Promise<{ draftId: string; transactionId: string }> => {
+    const draftId = crypto.randomUUID();
+    const transactionId = crypto.randomUUID();
+    const now = new Date();
+    await db.insert(schema.mcpDrafts).values({
+      id: draftId,
+      userId: userA,
+      tokenId: tokenA,
+      payload: {
+        type: 'expense',
+        amountIdr: 1000,
+        walletId: walletForeign,
+        categoryId: catAExpense,
+        transactionId,
+        transactionDate: now.toISOString(),
+        ...payloadOverrides
+      },
+      createdAt: now,
+      expiresAt: new Date(now.getTime() + 10 * 60 * 1000),
+      consumedAt: null,
+      ...rowOverrides
+    });
+    return { draftId, transactionId };
+  };
+
+  const confirmOk = async (draftId: string) => {
+    const result = await confirmTransactionTool(ctx, { draftId });
+    expect(result.isError).not.toBe(true);
+    expect(result.content).toHaveLength(1);
+    return JSON.parse(result.content[0]?.text ?? 'null') as {
+      transactionId: string;
+      recovered: boolean;
+      summary: string;
+    };
+  };
+
+  const confirmError = async (draftId: string, context: McpToolContext = ctx): Promise<string> => {
+    const result = await confirmTransactionTool(context, { draftId });
+    expect(result.isError).toBe(true);
+    expect(result.content).toHaveLength(1);
+    expect(result.content[0]?.type).toBe('text');
+    const text = result.content[0]?.text ?? '';
+    expect(text.split('\n')).toHaveLength(1);
+    expect(text).not.toContain('.ts:');
+    return text;
+  };
+
   beforeAll(async () => {
     pool = new Pool({ connectionString: testDatabaseUrl });
     db = drizzle(pool, { schema });
@@ -90,20 +199,34 @@ describe.skipIf(!testDatabaseUrl)('mcp propose transaction tool (TEST_DATABASE_U
       db,
       auth: { userId: userA, tokenId: tokenA, scope: 'read_write' }
     };
+    ctxB = {
+      db,
+      auth: { userId: userB, tokenId: tokenB, scope: 'read_write' }
+    };
 
     await db.insert(schema.authUser).values([
       { id: userA, name: 'MCP Write A', email: `${userA}@example.invalid` },
       { id: userB, name: 'MCP Write B', email: `${userB}@example.invalid` }
     ]);
 
-    await db.insert(schema.mcpTokens).values({
-      id: tokenA,
-      userId: userA,
-      name: 'Write token A',
-      tokenHash: fakeTokenHash('token-a'),
-      tokenLast4: 'aaaa',
-      scope: 'read_write'
-    });
+    await db.insert(schema.mcpTokens).values([
+      {
+        id: tokenA,
+        userId: userA,
+        name: 'Write token A',
+        tokenHash: fakeTokenHash('token-a'),
+        tokenLast4: 'aaaa',
+        scope: 'read_write'
+      },
+      {
+        id: tokenB,
+        userId: userB,
+        name: 'Write token B',
+        tokenHash: fakeTokenHash('token-b'),
+        tokenLast4: 'bbbb',
+        scope: 'read_write'
+      }
+    ]);
 
     await db.insert(schema.wallets).values([
       {
@@ -132,6 +255,51 @@ describe.skipIf(!testDatabaseUrl)('mcp propose transaction tool (TEST_DATABASE_U
         icon: 'cash-outline',
         balance: 900000,
         initialBalance: 900000
+      },
+      {
+        id: walletConfirm,
+        userId: userA,
+        name: 'Confirm Cash',
+        type: 'cash',
+        icon: 'cash-outline',
+        balance: 100000,
+        initialBalance: 100000
+      },
+      {
+        id: walletDouble,
+        userId: userA,
+        name: 'Double Cash',
+        type: 'cash',
+        icon: 'cash-outline',
+        balance: 50000,
+        initialBalance: 50000
+      },
+      {
+        id: walletExpired,
+        userId: userA,
+        name: 'Expired Cash',
+        type: 'cash',
+        icon: 'cash-outline',
+        balance: 30000,
+        initialBalance: 30000
+      },
+      {
+        id: walletForeign,
+        userId: userA,
+        name: 'Foreign Cash',
+        type: 'cash',
+        icon: 'cash-outline',
+        balance: 40000,
+        initialBalance: 40000
+      },
+      {
+        id: walletRecovery,
+        userId: userA,
+        name: 'Recovery Cash',
+        type: 'cash',
+        icon: 'cash-outline',
+        balance: 100000,
+        initialBalance: 100000
       }
     ]);
 
@@ -439,5 +607,136 @@ describe.skipIf(!testDatabaseUrl)('mcp propose transaction tool (TEST_DATABASE_U
     // someone else.
     expect(messages[0]?.toLowerCase()).not.toContain('other user');
     expect(messages[0]?.toLowerCase()).not.toContain('forbidden');
+  });
+
+  // -------------------------------------------------------------------------
+  // confirm_transaction (Task 6)
+  // -------------------------------------------------------------------------
+
+  it('confirm posts exactly one revisioned transaction, updates the balance, and is pull-visible', async () => {
+    const proposed = await callOk({
+      type: 'expense',
+      amountIdr: 25000,
+      walletId: walletConfirm,
+      categoryId: catAExpense,
+      notes: 'Confirm me'
+    });
+
+    const confirmed = await confirmOk(proposed.draftId);
+    expect(confirmed.transactionId).toBe(proposed.transactionId);
+    expect(confirmed.recovered).toBe(false);
+    expect(confirmed.summary).toContain(proposed.transactionId);
+
+    const rows = await transactionRows(proposed.transactionId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].serverRevision).toBeGreaterThan(0);
+    expect(rows[0]).toMatchObject({
+      walletId: walletConfirm,
+      categoryId: catAExpense,
+      amount: 25000,
+      type: 'expense',
+      notes: 'Confirm me'
+    });
+    // Hand-computed: 100000 initial - 25000 expense.
+    expect(await walletBalance(walletConfirm)).toBe(75000);
+
+    // The same row is what a mobile pull sees, so confirm needs no extra
+    // delivery step beyond the sync push.
+    const page = await getSyncPull(db, { userId: userA, sinceRevision: 0, limit: 100 });
+    expect(page.changes.transactions.map((tx) => tx.id)).toContain(proposed.transactionId);
+  });
+
+  it('double confirm returns one generic error and never duplicates the transaction', async () => {
+    const proposed = await callOk({
+      type: 'income',
+      amountIdr: 20000,
+      walletId: walletDouble,
+      categoryId: catAIncome
+    });
+
+    const first = await confirmOk(proposed.draftId);
+    expect(first.recovered).toBe(false);
+    // Hand-computed: 50000 initial + 20000 income.
+    expect(await walletBalance(walletDouble)).toBe(70000);
+
+    const text = await confirmError(proposed.draftId);
+    expect(text).toContain('Draft not available');
+    // The error names no draft payload content or ids beyond the generic text.
+    expect(text).not.toContain('20000');
+    expect(text).not.toContain(walletDouble);
+    expect(await transactionRows(proposed.transactionId)).toHaveLength(1);
+    expect(await walletBalance(walletDouble)).toBe(70000);
+  });
+
+  it('rejects an expired draft without posting anything', async () => {
+    const { draftId, transactionId } = await seedDraft(
+      { walletId: walletExpired },
+      { expiresAt: new Date(Date.now() - 60_000) }
+    );
+
+    const text = await confirmError(draftId);
+    expect(text).toContain('Draft not available');
+    expect(await transactionRows(transactionId)).toHaveLength(0);
+    // The claim predicate never matched, so the row is untouched.
+    expect((await draftRow(draftId)).consumedAt).toBeNull();
+  });
+
+  it('rejects a draft confirmed by another token or user and leaves it untouched', async () => {
+    const { draftId, transactionId } = await seedDraft({ walletId: walletForeign });
+
+    const text = await confirmError(draftId, ctxB);
+    expect(text).toContain('Draft not available');
+    expect(await transactionRows(transactionId)).toHaveLength(0);
+    expect((await draftRow(draftId)).consumedAt).toBeNull();
+  });
+
+  it('recovers a post-insert failure on retry with the same transaction id', async () => {
+    const proposed = await callOk({
+      type: 'expense',
+      amountIdr: 25000,
+      walletId: walletRecovery,
+      categoryId: catAExpense
+    });
+
+    const failingDb = failWalletUpdates(db);
+    let recoveryAttempts = 0;
+    // First recovery attempt fails (so the first confirm throws and releases
+    // the claim); the second really recalculates on the unwrapped database.
+    const flakyRecalculate = async (_db: Db, userId: string): Promise<void> => {
+      recoveryAttempts += 1;
+      if (recoveryAttempts === 1) {
+        throw new Error('simulated recovery failure');
+      }
+      await recalculateUserWalletBalances(db, userId);
+    };
+    const params = { userId: userA, tokenId: tokenA, draftId: proposed.draftId };
+
+    await expect(
+      confirmDraft(failingDb, params, { recalculate: flakyRecalculate })
+    ).rejects.toThrow(/Retry confirm_transaction/);
+
+    const recovered = await confirmDraft(failingDb, params, { recalculate: flakyRecalculate });
+    expect(recovered).toEqual({ transactionId: proposed.transactionId, recovered: true });
+    expect(await transactionRows(proposed.transactionId)).toHaveLength(1);
+    // Hand-computed: 100000 initial - 25000 expense.
+    expect(await walletBalance(walletRecovery)).toBe(75000);
+  });
+
+  it('releases the claim when the push fails before the insert, leaving no rows', async () => {
+    const { draftId, transactionId } = await seedDraft({
+      walletId: `mcp-write-missing-wallet-${userSuffix}`
+    });
+
+    const first = await confirmError(draftId);
+    expect(first).toContain('Retry confirm_transaction');
+    expect((await draftRow(draftId)).consumedAt).toBeNull();
+    expect(await transactionRows(transactionId)).toHaveLength(0);
+
+    // The draft payload is immutable, so a retry fails identically; the point
+    // is that it stays retryable and never leaves a partial row behind.
+    const second = await confirmError(draftId);
+    expect(second).toBe(first);
+    expect((await draftRow(draftId)).consumedAt).toBeNull();
+    expect(await transactionRows(transactionId)).toHaveLength(0);
   });
 });
