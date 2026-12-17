@@ -37,12 +37,22 @@ const catFood = `cat-food-${userSuffix}`;
 const catSalary = `cat-salary-${userSuffix}`;
 
 const txGroceries = `tx-groceries-${userSuffix}`;
+const txGroceriesSecond = `tx-groceries-2-${userSuffix}`;
+const txGroceriesOutside = `tx-groceries-out-${userSuffix}`;
 const txSalary = `tx-salary-${userSuffix}`;
 const txTransfer = `tx-transfer-${userSuffix}`;
 const txLunch = `tx-lunch-${userSuffix}`;
 const txForeignShared = txGroceries;
 const txForeignExtra = `tx-b-extra-${userSuffix}`;
 const budgetShared = `budget-shared-${userSuffix}`;
+// Only user B's budget carries this amount, so it pins budget isolation even
+// if the category join were scoped while the budget query was not.
+const BUDGET_FOREIGN_MARKER = '999000';
+
+interface TransactionsPage {
+  rows: { id: string; amountIdr: number }[];
+  total: number;
+}
 
 // Strings that only exist in user B's rows. Every tool's payload is
 // stringified once and checked against all of them, so a missing userId
@@ -234,6 +244,26 @@ describe.skipIf(!testDatabaseUrl)('mcp read tools (TEST_DATABASE_URL)', () => {
         transactionDate: new Date('2026-02-06T04:00:00.000Z')
       },
       {
+        id: txGroceriesSecond,
+        userId: userA,
+        walletId: walletMain,
+        categoryId: catFood,
+        amount: 15000,
+        type: 'expense',
+        notes: 'Weekly groceries run 2',
+        transactionDate: new Date('2026-02-04T06:00:00.000Z')
+      },
+      {
+        id: txGroceriesOutside,
+        userId: userA,
+        walletId: walletMain,
+        categoryId: catFood,
+        amount: 9000,
+        type: 'expense',
+        notes: 'Weekly groceries run outside',
+        transactionDate: new Date('2026-03-03T10:00:00.000Z')
+      },
+      {
         id: txLunch,
         userId: userA,
         walletId: walletBank,
@@ -327,6 +357,80 @@ describe.skipIf(!testDatabaseUrl)('mcp read tools (TEST_DATABASE_URL)', () => {
     expectSafeOutput(payload);
   });
 
+  it('list_transactions forwards month and pagination (page 1 vs 2, outside month excluded)', async () => {
+    const filters = {
+      timeZone: jakarta,
+      month: '2026-02',
+      type: 'expense',
+      search: 'groceries',
+      walletId: walletMain
+    };
+    const first = (await call(listTransactionsTool, {
+      ...filters,
+      page: 1,
+      pageSize: 1
+    })) as TransactionsPage;
+    const second = (await call(listTransactionsTool, {
+      ...filters,
+      page: 2,
+      pageSize: 1
+    })) as TransactionsPage;
+
+    expect(first).toEqual(
+      await listTransactions(db, { userId: userA, ...filters, page: 1, pageSize: 1 })
+    );
+    expect(second).toEqual(
+      await listTransactions(db, { userId: userA, ...filters, page: 2, pageSize: 1 })
+    );
+
+    // Different pages return different rows, and the month filter excludes
+    // the March row that the same search matches.
+    expect(first.rows).toHaveLength(1);
+    expect(second.rows).toHaveLength(1);
+    expect(first.rows[0]?.id).toBe(txGroceriesSecond);
+    expect(second.rows[0]?.id).toBe(txGroceries);
+    expect(first.total).toBe(2);
+
+    const withoutMonth = (await call(listTransactionsTool, {
+      ...filters,
+      month: undefined,
+      page: 1,
+      pageSize: 10
+    })) as TransactionsPage;
+    expect(withoutMonth.total).toBe(3);
+  });
+
+  it('pins list_transactions and get_overview defaults (Asia/Jakarta, page 1, pageSize 20)', async () => {
+    const page = await call(listTransactionsTool, {});
+    expect(page).toEqual(
+      await listTransactions(db, { userId: userA, timeZone: jakarta, page: 1, pageSize: 20 })
+    );
+
+    const overview = await call(getOverviewTool, {});
+    expect(overview).toEqual(await getOverview(db, { userId: userA, timeZone: jakarta }));
+  });
+
+  it('list_transactions mirrors page>1 with date range and category filters', async () => {
+    const input = {
+      timeZone: jakarta,
+      page: 1,
+      pageSize: 1,
+      dateFromISO: '2026-02-04T00:00:00.000Z',
+      dateToISO: '2026-02-28T23:59:59.999Z',
+      categoryId: catFood
+    };
+    const first = (await call(listTransactionsTool, input)) as TransactionsPage;
+    const second = (await call(listTransactionsTool, { ...input, page: 2 })) as TransactionsPage;
+
+    expect(first).toEqual(await listTransactions(db, { userId: userA, ...input }));
+    expect(second).toEqual(await listTransactions(db, { userId: userA, ...input, page: 2 }));
+
+    // Only the two catFood expenses inside the date window qualify; page 2
+    // returns the older one.
+    expect(first.rows[0]?.id).toBe(txGroceriesSecond);
+    expect(second.rows[0]?.id).toBe(txLunch);
+  });
+
   it('get_analytics mirrors getAnalytics for the same user and params', async () => {
     const payload = await call(getAnalyticsTool, { timeZone: jakarta, at: atFeb });
     expect(payload).toEqual(
@@ -341,6 +445,14 @@ describe.skipIf(!testDatabaseUrl)('mcp read tools (TEST_DATABASE_URL)', () => {
       await listBudgetsProgress(db, { userId: userA, timeZone: jakarta, nowISO: atFeb })
     );
     expectSafeOutput(payload);
+  });
+
+  it('list_budgets_progress never exposes user B budget amounts', async () => {
+    const payload = await call(listBudgetsProgressTool, { timeZone: jakarta, nowISO: atFeb });
+    expectSafeOutput(payload);
+    const text = JSON.stringify(payload);
+    expect(text).not.toContain(BUDGET_FOREIGN_MARKER);
+    expect(text).toContain('"amountIdr":10000');
   });
 
   it('list_wallets mirrors the getOverview wallet list', async () => {
@@ -381,6 +493,15 @@ describe.skipIf(!testDatabaseUrl)('mcp read tools (TEST_DATABASE_URL)', () => {
     const text = result.content[0]?.text ?? '';
     expect(text).toContain('page');
     expect(text).not.toContain('0');
+    expect(text.split('\n')).toHaveLength(1);
+  });
+
+  it('rejects pageSize above the 100 cap', async () => {
+    const result = await listTransactionsTool(ctx, { pageSize: 101 });
+    expect(result.isError).toBe(true);
+    const text = result.content[0]?.text ?? '';
+    expect(text).toContain('pageSize');
+    expect(text).not.toContain('101');
     expect(text.split('\n')).toHaveLength(1);
   });
 });
