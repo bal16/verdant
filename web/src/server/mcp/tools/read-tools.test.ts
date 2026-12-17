@@ -86,7 +86,8 @@ const expectSafeOutput = (payload: unknown): void => {
 
 describe('mcp read tool registry', () => {
   it('registers exactly the six read tools with read scope and no ping', () => {
-    const names = registeredTools.map((tool) => tool.name);
+    const readTools = registeredTools.filter((tool) => tool.requiredScope === 'read');
+    const names = readTools.map((tool) => tool.name);
     expect(names).toHaveLength(6);
     expect(names).toEqual(
       expect.arrayContaining([
@@ -105,13 +106,12 @@ describe('mcp read tool registry', () => {
     expect(names).not.toContain('ping');
   });
 
-  it('denies read_write-only tools to read tokens (no such tool exists yet)', () => {
-    // All v1 tools are read tools, so the read scope is allowed everywhere;
-    // this pins the future write-tool rule until Tasks 5/6 register one.
+  it('denies read_write-only tools to read tokens', () => {
     expect(isScopeAllowed('read', 'read')).toBe(true);
     expect(isScopeAllowed('read_write', 'read')).toBe(true);
     expect(isScopeAllowed('read', 'read_write')).toBe(false);
     expect(isScopeAllowed('read_write', 'read_write')).toBe(true);
+    expect(getRegisteredTool('propose_transaction')?.requiredScope).toBe('read_write');
   });
 });
 

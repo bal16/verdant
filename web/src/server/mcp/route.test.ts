@@ -154,7 +154,7 @@ describe.skipIf(!testDatabaseUrl)('MCP route (TEST_DATABASE_URL)', () => {
     const payload = await response.json();
     expect(Array.isArray(payload.result?.tools)).toBe(true);
     const toolNames = payload.result.tools.map((tool: { name: string }) => tool.name);
-    expect(toolNames).toHaveLength(6);
+    expect(toolNames).toHaveLength(7);
     expect(toolNames).toEqual(
       expect.arrayContaining([
         'get_analytics',
@@ -162,7 +162,8 @@ describe.skipIf(!testDatabaseUrl)('MCP route (TEST_DATABASE_URL)', () => {
         'list_budgets_progress',
         'list_categories',
         'list_transactions',
-        'list_wallets'
+        'list_wallets',
+        'propose_transaction'
       ])
     );
   });

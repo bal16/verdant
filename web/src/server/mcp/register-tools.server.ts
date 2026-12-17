@@ -17,6 +17,7 @@ import {
   type McpToolContext,
   type McpToolResult
 } from './tools/read-tools';
+import { mcpProposeTransactionSchema, proposeTransactionTool } from './tools/write-tools';
 
 // Re-exported so route code keeps one registry import surface.
 export type { McpToolContext, McpToolResult } from './tools/read-tools';
@@ -78,6 +79,14 @@ export const registeredTools: RegisteredTool[] = [
     inputSchema: listCategoriesInputSchema,
     requiredScope: 'read',
     handler: listCategoriesTool
+  },
+  {
+    name: 'propose_transaction',
+    description:
+      'Create a DRAFT transaction (no money moves yet): validates type, IDR integer amount, wallet/category ownership and transfer rules, then returns draftId, transactionId and expiresAt (10-minute TTL). Call confirm_transaction with the draftId to post it. Amounts are IDR integers.',
+    inputSchema: mcpProposeTransactionSchema,
+    requiredScope: 'read_write',
+    handler: proposeTransactionTool
   }
 ];
 
