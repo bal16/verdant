@@ -20,7 +20,8 @@ export function SettingsNav() {
       title: copy.settings.navNotifications,
       url: '/dashboard/settings/notifications',
       icon: Icons.notification
-    }
+    },
+    { title: copy.settings.navTokens, url: '/dashboard/settings/tokens', icon: Icons.lock }
   ] as const;
 
   return (

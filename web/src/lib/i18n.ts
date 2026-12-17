@@ -83,8 +83,10 @@ export interface WebCopy {
     navAccount: string;
     navAppearance: string;
     navNotifications: string;
+    navTokens: string;
     profileDocumentTitle: string;
     accountDocumentTitle: string;
+    tokensDocumentTitle: string;
     profile: {
       title: string;
       description: string;
@@ -132,6 +134,57 @@ export interface WebCopy {
       deleteConfirmLabel: string;
       deleteConfirmButton: string;
       deleteFailedToast: string;
+    };
+    tokens: {
+      title: string;
+      description: string;
+      createButton: string;
+      loading: string;
+      empty: string;
+      nameColumn: string;
+      scopeColumn: string;
+      createdAtColumn: string;
+      expiresAtColumn: string;
+      lastUsedColumn: string;
+      statusColumn: string;
+      actionsColumn: string;
+      neverExpires: string;
+      neverUsed: string;
+      statusActive: string;
+      statusExpired: string;
+      statusRevoked: string;
+      scopeRead: string;
+      scopeReadWrite: string;
+      revokeButton: string;
+      revokeDialogTitle: string;
+      revokeDialogDescription: string;
+      revokeConfirm: string;
+      revokedToast: string;
+      revokeFailedToast: string;
+      tokenNotRevokedToast: string;
+      createDialogTitle: string;
+      createDialogDescription: string;
+      nameLabel: string;
+      namePlaceholder: string;
+      nameRequired: string;
+      nameTooLong: string;
+      scopeLabel: string;
+      scopeDescription: string;
+      expiryLabel: string;
+      expiryOneYear: string;
+      expiryThirtyDays: string;
+      expiryNever: string;
+      createSubmit: string;
+      createdToast: string;
+      createFailedToast: string;
+      revealDialogTitle: string;
+      revealDialogDescription: string;
+      revealWarning: string;
+      privacyWarning: string;
+      copyButton: string;
+      copiedButton: string;
+      copyHint: string;
+      doneButton: string;
     };
   };
   overview: {
@@ -319,8 +372,10 @@ const en: WebCopy = {
     navAccount: 'Account',
     navAppearance: 'Appearance',
     navNotifications: 'Notifications',
+    navTokens: 'API tokens',
     profileDocumentTitle: 'SpendSense: Profile settings',
     accountDocumentTitle: 'SpendSense: Account settings',
+    tokensDocumentTitle: 'SpendSense: API tokens',
     profile: {
       title: 'Profile',
       description: 'This is how others will see you on the site.',
@@ -372,6 +427,62 @@ const en: WebCopy = {
       deleteConfirmLabel: 'Type {word} to confirm',
       deleteConfirmButton: 'Delete account',
       deleteFailedToast: 'Could not delete your account. Please try again.'
+    },
+    tokens: {
+      title: 'API tokens',
+      description:
+        'Personal access tokens let your AI assistant read and add SpendSense data through MCP.',
+      createButton: 'Create token',
+      loading: 'Loading tokens…',
+      empty: 'No API tokens yet.',
+      nameColumn: 'Name',
+      scopeColumn: 'Scope',
+      createdAtColumn: 'Created',
+      expiresAtColumn: 'Expires',
+      lastUsedColumn: 'Last used',
+      statusColumn: 'Status',
+      actionsColumn: 'Actions',
+      neverExpires: 'Never',
+      neverUsed: 'Never used',
+      statusActive: 'Active',
+      statusExpired: 'Expired',
+      statusRevoked: 'Revoked',
+      scopeRead: 'Read',
+      scopeReadWrite: 'Read & write',
+      revokeButton: 'Revoke',
+      revokeDialogTitle: 'Revoke this token?',
+      revokeDialogDescription:
+        'Applications using this token lose access immediately. This cannot be undone.',
+      revokeConfirm: 'Revoke token',
+      revokedToast: 'Token revoked',
+      revokeFailedToast: 'Could not revoke this token. Please try again.',
+      tokenNotRevokedToast: 'This token was already revoked.',
+      createDialogTitle: 'Create API token',
+      createDialogDescription: 'Give the token a name and choose what it may do.',
+      nameLabel: 'Name',
+      namePlaceholder: 'e.g. Claude Desktop',
+      nameRequired: 'Name must not be empty.',
+      nameTooLong: 'Name must be at most 60 characters.',
+      scopeLabel: 'Scope',
+      scopeDescription:
+        'Read allows querying data. Read & write also allows adding transactions, always after an explicit confirmation.',
+      expiryLabel: 'Expiry',
+      expiryOneYear: '1 year',
+      expiryThirtyDays: '30 days',
+      expiryNever: 'Never',
+      createSubmit: 'Create token',
+      createdToast: 'Token created',
+      createFailedToast: 'Could not create this token. Please try again.',
+      revealDialogTitle: 'Copy your token now',
+      revealDialogDescription:
+        'This is the only time the token value is shown. Store it somewhere safe.',
+      revealWarning: 'You will not be able to see it again after closing this dialog.',
+      privacyWarning:
+        'Anything this token can read is sent to your AI client and may be processed by its model. Only connect clients you trust.',
+      copyButton: 'Copy',
+      copiedButton: 'Copied',
+      copyHint: 'Copy is unavailable here. Select the token text and copy it manually.',
+      doneButton: 'Done'
     }
   },
   overview: {
@@ -534,8 +645,10 @@ const id: WebCopy = {
     navAccount: 'Akun',
     navAppearance: 'Tampilan',
     navNotifications: 'Notifikasi',
+    navTokens: 'Token API',
     profileDocumentTitle: 'SpendSense: Pengaturan profil',
     accountDocumentTitle: 'SpendSense: Pengaturan akun',
+    tokensDocumentTitle: 'SpendSense: Token API',
     profile: {
       title: 'Profil',
       description: 'Beginilah orang lain melihat Anda di situs ini.',
@@ -587,6 +700,62 @@ const id: WebCopy = {
       deleteConfirmLabel: 'Ketik {word} untuk konfirmasi',
       deleteConfirmButton: 'Hapus akun',
       deleteFailedToast: 'Tidak dapat menghapus akun Anda. Silakan coba lagi.'
+    },
+    tokens: {
+      title: 'Token API',
+      description:
+        'Token akses pribadi memungkinkan asisten AI Anda membaca dan menambah data SpendSense melalui MCP.',
+      createButton: 'Buat token',
+      loading: 'Memuat token…',
+      empty: 'Belum ada token API.',
+      nameColumn: 'Nama',
+      scopeColumn: 'Cakupan',
+      createdAtColumn: 'Dibuat',
+      expiresAtColumn: 'Berakhir',
+      lastUsedColumn: 'Terakhir dipakai',
+      statusColumn: 'Status',
+      actionsColumn: 'Aksi',
+      neverExpires: 'Tidak pernah',
+      neverUsed: 'Belum pernah',
+      statusActive: 'Aktif',
+      statusExpired: 'Kedaluwarsa',
+      statusRevoked: 'Dicabut',
+      scopeRead: 'Baca',
+      scopeReadWrite: 'Baca & tulis',
+      revokeButton: 'Cabut',
+      revokeDialogTitle: 'Cabut token ini?',
+      revokeDialogDescription:
+        'Aplikasi yang memakai token ini langsung kehilangan akses. Tindakan ini tidak dapat dibatalkan.',
+      revokeConfirm: 'Cabut token',
+      revokedToast: 'Token dicabut',
+      revokeFailedToast: 'Tidak dapat mencabut token ini. Silakan coba lagi.',
+      tokenNotRevokedToast: 'Token ini sudah dicabut.',
+      createDialogTitle: 'Buat token API',
+      createDialogDescription: 'Beri nama token dan pilih apa yang boleh dilakukannya.',
+      nameLabel: 'Nama',
+      namePlaceholder: 'mis. Claude Desktop',
+      nameRequired: 'Nama tidak boleh kosong.',
+      nameTooLong: 'Nama maksimal 60 karakter.',
+      scopeLabel: 'Cakupan',
+      scopeDescription:
+        'Baca mengizinkan mengambil data. Baca & tulis juga mengizinkan menambah transaksi, selalu setelah konfirmasi eksplisit.',
+      expiryLabel: 'Masa berlaku',
+      expiryOneYear: '1 tahun',
+      expiryThirtyDays: '30 hari',
+      expiryNever: 'Tidak pernah',
+      createSubmit: 'Buat token',
+      createdToast: 'Token dibuat',
+      createFailedToast: 'Tidak dapat membuat token ini. Silakan coba lagi.',
+      revealDialogTitle: 'Salin token Anda sekarang',
+      revealDialogDescription:
+        'Ini satu-satunya kali nilai token ditampilkan. Simpan di tempat yang aman.',
+      revealWarning: 'Anda tidak akan bisa melihatnya lagi setelah dialog ini ditutup.',
+      privacyWarning:
+        'Apa pun yang bisa dibaca token ini dikirim ke klien AI Anda dan dapat diproses oleh modelnya. Hanya hubungkan klien yang Anda percaya.',
+      copyButton: 'Salin',
+      copiedButton: 'Tersalin',
+      copyHint: 'Salin tidak tersedia di sini. Pilih teks token dan salin manual.',
+      doneButton: 'Selesai'
     }
   },
   overview: {
