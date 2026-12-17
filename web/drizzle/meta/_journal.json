@@ -15,6 +15,13 @@
       "when": 1797403955782,
       "tag": "0001_keen_trauma",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797542055104,
+      "tag": "0002_common_proteus",
+      "breakpoints": true
     }
   ]
 }

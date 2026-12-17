@@ -5,6 +5,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -337,4 +338,88 @@ export const tombstones = pgTable(
     primaryKey({ columns: [table.userId, table.id] }),
     index('tombstones_user_id_server_revision_idx').on(table.userId, table.serverRevision)
   ]
+);
+
+// --- MCP server state (personal access tokens, drafts, audit, rate limits) ---
+//
+// MCP clients authenticate with a bearer personal access token. Only the
+// SHA-256 hash and the last four characters are stored: the plaintext value
+// exists once in the create response and can never be recovered from here.
+// Revocation is a soft `revokedAt` stamp so audit rows keep pointing at the
+// token that produced them.
+export const mcpTokens = pgTable(
+  'mcp_tokens',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    tokenLast4: text('token_last4').notNull(),
+    scope: text('scope', { enum: ['read', 'read_write'] }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true })
+  },
+  (table) => [index('mcp_tokens_user_id_idx').on(table.userId)]
+);
+
+// Two-phase write drafts: `propose_transaction` stores the validated payload
+// and a pre-generated transaction id; `confirm_transaction` claims the row
+// once (`consumedAt`) and applies it through the sync-push path. The 10-minute
+// TTL bounds how long an unconfirmed proposal can live.
+export const mcpDrafts = pgTable(
+  'mcp_drafts',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    tokenId: text('token_id')
+      .notNull()
+      .references(() => mcpTokens.id, { onDelete: 'cascade' }),
+    payload: jsonb('payload').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true })
+  },
+  (table) => [index('mcp_drafts_expires_at_idx').on(table.expiresAt)]
+);
+
+// One row per MCP tool call. Metadata only by design (tool, status, row
+// count, error name): financial payloads, notes and token material must
+// never be written here. `tokenId` is set null on token deletion so audit
+// history outlives the token it describes.
+export const mcpAudit = pgTable(
+  'mcp_audit',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    tokenId: text('token_id').references(() => mcpTokens.id, { onDelete: 'set null' }),
+    tool: text('tool').notNull(),
+    at: timestamp('at', { withTimezone: true }).defaultNow().notNull(),
+    status: text('status', { enum: ['ok', 'error'] }).notNull(),
+    rowCount: integer('row_count'),
+    errorName: text('error_name')
+  },
+  (table) => [index('mcp_audit_user_id_at_idx').on(table.userId, table.at)]
+);
+
+// Fixed one-minute window counter per token. The composite PK is the
+// upsert conflict target, so concurrent requests serialize on one row
+// and the increment stays atomic across Worker isolates.
+export const mcpRateLimits = pgTable(
+  'mcp_rate_limits',
+  {
+    tokenId: text('token_id')
+      .notNull()
+      .references(() => mcpTokens.id, { onDelete: 'cascade' }),
+    windowStart: timestamp('window_start', { withTimezone: true }).notNull(),
+    count: integer('count').notNull().default(0)
+  },
+  (table) => [primaryKey({ columns: [table.tokenId, table.windowStart] })]
 );
