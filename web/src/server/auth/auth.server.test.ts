@@ -89,6 +89,32 @@ describe('getAuth cache (M3)', () => {
   });
 });
 
+// M1: the mobile app signs in through the Expo client plugin, which
+// needs the server-side expo() plugin (proxy route + origin/cookie
+// handoff) and the app's deep-link scheme in trustedOrigins. This
+// probe needs no DB: the proxy route validates the authorizationURL
+// before any query, so a mounted route answers 400 while an unmounted
+// one answers 404.
+describe('expo mobile sign-in (M1)', () => {
+  it('trusts the app deep-link scheme', async () => {
+    const auth = createAuth(dummyConfig);
+    const context = await auth.$context;
+    expect(context.trustedOrigins).toContain('spendsense://');
+  });
+
+  it('mounts the expo-authorization-proxy route', async () => {
+    const auth = createAuth(dummyConfig);
+    const response = await auth.handler(
+      new Request(
+        'http://localhost:3000/api/auth/expo-authorization-proxy?authorizationURL=https%3A%2F%2Faccounts.example.com%2Fo%2Foauth2%2Fauth'
+      )
+    );
+    // 400 (invalid authorizationURL), not 404: the route exists and
+    // rejected the untrusted URL before any DB lookup.
+    expect(response.status).toBe(400);
+  });
+});
+
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 // Construction-only proof with dummy local credentials: the instance

@@ -1,3 +1,4 @@
+import { expo } from '@better-auth/expo';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { betterAuth } from 'better-auth';
@@ -90,6 +91,19 @@ export const createAuth = (config: AuthConfig, db?: Db) => {
   return betterAuth({
     baseURL: normalized.baseURL,
     secret: normalized.betterAuthSecret,
+    // Static config, not env: the mobile app's own deep-link scheme
+    // (app.json expo.scheme). The Expo client redirects the OAuth
+    // callback back into the app through it, and Better Auth only
+    // redirects to trusted origins. In development the expo() plugin
+    // additionally trusts the exp:// origin itself (verified in
+    // @better-auth/expo 1.7.30 dist/index.js init()).
+    trustedOrigins: ['spendsense://'],
+    // WHY the Expo server plugin: the mobile client (expoClient) signs
+    // in through /expo-authorization-proxy, which this plugin mounts,
+    // and the plugin also overrides the expo-origin header and appends
+    // the session cookie to the deep-link callback. Without it the
+    // mobile Google sign-in cannot complete.
+    plugins: [expo()],
     database: drizzleAdapter(database, {
       provider: 'pg',
       schema: {
