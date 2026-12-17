@@ -30,6 +30,7 @@
     "@base-ui/utils": "0.5.0",
     "@better-auth/expo": "1.7.30",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@neondatabase/serverless": "^1.2.2",
     "@phosphor-icons/react": "^2.1.10",
     "@shadcn/helpers": "^0.3.0",

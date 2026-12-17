@@ -14,6 +14,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as MaintenanceRouteImport } from './routes/maintenance'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as AuthIndexRouteImport } from './routes/auth/index'
 import { Route as AuthSignInRouteImport } from './routes/auth/sign-in'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
@@ -56,6 +57,11 @@ const MaintenanceRoute = MaintenanceRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMcpRoute = ApiMcpRouteImport.update({
+  id: '/api/mcp',
+  path: '/api/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthIndexRoute = AuthIndexRouteImport.update({
@@ -159,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteWithChildren
   '/maintenance': typeof MaintenanceRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/mcp': typeof ApiMcpRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/budgets': typeof DashboardBudgetsRoute
@@ -182,6 +189,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/maintenance': typeof MaintenanceRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/mcp': typeof ApiMcpRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/budgets': typeof DashboardBudgetsRoute
@@ -207,6 +215,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteWithChildren
   '/maintenance': typeof MaintenanceRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/mcp': typeof ApiMcpRoute
   '/auth/sign-in': typeof AuthSignInRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/budgets': typeof DashboardBudgetsRoute
@@ -234,6 +243,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/maintenance'
     | '/api/health'
+    | '/api/mcp'
     | '/auth/sign-in'
     | '/dashboard/analytics'
     | '/dashboard/budgets'
@@ -257,6 +267,7 @@ export interface FileRouteTypes {
     | '/'
     | '/maintenance'
     | '/api/health'
+    | '/api/mcp'
     | '/auth/sign-in'
     | '/dashboard/analytics'
     | '/dashboard/budgets'
@@ -281,6 +292,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/maintenance'
     | '/api/health'
+    | '/api/mcp'
     | '/auth/sign-in'
     | '/dashboard/analytics'
     | '/dashboard/budgets'
@@ -307,6 +319,7 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRouteWithChildren
   MaintenanceRoute: typeof MaintenanceRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiMcpRoute: typeof ApiMcpRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiSyncPullRoute: typeof ApiSyncPullRoute
   ApiSyncPushRoute: typeof ApiSyncPushRoute
@@ -347,6 +360,13 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mcp': {
+      id: '/api/mcp'
+      path: '/api/mcp'
+      fullPath: '/api/mcp'
+      preLoaderRoute: typeof ApiMcpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/': {
@@ -541,6 +561,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRouteWithChildren,
   MaintenanceRoute: MaintenanceRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiMcpRoute: ApiMcpRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiSyncPullRoute: ApiSyncPullRoute,
   ApiSyncPushRoute: ApiSyncPushRoute,
