@@ -26,6 +26,7 @@ const userSuffix = `${process.pid}-${Date.now()}`;
 const userA = `mcp-write-a-${userSuffix}`;
 const userB = `mcp-write-b-${userSuffix}`;
 const tokenA = `mcp-write-token-a-${userSuffix}`;
+const tokenA2 = `mcp-write-token-a2-${userSuffix}`;
 const tokenB = `mcp-write-token-b-${userSuffix}`;
 const walletA = `mcp-write-wallet-a-${userSuffix}`;
 const walletA2 = `mcp-write-wallet-a2-${userSuffix}`;
@@ -94,6 +95,7 @@ describe.skipIf(!testDatabaseUrl)('mcp propose transaction tool (TEST_DATABASE_U
   let pool: Pool;
   let db: NodePgDatabase<typeof schema>;
   let ctx: McpToolContext;
+  let ctxA2: McpToolContext;
   let ctxB: McpToolContext;
 
   const draftRows = async () => db.select().from(schema.mcpDrafts);
@@ -199,6 +201,10 @@ describe.skipIf(!testDatabaseUrl)('mcp propose transaction tool (TEST_DATABASE_U
       db,
       auth: { userId: userA, tokenId: tokenA, scope: 'read_write' }
     };
+    ctxA2 = {
+      db,
+      auth: { userId: userA, tokenId: tokenA2, scope: 'read_write' }
+    };
     ctxB = {
       db,
       auth: { userId: userB, tokenId: tokenB, scope: 'read_write' }
@@ -224,6 +230,14 @@ describe.skipIf(!testDatabaseUrl)('mcp propose transaction tool (TEST_DATABASE_U
         name: 'Write token B',
         tokenHash: fakeTokenHash('token-b'),
         tokenLast4: 'bbbb',
+        scope: 'read_write'
+      },
+      {
+        id: tokenA2,
+        userId: userA,
+        name: 'Write token A2',
+        tokenHash: fakeTokenHash('token-a2'),
+        tokenLast4: 'a2a2',
         scope: 'read_write'
       }
     ]);
@@ -681,11 +695,18 @@ describe.skipIf(!testDatabaseUrl)('mcp propose transaction tool (TEST_DATABASE_U
     expect((await draftRow(draftId)).consumedAt).toBeNull();
   });
 
-  it('rejects a draft confirmed by another token or user and leaves it untouched', async () => {
+  it('rejects a draft confirmed by another user or another token and leaves it untouched', async () => {
     const { draftId, transactionId } = await seedDraft({ walletId: walletForeign });
 
     const text = await confirmError(draftId, ctxB);
     expect(text).toContain('Draft not available');
+    expect(await transactionRows(transactionId)).toHaveLength(0);
+    expect((await draftRow(draftId)).consumedAt).toBeNull();
+
+    // Same user, different token: isolates the claim's tokenId predicate
+    // (the ctxB case above changes userId and tokenId together).
+    const sameUserText = await confirmError(draftId, ctxA2);
+    expect(sameUserText).toBe(text);
     expect(await transactionRows(transactionId)).toHaveLength(0);
     expect((await draftRow(draftId)).consumedAt).toBeNull();
   });
@@ -713,7 +734,9 @@ describe.skipIf(!testDatabaseUrl)('mcp propose transaction tool (TEST_DATABASE_U
 
     await expect(
       confirmDraft(failingDb, params, { recalculate: flakyRecalculate })
-    ).rejects.toThrow(/Retry confirm_transaction/);
+    ).rejects.toThrow(
+      'Transaction saved but balance recalculation failed; the draft was released. Retry confirm_transaction with the same draftId.'
+    );
 
     const recovered = await confirmDraft(failingDb, params, { recalculate: flakyRecalculate });
     expect(recovered).toEqual({ transactionId: proposed.transactionId, recovered: true });

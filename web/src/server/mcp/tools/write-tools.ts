@@ -237,6 +237,10 @@ const DRAFT_UNAVAILABLE_MESSAGE =
   'Draft not available: it may have expired, been used, or belong to another token. Nothing was posted; call propose_transaction to create a new draft.';
 const CONFIRM_RETRY_MESSAGE =
   'Confirmation failed and nothing was saved; the draft was released. Retry confirm_transaction with the same draftId.';
+// Distinct from CONFIRM_RETRY_MESSAGE: in this branch the transaction row IS
+// already saved (only the balance is stale), so a model must not re-propose.
+const CONFIRM_RECALC_RETRY_MESSAGE =
+  'Transaction saved but balance recalculation failed; the draft was released. Retry confirm_transaction with the same draftId.';
 const CONFIRM_FAILED_MESSAGE = 'Tool failed: could not confirm draft.';
 
 // Internal marker so the tool wrapper can return these fixed messages while
@@ -248,7 +252,7 @@ class ConfirmDraftError extends Error {
   }
 }
 
-export interface ConfirmDraftDeps {
+interface ConfirmDraftDeps {
   // Test seam ONLY: the recovery recalculation can be made to fail to pin the
   // release-and-retry contract. Production callers never pass it.
   recalculate?: (db: Db, userId: string) => Promise<void>;
@@ -284,7 +288,9 @@ export const confirmDraft = async (
   const recalculate = deps.recalculate ?? recalculateUserWalletBalances;
 
   // Atomic claim: only this user's unused, unexpired draft for this token.
-  // `now()` is the DATABASE clock, matching the TTL written by propose.
+  // The expiry check uses the DATABASE clock while propose computed expiresAt
+  // from the application clock, so the effective TTL is exact up to skew
+  // between the two clocks.
   const [claimed] = await db
     .update(mcpDrafts)
     .set({ consumedAt: sql`now()` })
@@ -353,7 +359,7 @@ export const confirmDraft = async (
         await recalculate(db, params.userId);
       } catch {
         await releaseDraftClaim(db, params);
-        throw new ConfirmDraftError(CONFIRM_RETRY_MESSAGE);
+        throw new ConfirmDraftError(CONFIRM_RECALC_RETRY_MESSAGE);
       }
       return { transactionId: payload.transactionId, recovered: true };
     }
