@@ -5,7 +5,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { handleMcpRequest } from '@/routes/api/mcp';
 import * as schema from '../db/schema';
-import { consumeRateLimit } from './rate-limit.server';
 import { createToken, revokeToken, type CreatedToken } from './token.server';
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -158,24 +157,30 @@ describe.skipIf(!testDatabaseUrl)('MCP route (TEST_DATABASE_URL)', () => {
   });
 
   it('rate-limits the 61st request in a minute and keeps other tokens independent', async () => {
-    // Stay clear of a minute boundary so the pre-filled window is still
-    // the window the HTTP request lands in.
-    while (new Date().getSeconds() >= 57) {
-      await new Promise((resolve) => setTimeout(resolve, 250));
+    // Seed the current window with ONE upsert instead of 60 round trips. If
+    // the minute rolls between seeding and the request, the request lands in
+    // a fresh window (count 1); reseed that window and retry instead of
+    // sleeping until a safe second.
+    let limited: Response | undefined;
+    for (let attempt = 0; attempt < 3 && limited?.status !== 429; attempt += 1) {
+      const now = new Date();
+      const windowStart = new Date(Math.floor(now.getTime() / 60_000) * 60_000);
+      await db
+        .insert(schema.mcpRateLimits)
+        .values({ tokenId: rateToken.id, windowStart, count: 60 })
+        .onConflictDoUpdate({
+          target: [schema.mcpRateLimits.tokenId, schema.mcpRateLimits.windowStart],
+          set: { count: 60 }
+        });
+
+      limited = await handleMcpRequest(
+        rpcRequest(rateToken.plaintext, toolsListBody, versionHeaders)
+      );
     }
 
-    const now = new Date();
-    for (let request = 0; request < 60; request += 1) {
-      const { allowed } = await consumeRateLimit(db, { tokenId: rateToken.id, now });
-      expect(allowed).toBe(true);
-    }
-
-    const limited = await handleMcpRequest(
-      rpcRequest(rateToken.plaintext, toolsListBody, versionHeaders)
-    );
-    expect(limited.status).toBe(429);
-    await expect(limited.json()).resolves.toEqual({ error: 'Too Many Requests' });
-    const retryAfter = Number(limited.headers.get('retry-after'));
+    expect(limited?.status).toBe(429);
+    await expect(limited?.json()).resolves.toEqual({ error: 'Too Many Requests' });
+    const retryAfter = Number(limited?.headers.get('retry-after'));
     expect(Number.isInteger(retryAfter)).toBe(true);
     expect(retryAfter).toBeGreaterThan(0);
     expect(retryAfter).toBeLessThanOrEqual(60);

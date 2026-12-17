@@ -144,6 +144,28 @@ describe.skipIf(!testDatabaseUrl)('mcp token core (TEST_DATABASE_URL)', () => {
     expect(row.name).toBe('y'.repeat(60));
   });
 
+  it('createToken rejects an unparseable or absurdly distant expiry', async () => {
+    const base = { userId: userA, scope: 'read' as const };
+
+    await expect(
+      createToken(db, { ...base, name: 'Bad expiry', expiresAt: new Date(Number.NaN) })
+    ).rejects.toThrow(/Invalid token expiry/);
+    await expect(
+      createToken(db, {
+        ...base,
+        name: 'Far expiry',
+        expiresAt: new Date(Date.now() + 11 * 365 * 24 * 60 * 60 * 1000)
+      })
+    ).rejects.toThrow(/Invalid token expiry/);
+
+    const near = await createToken(db, {
+      ...base,
+      name: 'Near expiry',
+      expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+    });
+    expect((await tokenRow(near.id)).expiresAt).not.toBeNull();
+  });
+
   it('createToken caps active tokens per user at 10', async () => {
     const base = { userId: userB, scope: 'read' as const, expiresAt: null };
     const created = [];

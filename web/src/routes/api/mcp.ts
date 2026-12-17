@@ -1,4 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { readRequestBody } from '@modelcontextprotocol/sdk/server/requestBody.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { createFileRoute } from '@tanstack/react-router';
@@ -36,13 +37,22 @@ const secondsToNextMinute = (now: Date): number =>
 
 // Reads the JSON-RPC body from a clone so the transport still owns the
 // original request stream, and remembers tools/call messages for audit.
+// The read is bounded by the SDK's own request-body limit (4 MiB): an
+// unbounded clone().json() would buffer and parse the whole body before the
+// transport's guard runs, so an oversized request could cost memory here
+// first. Over-limit bodies skip audit entirely; the transport still answers
+// them with its 413.
 const collectPendingToolCalls = async (request: Request): Promise<PendingToolCall[]> => {
   if (request.method !== 'POST') {
     return [];
   }
   try {
-    const body: unknown = await request.clone().json();
-    const messages = Array.isArray(body) ? body : [body];
+    const body = await readRequestBody(request.clone());
+    if (body.tooLarge || body.text === '') {
+      return [];
+    }
+    const parsed: unknown = JSON.parse(body.text);
+    const messages = Array.isArray(parsed) ? parsed : [parsed];
     return messages.flatMap((message) => {
       if (!message || typeof message !== 'object') {
         return [];

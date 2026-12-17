@@ -35,6 +35,24 @@ const TOKEN_PREFIX = 'sss_';
 const TOKEN_RANDOM_BYTES = 32;
 export const MAX_TOKEN_NAME_LENGTH = 60;
 export const MAX_ACTIVE_TOKENS_PER_USER = 10;
+// Sanity ceiling for caller-supplied expiry dates. The dashboard only offers
+// days, but createToken is a public core: an unbounded integer overflows Date
+// (Invalid Date) and would otherwise mint effectively immortal tokens. Ten
+// years is far beyond any real choice, so anything later is a caller bug.
+export const MAX_TOKEN_EXPIRY_MS = 10 * 365 * 24 * 60 * 60 * 1000;
+
+const assertValidExpiry = (expiresAt: Date | null): void => {
+  if (expiresAt === null) {
+    return;
+  }
+  const time = expiresAt.getTime();
+  if (!Number.isFinite(time)) {
+    throw new Error('Invalid token expiry.');
+  }
+  if (time > Date.now() + MAX_TOKEN_EXPIRY_MS) {
+    throw new Error('Invalid token expiry: at most 10 years in the future.');
+  }
+};
 
 const toBase64Url = (bytes: Uint8Array): string => {
   let binary = '';
@@ -67,6 +85,8 @@ export const createToken = async (
   if (name.length > MAX_TOKEN_NAME_LENGTH) {
     throw new Error(`Token name must be at most ${MAX_TOKEN_NAME_LENGTH} characters.`);
   }
+  // Cheap shape checks run before the active-token count query.
+  assertValidExpiry(params.expiresAt);
 
   // The cap is advisory: two concurrent creates can both read the same
   // count before either inserts. A hard cap would need a per-user lock,
