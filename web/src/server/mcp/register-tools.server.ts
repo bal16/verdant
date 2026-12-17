@@ -1,21 +1,25 @@
 import { z } from 'zod';
 
-import type { Db } from '../db/client.server';
-import type { McpAuthContext } from './auth-context.server';
 import type { McpTokenScope } from './token.server';
+import {
+  getAnalyticsInputSchema,
+  getAnalyticsTool,
+  getOverviewInputSchema,
+  getOverviewTool,
+  listBudgetsProgressInputSchema,
+  listBudgetsProgressTool,
+  listCategoriesInputSchema,
+  listCategoriesTool,
+  listTransactionsInputSchema,
+  listTransactionsTool,
+  listWalletsInputSchema,
+  listWalletsTool,
+  type McpToolContext,
+  type McpToolResult
+} from './tools/read-tools';
 
-// Everything a tool handler receives: the request's Db plus the owner
-// context resolved from the bearer token. Tools never take a userId from
-// their input.
-export interface McpToolContext {
-  db: Db;
-  auth: McpAuthContext;
-}
-
-export interface McpToolResult {
-  content: { type: 'text'; text: string }[];
-  isError?: boolean;
-}
+// Re-exported so route code keeps one registry import surface.
+export type { McpToolContext, McpToolResult } from './tools/read-tools';
 
 export interface RegisteredTool {
   name: string;
@@ -25,17 +29,57 @@ export interface RegisteredTool {
   handler: (ctx: McpToolContext, input: unknown) => Promise<McpToolResult>;
 }
 
-// Placeholder tool used only by the Task 3 transport/route tests; Task 4
-// removes it when the six read tools are registered.
-const pingTool: RegisteredTool = {
-  name: 'ping',
-  description: 'Health check. Returns a short pong text.',
-  inputSchema: z.object({}),
-  requiredScope: 'read',
-  handler: async () => ({ content: [{ type: 'text', text: 'pong' }] })
-};
-
-export const registeredTools: RegisteredTool[] = [pingTool];
+// The MCP tool surface. Descriptions are English, concise, and state the IDR
+// integer unit so the model formats amounts correctly.
+export const registeredTools: RegisteredTool[] = [
+  {
+    name: 'get_overview',
+    description:
+      'Read the dashboard overview: total balance, wallets, and current/previous month cashflow. Amounts are IDR integers. Optional timeZone (IANA, default Asia/Jakarta) and at (full ISO instant) pin the period.',
+    inputSchema: getOverviewInputSchema,
+    requiredScope: 'read',
+    handler: getOverviewTool
+  },
+  {
+    name: 'list_transactions',
+    description:
+      'List transactions with optional filters: month (YYYY-MM), dateFromISO/dateToISO, walletId, categoryId, type (income/expense/transfer), notes search, and page/pageSize. Amounts are IDR integers.',
+    inputSchema: listTransactionsInputSchema,
+    requiredScope: 'read',
+    handler: listTransactionsTool
+  },
+  {
+    name: 'get_analytics',
+    description:
+      'Read analytics: 8-week income/expense trend, Monday-first weekday expense totals, current/previous cashflow, and expense category breakdown. Amounts are IDR integers. Optional timeZone and at.',
+    inputSchema: getAnalyticsInputSchema,
+    requiredScope: 'read',
+    handler: getAnalyticsTool
+  },
+  {
+    name: 'list_budgets_progress',
+    description:
+      'List budgets overlapping the month of nowISO with amount, spent, percent, and status (under/near/over). Amounts are IDR integers. Optional timeZone (default Asia/Jakarta) and nowISO.',
+    inputSchema: listBudgetsProgressInputSchema,
+    requiredScope: 'read',
+    handler: listBudgetsProgressTool
+  },
+  {
+    name: 'list_wallets',
+    description:
+      'List wallets (id, name, type, icon, balance). Amounts are IDR integers. Optional timeZone for the overview period math.',
+    inputSchema: listWalletsInputSchema,
+    requiredScope: 'read',
+    handler: listWalletsTool
+  },
+  {
+    name: 'list_categories',
+    description: 'List transaction categories (id, name, type, icon, color).',
+    inputSchema: listCategoriesInputSchema,
+    requiredScope: 'read',
+    handler: listCategoriesTool
+  }
+];
 
 export const getRegisteredTool = (name: string): RegisteredTool | undefined =>
   registeredTools.find((tool) => tool.name === name);

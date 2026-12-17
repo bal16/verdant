@@ -82,8 +82,9 @@ const asMessages = (payload: unknown): JsonRpcResponseMessage[] =>
   (Array.isArray(payload) ? payload : [payload]) as JsonRpcResponseMessage[];
 
 // One audit row per tools/call. Metadata only: tool name, status, row count
-// and error name. Task 3 defines ok rowCount as the number of returned
-// content blocks (ping = 1); Task 4 read tools refine it to rows returned.
+// and error name. For ok calls rowCount is the number of returned content
+// blocks (one JSON text block per tool call); the audit table deliberately
+// holds metadata only, so it never parses payload content out of the response.
 const writeToolCallAudits = async (
   db: Db,
   auth: McpAuthContext,

@@ -153,7 +153,18 @@ describe.skipIf(!testDatabaseUrl)('MCP route (TEST_DATABASE_URL)', () => {
     expect(response.status).toBe(200);
     const payload = await response.json();
     expect(Array.isArray(payload.result?.tools)).toBe(true);
-    expect(payload.result.tools.map((tool: { name: string }) => tool.name)).toContain('ping');
+    const toolNames = payload.result.tools.map((tool: { name: string }) => tool.name);
+    expect(toolNames).toHaveLength(6);
+    expect(toolNames).toEqual(
+      expect.arrayContaining([
+        'get_analytics',
+        'get_overview',
+        'list_budgets_progress',
+        'list_categories',
+        'list_transactions',
+        'list_wallets'
+      ])
+    );
   });
 
   it('rate-limits the 61st request in a minute and keeps other tokens independent', async () => {
@@ -213,18 +224,19 @@ describe.skipIf(!testDatabaseUrl)('MCP route (TEST_DATABASE_URL)', () => {
     expect(rows[0].errorName).toBeTruthy();
   });
 
-  it('records an ok audit row with rowCount for a successful ping call', async () => {
+  it('records an ok audit row with rowCount for a successful read tool call', async () => {
     const response = await handleMcpRequest(
-      rpcRequest(validToken.plaintext, toolCallBody(4, 'ping'), versionHeaders)
+      rpcRequest(validToken.plaintext, toolCallBody(4, 'list_categories'), versionHeaders)
     );
 
     expect(response.status).toBe(200);
     const payload = await response.json();
     expect(payload.error).toBeUndefined();
     expect(payload.result?.isError).not.toBe(true);
-    expect(payload.result?.content?.[0]).toMatchObject({ type: 'text', text: 'pong' });
+    expect(payload.result?.content?.[0]).toMatchObject({ type: 'text' });
+    expect(JSON.parse(payload.result.content[0].text)).toEqual([]);
 
-    const rows = await auditRows('ping');
+    const rows = await auditRows('list_categories');
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       tokenId: validToken.id,
