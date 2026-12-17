@@ -107,12 +107,15 @@ export const CloudSyncCard = () => {
       await runCloudSync("manual");
     } catch (err) {
       if (err instanceof CloudSyncError) {
-        if (err.code === "adoption-pending") {
-          await openAdoptionForSignedInUser();
-          return;
-        }
-        if (err.code === "identity-mismatch") {
-          await openIdentitySwitchForSignedInUser();
+        if (err.code === "adoption-pending" || err.code === "identity-mismatch") {
+          // A dialog replaces the generic failure line: drop the code
+          // runCloudSync recorded before intercepting it.
+          useCloudSyncStore.getState().setSyncingState({ lastError: null });
+          if (err.code === "adoption-pending") {
+            await openAdoptionForSignedInUser();
+          } else {
+            await openIdentitySwitchForSignedInUser();
+          }
           return;
         }
         if (err.code === "sync-in-progress") {
@@ -125,14 +128,21 @@ export const CloudSyncCard = () => {
 
   const runConnectFlow = async () => {
     const connectUser = await fetchSignedInUser();
-    if (!connectUser) return;
+    if (connectUser === undefined) return; // transport failure: already alerted
     const store = useCloudSyncStore.getState();
     const step = resolveConnectStep({
       storeMarker: store.cloudUserId,
-      signedInUserId: connectUser.id,
+      signedInUserId: connectUser?.id ?? null,
       hasLocalData: hasLocalFinancialData(),
       adoptionPending: store.adoptionPending,
     });
+    // Signed out resolves to "sign-in-required"; the `!connectUser` half
+    // only narrows the type for the dialog cases below. The identity
+    // marker is left untouched.
+    if (step === "sign-in-required" || !connectUser) {
+      Alert.alert(t("cloud_sign_in_required"));
+      return;
+    }
     switch (step) {
       case "adoption":
         openAdoptionDialog(connectUser);
@@ -140,15 +150,15 @@ export const CloudSyncCard = () => {
       case "identity-switch":
         openIdentitySwitchDialog(connectUser);
         return;
-      case "sign-in-required":
-        Alert.alert(t("cloud_sign_in_required"));
-        return;
       case "none":
         // No marker, or a marker for another (empty) account: rebind
         // from revision 0 and push everything (null watermark).
         if (store.cloudUserId !== connectUser.id) {
           store.setCloudUserId(connectUser.id);
           store.prepareFirstSync();
+          // A pending adoption belongs to the previous binding; clear it
+          // so a later manual sync cannot reopen a stale dialog.
+          store.setAdoptionPending(false);
         }
         await syncNow();
     }

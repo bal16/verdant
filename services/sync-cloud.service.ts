@@ -243,6 +243,24 @@ const pullAllPages = async (): Promise<{ pulled: number; truncated: boolean }> =
 };
 
 /**
+ * A pull that lands rows can race the index route: on a relaunch
+ * during the post-identity-switch pull, app/index.tsx memoizes
+ * `hasExistingData` before the pull imports anything and routes to
+ * onboarding, which never re-checks. Mirror the index bypass
+ * deterministically: once a pull has produced local wallets,
+ * onboarding is moot. Onboarding finalization inserts wallets in one
+ * transaction, so this cannot fire mid-onboarding without data.
+ */
+const reconcileOnboardingAfterPull = (): void => {
+  const walletCount = db.select({ value: count() }).from(Wallets).all()[0]?.value ?? 0;
+  if (walletCount === 0) return;
+  const settings = useSettingsStore.getState();
+  if (!settings.hasCompletedOnboarding) {
+    settings.setHasCompletedOnboarding(true);
+  }
+};
+
+/**
  * One full cloud sync cycle: pull → push delta → pull again.
  * Cursor and push watermark only advance past sub-steps that
  * already succeeded, so any failure leaves the next cycle able to
@@ -281,6 +299,9 @@ export const runCloudSync = async (
     }
 
     const pulledFirst = (await pullAllPages()).pulled;
+    if (pulledFirst > 0) {
+      reconcileOnboardingAfterPull();
+    }
 
     // WHY the watermark is captured BEFORE collecting (not at
     // response time): a row edited locally while the push is in
@@ -322,6 +343,9 @@ export const runCloudSync = async (
     useCloudSyncStore.getState().setPushWatermark(pushStartISO);
 
     const pulledSecond = await pullAllPages();
+    if (pulledSecond.pulled > 0) {
+      reconcileOnboardingAfterPull();
+    }
     // Honest last-synced: only stamp it when the closing pull
     // drained to completion; a bound-truncated pull may still
     // have server rows outstanding.
