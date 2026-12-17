@@ -39,8 +39,9 @@ describe('mcp propose transaction registry', () => {
   });
 
   it('denies the write scope to read tokens', () => {
-    // Registry dispatch lives in the route's (non-exported) createMcpServer,
-    // so the scope decision is asserted at the helper it calls.
+    // The SDK dispatch closure is internal to the route module, so the scope
+    // decision is asserted at the helper it calls; the end-to-end denial
+    // through the exported handleMcpRequest lives in route.test.ts.
     expect(isScopeAllowed('read', 'read_write')).toBe(false);
     expect(isScopeAllowed('read_write', 'read_write')).toBe(true);
   });
@@ -325,6 +326,34 @@ describe.skipIf(!testDatabaseUrl)('mcp propose transaction tool (TEST_DATABASE_U
     });
     expect(created.summary).toContain('25000 IDR');
     expect(created.summary).toContain('confirm_transaction');
+  });
+
+  it('trims notes and stores a whitespace-only note as absent (mobile parity)', async () => {
+    const padded = await callOk({
+      type: 'expense',
+      amountIdr: 1000,
+      walletId: walletA,
+      categoryId: catAExpense,
+      notes: '  Coffee at the corner  '
+    });
+    const [paddedRow] = await db
+      .select()
+      .from(schema.mcpDrafts)
+      .where(eq(schema.mcpDrafts.id, padded.draftId));
+    expect((paddedRow.payload as Record<string, unknown>).notes).toBe('Coffee at the corner');
+
+    const blank = await callOk({
+      type: 'expense',
+      amountIdr: 1000,
+      walletId: walletA,
+      categoryId: catAExpense,
+      notes: '   \n\t  '
+    });
+    const [blankRow] = await db
+      .select()
+      .from(schema.mcpDrafts)
+      .where(eq(schema.mcpDrafts.id, blank.draftId));
+    expect(blankRow.payload).not.toHaveProperty('notes');
   });
 
   it('creates two distinct drafts for two proposes', async () => {

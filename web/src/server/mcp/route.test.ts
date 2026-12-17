@@ -168,6 +168,34 @@ describe.skipIf(!testDatabaseUrl)('MCP route (TEST_DATABASE_URL)', () => {
     );
   });
 
+  it('denies propose_transaction to a read-scope token without creating a draft', async () => {
+    const draftsBefore = await db.select().from(schema.mcpDrafts);
+
+    const response = await handleMcpRequest(
+      rpcRequest(
+        validToken.plaintext,
+        toolCallBody(5, 'propose_transaction', {
+          type: 'expense',
+          amountIdr: 1000,
+          walletId: `scope-wallet-${userSuffix}`,
+          categoryId: `scope-category-${userSuffix}`
+        }),
+        versionHeaders
+      )
+    );
+
+    expect(response.status).toBe(200);
+    const payload = await response.json();
+    // The registry's per-tool scope gate answers before the handler runs,
+    // so the wallet/category ids above are never looked up.
+    expect(payload.error).toBeUndefined();
+    expect(payload.result?.isError).toBe(true);
+    expect(payload.result?.content?.[0]?.text).toContain('Permission denied');
+
+    const draftsAfter = await db.select().from(schema.mcpDrafts);
+    expect(draftsAfter).toHaveLength(draftsBefore.length);
+  });
+
   it('rate-limits the 61st request in a minute and keeps other tokens independent', async () => {
     // Seed the current window with ONE upsert instead of 60 round trips. If
     // the minute rolls between seeding and the request, the request lands in

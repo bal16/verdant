@@ -161,8 +161,11 @@ export const proposeTransactionTool = async (
     const expiresAt = new Date(now.getTime() + DRAFT_TTL_MS);
     const transactionId = crypto.randomUUID();
     const draftId = crypto.randomUUID();
-    const { transactionDateISO, targetWalletId, ...validatedFields } = data;
+    const { transactionDateISO, targetWalletId, notes: rawNotes, ...validatedFields } = data;
     const transactionDate = transactionDateISO ? new Date(transactionDateISO) : now;
+    // Notes parity with mobile (hooks/useTransactionForm.ts:152): trim, and
+    // a whitespace-only note is stored as absent instead of ''.
+    const notes = rawNotes?.trim();
 
     // The payload keeps the MCP field names (camelCase, same shape as the sync
     // contract); confirm_transaction maps amountIdr onto the sync `amount`.
@@ -171,6 +174,7 @@ export const proposeTransactionTool = async (
     // this also keeps an unvalidated wallet reference out of the draft.
     const payload = {
       ...validatedFields,
+      ...(notes ? { notes } : {}),
       ...(data.type === 'transfer' && targetWalletId !== undefined ? { targetWalletId } : {}),
       transactionId,
       transactionDate: transactionDate.toISOString()
