@@ -25,9 +25,13 @@ const syncFieldFor = {
 
 describe('MCP propose -> sync transaction contract parity', () => {
   it('decides a sync counterpart for every propose field', () => {
-    expect(Object.keys(syncFieldFor).sort()).toEqual(
-      Object.keys(mcpProposeTransactionSchema.shape).sort()
-    );
+    // ES2022 lib has no Array#toSorted (same note as schema.test.ts), so sort
+    // the fresh arrays Object.keys already returns; nothing shared is mutated.
+    // oxlint-disable-next-line unicorn/no-array-sort -- ES2022 lib: toSorted is unavailable
+    const syncFields = Object.keys(syncFieldFor).sort();
+    // oxlint-disable-next-line unicorn/no-array-sort -- ES2022 lib: toSorted is unavailable
+    const mcpFields = Object.keys(mcpProposeTransactionSchema.shape).sort();
+    expect(syncFields).toEqual(mcpFields);
   });
 
   it('keeps the mapped field types compatible', () => {

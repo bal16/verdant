@@ -485,8 +485,10 @@ fields, `transactionDateISO` → the parsed `transactionDate` instant).
 ### Rate limit and audit
 
 - Fixed one-minute window per token, 60 requests, counted by one atomic
-  Postgres upsert (`date_trunc('minute', now)` window start). The 61st request
-  gets `429` with `Retry-After` set to the next minute boundary.
+  Postgres upsert (window start is the request clock's minute,
+  `date_trunc('minute', now)` over the caller-supplied timestamp, not the
+  database clock). The 61st request gets `429` with `Retry-After` set to the
+  next minute boundary.
 - One audit row per `tools/call`, metadata only: tool name, status, returned
   content-block count and an error class (`UnknownTool`, `JsonRpcError`,
   `ToolError`, `NoResponse`). Never amounts, notes, emails or token material.
