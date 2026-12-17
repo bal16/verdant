@@ -1,7 +1,7 @@
 import * as Crypto from "expo-crypto";
 import { count, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { getAuthClient, getServerUrl } from "@/lib/auth-client";
+import { clearCloudAuthStorage, getAuthClient, getServerUrl } from "@/lib/auth-client";
 import { collectPushChangesSince } from "@/lib/cloud-sync-changes";
 import { EventBus } from "@/lib/event-bus";
 import { createLogger } from "@/lib/logger";
@@ -115,13 +115,17 @@ export const verifyServerUrl = async (origin: string): Promise<boolean> => {
 
 /**
  * Switches the cloud server origin. The session cookie belongs to the
- * OLD server, so it is signed out first (best effort: a failure is
- * logged as a fixed string and never blocks the switch). Account-bound
- * sync state is then reset - marker, cursor, watermark, adoptionPending -
- * but local financial tables are deliberately untouched: the existing
- * adoption/identity dialogs handle the next login against the new
- * server. The new origin is saved last so every step above still talks
- * to the old server.
+ * OLD server, so it is signed out first (best effort: a failure never
+ * blocks the switch). The Expo plugin keeps ONE origin-independent
+ * cookie jar, so when sign-out fails the jar and cached session are
+ * deleted explicitly before the origin changes - otherwise the old
+ * server's cookie would be injected into requests to the new one.
+ * Failures are logged as fixed strings only (no cookie values or error
+ * details). Account-bound sync state is then reset - marker, cursor,
+ * watermark, adoptionPending - but local financial tables are
+ * deliberately untouched: the existing adoption/identity dialogs
+ * handle the next login against the new server. The new origin is
+ * saved last so every step above still talks to the old server.
  */
 export const changeCloudServer = async (nextOrigin: string): Promise<void> => {
   if (getServerUrl()) {
@@ -132,6 +136,9 @@ export const changeCloudServer = async (nextOrigin: string): Promise<void> => {
       }
     } catch {
       logger.warn("Cloud server change sign-out failed");
+      await clearCloudAuthStorage().catch(() => {
+        logger.warn("Cloud auth storage purge failed");
+      });
     }
   }
   const store = useCloudSyncStore.getState();

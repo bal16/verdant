@@ -53,7 +53,9 @@ export const parseServerUrl = (
   if (url.username || url.password) {
     return { ok: false, reason: "has-path" };
   }
-  if (url.pathname !== "/" || url.search || url.hash) {
+  // A bare trailing "?" or "#" normalizes to an empty search/hash, so
+  // test the raw input too: an origin must not carry either delimiter.
+  if (url.pathname !== "/" || url.search || url.hash || /[?#]/.test(trimmed)) {
     return { ok: false, reason: "has-path" };
   }
   if (url.protocol === "http:") {

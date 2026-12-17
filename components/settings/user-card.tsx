@@ -15,12 +15,19 @@ import { useCloudSyncStore } from "@/store/useCloudSyncStore";
  * `useSession` is a hook from the Better Auth client, so it may only run
  * on a mount that has a configured server: without one this component
  * renders the local presentation and never mounts the session subtree
- * (the store read above is the only hook before that branch).
+ * (the store reads above are the only hooks before that branch). Until
+ * the persisted store rehydrates, a neutral placeholder is rendered so
+ * a configured account never flashes the local profile.
  */
 export const UserCard = () => {
   const { t } = useTranslation();
   const foregroundColor = useThemeColor("--foreground");
   const serverUrl = useCloudSyncStore((state) => state.serverUrl);
+  const hasHydrated = useCloudSyncStore((state) => state._hasHydrated);
+
+  if (!hasHydrated) {
+    return <UserCardLayout iconColor={foregroundColor} title="…" subtitle="…" />;
+  }
 
   if (!serverUrl) {
     return (

@@ -56,6 +56,7 @@ export const CloudSyncCard = () => {
   const router = useRouter();
   const params = useLocalSearchParams<{ error?: string }>();
   const serverUrl = useCloudSyncStore((state) => state.serverUrl);
+  const hasHydrated = useCloudSyncStore((state) => state._hasHydrated);
   const handledErrorRef = useRef<string | null>(null);
 
   // OAuth failures (e.g. invite rejection) land back here through the
@@ -83,7 +84,19 @@ export const CloudSyncCard = () => {
 
   return (
     <View className="flex mx-4 mb-6 overflow-hidden border rounded-2xl border-border bg-card">
-      {serverUrl ? (
+      {!hasHydrated ? (
+        // Neutral placeholder until the persisted origin is rehydrated:
+        // rendering the setup form or the session section earlier would
+        // flash the wrong state and let input race the rehydration.
+        <>
+          <CardHeader subtitle="…" />
+          <View className="p-4">
+            <Text variant="small" className="text-muted-foreground">
+              …
+            </Text>
+          </View>
+        </>
+      ) : serverUrl ? (
         // Keyed by origin: a server change remounts the session hook
         // with the new client instead of reusing the old server's store.
         <CloudAccountSection key={serverUrl} serverUrl={serverUrl} />
@@ -411,7 +424,9 @@ const CloudAccountSection = ({ serverUrl }: { serverUrl: string }) => {
         onPress: () => {
           setIsEditingServer(false);
           setIsChangingServer(true);
-          void changeCloudServer(origin).finally(() => setIsChangingServer(false));
+          void changeCloudServer(origin)
+            .catch(() => Alert.alert(t("cloud_sync_failed")))
+            .finally(() => setIsChangingServer(false));
         },
       },
     ]);

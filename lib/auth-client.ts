@@ -12,12 +12,32 @@ import { useCloudSyncStore } from "@/store/useCloudSyncStore";
  */
 export const getServerUrl = (): string | null => useCloudSyncStore.getState().serverUrl;
 
-export const isCloudConfigured = (): boolean => Boolean(getServerUrl());
-
 // The scheme is read from app.json (expo.scheme) so the deep-link
 // callback the Expo plugin opens always matches the registered one.
 const rawScheme = Constants.expoConfig?.scheme;
 const appScheme = (Array.isArray(rawScheme) ? rawScheme[0] : rawScheme) ?? "spendsense";
+
+/**
+ * SecureStore prefix the Expo auth plugin uses for its origin-independent
+ * cookie jar. The plugin derives `${prefix}_cookie` (session cookies for
+ * every server) and `${prefix}_session_data` (cached session response)
+ * from it; keep the derivation here so a prefix change cannot leave the
+ * purge in `changeCloudServer` pointing at stale keys.
+ */
+export const CLOUD_AUTH_STORAGE_PREFIX = "spendsense_cloud";
+
+/**
+ * Deletes the shared auth cookie jar and cached session from SecureStore.
+ *
+ * The Expo plugin stores one cookie jar for ALL origins and injects it
+ * into every request, so after a failed sign-out the old server's session
+ * cookie would otherwise travel to the next origin. Only used on that
+ * failure path; a successful sign-out already clears the entries.
+ */
+export const clearCloudAuthStorage = async (): Promise<void> => {
+  await SecureStore.deleteItemAsync(`${CLOUD_AUTH_STORAGE_PREFIX}_cookie`);
+  await SecureStore.deleteItemAsync(`${CLOUD_AUTH_STORAGE_PREFIX}_session_data`);
+};
 
 const createCloudAuthClient = (baseURL: string) =>
   createAuthClient({
@@ -25,7 +45,7 @@ const createCloudAuthClient = (baseURL: string) =>
     plugins: [
       expoClient({
         scheme: appScheme,
-        storagePrefix: "spendsense_cloud",
+        storagePrefix: CLOUD_AUTH_STORAGE_PREFIX,
         storage: SecureStore,
       }),
     ],
@@ -39,16 +59,18 @@ export type CloudAuthClient = ReturnType<typeof createCloudAuthClient>;
  * every render - Better Auth's `useSession` hook is bound to its client
  * instance, and a fresh client each render would reset the hook's store.
  * The cache keeps exactly one stable client per origin and only rebuilds
- * when the origin actually changes; switching origins signs out first
- * (see `changeCloudServer`), so the shared SecureStore cookie jar
- * (`spendsense_cloud`) never carries a session across servers.
+ * when the origin actually changes. The SecureStore cookie jar
+ * (`spendsense_cloud`) is shared across origins, so switching servers
+ * signs out of the old one first and, if that sign-out fails, explicitly
+ * purges the jar (see `changeCloudServer`): isolation is best effort,
+ * not a hard guarantee.
  */
 let cachedAuthClient: { url: string; client: CloudAuthClient } | null = null;
 
 /**
  * Returns the Better Auth client for the currently configured server.
  * Throws when no server URL is configured: callers must gate on
- * `getServerUrl()` / `isCloudConfigured()` and render setup UI instead.
+ * `getServerUrl()` and render setup UI instead.
  */
 export const getAuthClient = (): CloudAuthClient => {
   const serverUrl = getServerUrl();
