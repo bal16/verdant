@@ -354,3 +354,58 @@ does exactly this), complete consent as the seeded `ADMIN_EMAIL`
 account, then confirm `GET /api/auth/get-session` returns the user
 with the admin role and the invite shows redeemed; repeat with a
 non-invited Google account and confirm rejection (no `user` row).
+Local outcome: both paths were exercised during Task 5 (owner
+admin signed in locally; a non-invited account was rejected with
+`?error=EMAIL_NOT_INVITED`). Production consent remains part of
+the deployment smoke below.
+
+## Production deployment — Cloudflare Dashboard Git (owner decision 2026-12-17)
+
+Chosen over GitHub Actions: Workers Builds git integration
+(dashboard connection to the GitHub repository) runs the build on
+push, so no Cloudflare API token is managed by hand. Deployment
+itself is still deferred until the owner returns; this section is
+the recorded recipe, config was already in place since Task 2
+(`wrangler.jsonc`, name `spendsense-web`, plugin v1). Nothing was
+deployed when this was written.
+
+1. Merge `feat/cloud-sync-dashboard` to `main` and push (Workers
+   Builds defaults the production branch to the repository default
+   branch; change it only via Settings > Build > Branch control).
+2. In the Cloudflare dashboard, connect `bal16/spendsense` to a
+   Workers project named `spendsense-web` (matching
+   `wrangler.jsonc`). Configure:
+   - Build command: `cd web && bun install --frozen-lockfile && bun run db:migrate && bun run build`
+     (confirm Bun exists in the build image on the first build log;
+     pin/adjust there if the image lacks it, rather than changing
+     the app toolchain — local development stays Bun-only).
+   - Deploy command: `cd web && bunx wrangler deploy`
+   - Preview command (only if preview builds are enabled):
+     `cd web && bunx wrangler preview` — previews must use a
+     separate Neon branch database and their own `BETTER_AUTH_URL`
+     via the preview environment variables, never the production
+     database/secrets.
+3. Build-time environment (Workers Builds settings, secret):
+   `DATABASE_URL` = the Neon **direct** (non-pooled) connection
+   string, used only by `db:migrate` during the build. This is
+   separate from the runtime secret below.
+4. Runtime Worker secrets (Worker Settings > Variables and
+   Secrets, or `wrangler secret put` from a trusted machine):
+   `DATABASE_URL` (Neon runtime/pooled string; the `neon.tech`
+   hostname selects the `neon-http` driver), `BETTER_AUTH_SECRET`
+   (fresh production value — never reuse the local `web/.env`
+   dev secret), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+   Plain vars: `BETTER_AUTH_URL` (the deployed origin) and
+   `ADMIN_EMAIL` (until the first production admin signup).
+5. Google Cloud Console: add the production redirect URI
+   `https://<BETTER_AUTH_URL origin>/api/auth/callback/google`
+   to the existing OAuth Web client (keep the localhost one).
+6. Seed the production invite before first sign-in
+   (`DATABASE_URL=<neon direct> ADMIN_EMAIL=<owner> bun run --cwd web seed:admin`
+   from a trusted machine), then sign in at the production URL as
+   that account: expect `/dashboard/overview`, `role=admin`, and
+   the invite redeemed. Smoke `/api/health` before/with the login.
+7. Rollback is via the dashboard's Deployments/versions UI
+   (redeploy a previous Worker version); database migrations are
+   additive-only by the squash-never-edit rule, so code rollback
+   does not need a schema down-migration for v1 shapes.
