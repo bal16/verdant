@@ -409,3 +409,124 @@ deployed when this was written.
    (redeploy a previous Worker version); database migrations are
    additive-only by the squash-never-edit rule, so code rollback
    does not need a schema down-migration for v1 shapes.
+
+## MCP server (implemented locally, not deployed)
+
+AI-client access over the Model Context Protocol lives in the same Worker and
+database as the dashboard: `POST/GET /api/mcp` (`src/routes/api/mcp.ts`, a
+plain server route like `/api/sync/*`). **Status: implemented and verified
+locally against compose Postgres; not deployed** (deployment is deferred with
+the rest of the Worker, and this adds no binding). The mobile app is untouched.
+
+### SDK pin, Context7 sources, and transport
+
+- `@modelcontextprotocol/sdk` is pinned **exactly `1.32.2`** (no range).
+  Protocol code was written from Context7 docs, never from memory. Sources
+  recorded across the MCP tasks:
+  - `/modelcontextprotocol/typescript-sdk` (v1.32.2) — queries covering
+    `StreamableHTTPServerTransport` stateless mode (`sessionIdGenerator:
+    undefined`, `handleRequest` per request) and `McpServer.registerTool`
+    with a Zod `inputSchema` (the SDK derives the advertised JSON Schema,
+    validates arguments, and returns `isError` results).
+  - `/drizzle-team/drizzle-orm-docs` — the four MCP tables (composite
+    primary key, unique index, FK `on delete` actions) and the atomic
+    statements behind them (`insert … onConflictDoUpdate` with a composite
+    target, `update … set <sql> … returning`).
+  - `/colinhacks/zod` — `z.iso.datetime({ offset: true })` for
+    `transactionDateISO`: accepts `Z`/`+HH:MM` offsets, rejects date-only and
+    basic offsets, and takes a custom error message.
+  - `/websites/tanstack_start` — `createServerFn` validator/handler shape for
+    the Settings → API Tokens server functions.
+- **Stateless transport:** no MCP session id and no Durable Object/KV. Each
+  request builds a fresh `McpServer` + `WebStandardStreamableHTTPServerTransport`
+  pair with `enableJsonResponse: true` (JSON, not SSE), and no state survives
+  between requests. Server state is only Postgres: tokens, drafts, audit rows
+  and rate-limit counters (`mcp_tokens`, `mcp_drafts`, `mcp_audit`,
+  `mcp_rate_limits`, one additive migration).
+
+### Auth model
+
+- Personal access tokens: `Authorization: Bearer sss_…`, 32 random bytes
+  base64url. The database stores only the SHA-256 hex hash plus the last four
+  characters; the plaintext is shown once at creation and can never be
+  recovered.
+- Scopes `read` and `read_write`: read tools accept either; the write tools
+  require `read_write`. Every request resolves `{userId, tokenId, scope}` from
+  the token, and `userId` never comes from tool input.
+- Missing, malformed, unknown, expired or revoked tokens all get one generic
+  `401` with a `WWW-Authenticate: Bearer` challenge (no existence hint). An
+  insufficient scope is a tool error: `Permission denied: <tool> requires
+  more scope.`
+- Tokens are managed at Settings → API Tokens: list (name, scope, created,
+  expires, last used, status), create (name, scope, expiry 1 year / 30 days /
+  never), revoke (soft `revokedAt`). At most 10 active tokens per user.
+
+### Tool surface
+
+All amounts are IDR integers; `timeZone` defaults to `Asia/Jakarta` (IANA,
+overridable per call).
+
+| Tool                    | Scope      | Purpose                                                                           |
+| ----------------------- | ---------- | --------------------------------------------------------------------------------- |
+| `get_overview`          | read       | Total balance, wallets, current/previous cashflow                                 |
+| `list_transactions`     | read       | Filtered transactions (month, date range, wallet, category, type, search, paging) |
+| `get_analytics`         | read       | 8-week trend, weekday totals, cashflow, category breakdown                        |
+| `list_budgets_progress` | read       | Budget progress with under/near/over status                                       |
+| `list_wallets`          | read       | Wallet id, name, type, icon, balance                                              |
+| `list_categories`       | read       | Category id, name, type, icon, color                                              |
+| `propose_transaction`   | read_write | Validate and park a draft; returns `draftId`, `transactionId`, `expiresAt`        |
+| `confirm_transaction`   | read_write | Claim the draft and post it through the sync push                                 |
+
+`contract-parity.test.ts` pins that every `propose_transaction` field has a
+declared counterpart in the sync transaction contract (`amountIdr` → `amount`,
+optional `categoryId`/`targetWalletId`/`notes` → the nullable-optional sync
+fields, `transactionDateISO` → the parsed `transactionDate` instant).
+
+### Rate limit and audit
+
+- Fixed one-minute window per token, 60 requests, counted by one atomic
+  Postgres upsert (`date_trunc('minute', now)` window start). The 61st request
+  gets `429` with `Retry-After` set to the next minute boundary.
+- One audit row per `tools/call`, metadata only: tool name, status, returned
+  content-block count and an error class (`UnknownTool`, `JsonRpcError`,
+  `ToolError`, `NoResponse`). Never amounts, notes, emails or token material.
+  Audit is best-effort: an audit write failure is logged as a fixed string and
+  never masks the tool response.
+
+### Two-phase write and confirm recovery
+
+- `propose_transaction` mirrors the mobile domain rules (transfer target
+  required and distinct, category required for income/expense and matching its
+  type, positive integer IDR), checks wallet/category ownership, and stores a
+  validated payload plus a pre-generated transaction id in `mcp_drafts`
+  (10-minute TTL, single use, bound to user + token). No money moves yet.
+- `confirm_transaction` claims the draft with one conditional UPDATE
+  (`id + userId + tokenId + unconsumed + unexpired`), so concurrent confirms
+  serialize in Postgres and exactly one wins. It then applies a one-row sync
+  payload with `deviceId: mcp:<tokenId>` through `applySyncPush`, so the
+  transaction is pull-visible to mobile on its next sync cycle and balances go
+  through the same recalculation as any push.
+- On a failed push the fixed transaction id is probed: row exists →
+  recalculate balances and report `recovered: true`; missing → release the
+  claim and return a retryable error; the recovery recalculation itself fails →
+  release the claim and return a distinct "transaction saved but balance
+  recalculation failed" retry message. The id is fixed and the push is an
+  upsert, so a retry can never duplicate the transaction.
+- Expired, already-used and foreign drafts share one generic message (no
+  ownership oracle). Tool errors name only the invalid field, never the
+  rejected financial value.
+
+### Server URL and privacy
+
+- The endpoint is same-origin with the dashboard, so there is no separate MCP
+  URL setting inside the web app: an MCP client is configured with the
+  dashboard origin + `/api/mcp` (`http://localhost:3000/api/mcp` locally) and
+  the Bearer token. The mobile app's Cloud Sync card keeps its own server URL
+  at runtime for the sync API; MCP clients point at that same origin.
+- The create-token dialog warns that data queried through MCP is read by the
+  user's AI client. Application logs stay metadata-only.
+
+DEFERRED CHECKPOINT: live MCP calls from a real client (Claude Code/Cursor)
+against a deployed Worker, and production Google consent, wait for the owner's
+deployment credentials; the local protocol/route tests cover initialize,
+`tools/list` and `tools/call` without a live deployment.
