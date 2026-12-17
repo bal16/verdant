@@ -54,23 +54,12 @@ export const SyncCard = () => {
       <View className="flex-row items-center justify-between p-4 border-b border-border/40">
         <View className="flex-1">
           <Text variant="p" className="font-semibold text-lg">
-            {t("cloud_sync")}
-          </Text>
-          <Text variant="small" className="text-muted-foreground mt-0.5">
-            {t("cloud_sync_subtitle")}
-          </Text>
-        </View>
-        <View className="shrink-0 ml-3 px-2.5 py-1 rounded-full border border-border bg-muted/40">
-          <Text variant="small" className="text-xs font-medium text-muted-foreground">
-            {t("coming_soon_title")}
+            {t("local_backup")}
           </Text>
         </View>
       </View>
 
       <View className="p-4">
-        <Text variant="small" className="font-medium text-muted-foreground mb-4">
-          {t("local_backup")}
-        </Text>
         <View className="w-full space-y-2 gap-y-2">
           <View className="flex-row gap-x-2">
             <Button

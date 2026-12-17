@@ -8,6 +8,7 @@ import { ScrollView, View } from "react-native";
 import { SettingRow } from "@/components/settings/setting-row";
 import { PreferencesSection } from "@/components/settings/preferences-section";
 import { SecuritySection } from "@/components/settings/security-section";
+import { CloudSyncCard } from "@/components/settings/cloud-sync-card";
 import { SyncCard } from "@/components/settings/sync-card";
 import { UserCard } from "@/components/settings/user-card";
 import {
@@ -55,6 +56,8 @@ export default function Settings() {
         contentContainerStyle={{ paddingBottom: 32 }}
       >
         <UserCard />
+
+        <CloudSyncCard />
 
         {/* Sync Card */}
         <SyncCard />
