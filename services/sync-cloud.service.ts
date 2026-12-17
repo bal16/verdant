@@ -1,7 +1,7 @@
 import * as Crypto from "expo-crypto";
 import { count, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { authClient } from "@/lib/auth-client";
+import { getAuthClient, getServerUrl } from "@/lib/auth-client";
 import { collectPushChangesSince } from "@/lib/cloud-sync-changes";
 import { EventBus } from "@/lib/event-bus";
 import { createLogger } from "@/lib/logger";
@@ -36,7 +36,7 @@ export interface LocalDataCounts {
  * the card surfaces the machine-readable error code.
  */
 export const signInWithGoogle = async (): Promise<void> => {
-  const { error } = await authClient.signIn.social({
+  const { error } = await getAuthClient().signIn.social({
     provider: "google",
     callbackURL: "/dashboard",
     errorCallbackURL: "/settings",
@@ -47,20 +47,18 @@ export const signInWithGoogle = async (): Promise<void> => {
 };
 
 export const signOutCloud = async (): Promise<void> => {
-  const { error } = await authClient.signOut();
+  const { error } = await getAuthClient().signOut();
   if (error) {
     throw error;
   }
 };
 
 export const getCurrentCloudUser = async (): Promise<CloudUser | null> => {
-  let result: Awaited<ReturnType<typeof authClient.getSession>>;
-  try {
-    result = await authClient.getSession();
-  } catch {
-    throw new CloudSyncError("request-failed");
-  }
-  const { data, error } = result;
+  const { data, error } = await getAuthClient()
+    .getSession()
+    .catch(() => {
+      throw new CloudSyncError("request-failed");
+    });
   if (data?.user) {
     return { id: data.user.id, email: data.user.email, name: data.user.name };
   }
@@ -73,6 +71,75 @@ export const getCurrentCloudUser = async (): Promise<CloudUser | null> => {
   // Transport or server failure must never look like signed-out:
   // callers would silently stop syncing instead of surfacing it.
   throw new CloudSyncError("request-failed");
+};
+
+/** Short timeout for the health probe: an unreachable host must fail fast. */
+const HEALTH_CHECK_TIMEOUT_MS = 5000;
+
+/**
+ * AbortSignal.timeout is not guaranteed in Hermes, so feature-detect
+ * it and fall back to a manual AbortController + timer on RN.
+ */
+const createTimeoutSignal = (timeoutMs: number): { signal: AbortSignal; dispose: () => void } => {
+  if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
+    return { signal: AbortSignal.timeout(timeoutMs), dispose: () => {} };
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return { signal: controller.signal, dispose: () => clearTimeout(timer) };
+};
+
+/**
+ * Probes `GET {origin}/api/health` before an origin is saved. Returns
+ * true only for an ok JSON body with `status: "ok"`; any transport
+ * error, timeout, non-ok response or other body is a plain false. The
+ * body is never logged (it can carry server internals).
+ */
+export const verifyServerUrl = async (origin: string): Promise<boolean> => {
+  const { signal, dispose } = createTimeoutSignal(HEALTH_CHECK_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${origin}/api/health`, { method: "GET", signal });
+    if (!response.ok) {
+      return false;
+    }
+    const body: unknown = await response.json();
+    return (
+      typeof body === "object" && body !== null && (body as { status?: unknown }).status === "ok"
+    );
+  } catch {
+    return false;
+  } finally {
+    dispose();
+  }
+};
+
+/**
+ * Switches the cloud server origin. The session cookie belongs to the
+ * OLD server, so it is signed out first (best effort: a failure is
+ * logged as a fixed string and never blocks the switch). Account-bound
+ * sync state is then reset - marker, cursor, watermark, adoptionPending -
+ * but local financial tables are deliberately untouched: the existing
+ * adoption/identity dialogs handle the next login against the new
+ * server. The new origin is saved last so every step above still talks
+ * to the old server.
+ */
+export const changeCloudServer = async (nextOrigin: string): Promise<void> => {
+  if (getServerUrl()) {
+    try {
+      const user = await getCurrentCloudUser();
+      if (user) {
+        await signOutCloud();
+      }
+    } catch {
+      logger.warn("Cloud server change sign-out failed");
+    }
+  }
+  const store = useCloudSyncStore.getState();
+  store.resetSyncState();
+  store.setCloudUserId(null);
+  store.setAdoptionPending(false);
+  store.prepareFirstSync();
+  store.setServerUrl(nextOrigin);
 };
 
 /** Row counts of local financial tables, for the adoption dialog. */
@@ -163,7 +230,7 @@ const cloudFetch = async <T>(
   init?: { method?: "GET" | "POST"; body?: unknown },
 ): Promise<T> => {
   try {
-    const { data, error } = await authClient.$fetch(path, {
+    const { data, error } = await getAuthClient().$fetch(path, {
       method: init?.method ?? "GET",
       body: init?.body,
     });

@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Alert, View } from "react-native";
-import { authClient, isCloudConfigured } from "@/lib/auth-client";
+import { getAuthClient } from "@/lib/auth-client";
+import { parseServerUrl } from "@/lib/cloud-server-url";
 import { resolveConnectStep } from "@/lib/cloud-connect";
 import {
   type CloudUser,
+  changeCloudServer,
   CloudSyncError,
   exportLocalBackup,
   getCurrentCloudUser,
@@ -15,19 +17,31 @@ import {
   runCloudSync,
   signInWithGoogle,
   signOutCloud,
+  verifyServerUrl,
   wipeLocalFinancialData,
 } from "@/services/sync-cloud.service";
 import { useCloudSyncStore } from "@/store/useCloudSyncStore";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { CloudConnectDialogs, type ConnectDialogKind } from "./cloud-connect-dialogs";
 
 const EMPTY_COUNTS: LocalDataCounts = { wallets: 0, transactions: 0, budgets: 0, categories: 0 };
 
+const SERVER_URL_PLACEHOLDER_DEV = "http://localhost:3000";
+const SERVER_URL_PLACEHOLDER_PROD = "https://your-server.example.com";
+
 /**
- * Cloud account card: Google sign-in state, last-synced status,
- * manual sync, and sign-out. Deliberately separate from SyncCard
- * below it, which now owns only the local file backup section.
+ * Cloud account card: server URL setup, Google sign-in state,
+ * last-synced status, manual sync, and sign-out. Deliberately
+ * separate from SyncCard below it, which now owns only the local file
+ * backup section.
+ *
+ * The server URL is a required runtime setting (no baked-in default),
+ * so the session-dependent UI lives in `CloudAccountSection`, mounted
+ * only once an origin exists. Hooks stay unconditional: this
+ * component's own hooks all run before the branch, and the session
+ * hook runs inside the subcomponent's mount.
  *
  * Connect flow (Task 10): after a successful sign-in, or when a manual
  * sync is parked on an adoption/identity guard, `resolveConnectStep`
@@ -38,19 +52,201 @@ const EMPTY_COUNTS: LocalDataCounts = { wallets: 0, transactions: 0, budgets: 0,
  * marker is never cleared on failure.
  */
 export const CloudSyncCard = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
   const params = useLocalSearchParams<{ error?: string }>();
-  const { data: session, isPending, refetch } = authClient.useSession();
+  const serverUrl = useCloudSyncStore((state) => state.serverUrl);
+  const handledErrorRef = useRef<string | null>(null);
+
+  // OAuth failures (e.g. invite rejection) land back here through the
+  // errorCallbackURL deep link with a machine-readable `error` param.
+  // Surface it once per value, then clear the param so a remount or
+  // navigation does not alert again. Once the param is gone the
+  // dedup resets, so a later identical failure alerts again instead
+  // of being swallowed by the stale handled value. Kept at the card
+  // root so it still runs while no server URL is configured.
+  useEffect(() => {
+    const errorCode = typeof params.error === "string" ? params.error : undefined;
+    if (!errorCode) {
+      handledErrorRef.current = null;
+      return;
+    }
+    if (handledErrorRef.current === errorCode) {
+      return;
+    }
+    handledErrorRef.current = errorCode;
+    Alert.alert(
+      t(errorCode === "EMAIL_NOT_INVITED" ? "cloud_sign_in_not_invited" : "cloud_sync_failed"),
+    );
+    router.setParams({ error: undefined });
+  }, [params.error, router, t]);
+
+  return (
+    <View className="flex mx-4 mb-6 overflow-hidden border rounded-2xl border-border bg-card">
+      {serverUrl ? (
+        // Keyed by origin: a server change remounts the session hook
+        // with the new client instead of reusing the old server's store.
+        <CloudAccountSection key={serverUrl} serverUrl={serverUrl} />
+      ) : (
+        <CloudServerSetupSection />
+      )}
+    </View>
+  );
+};
+
+const CardHeader = ({ subtitle }: { subtitle: string }) => {
+  const { t } = useTranslation();
+  return (
+    <View className="flex-row items-center justify-between p-4 border-b border-border/40">
+      <View className="flex-1">
+        <Text variant="p" className="font-semibold text-lg">
+          {t("cloud_title")}
+        </Text>
+        <Text variant="small" className="text-muted-foreground mt-0.5">
+          {subtitle}
+        </Text>
+      </View>
+    </View>
+  );
+};
+
+/**
+ * First-run state: no server configured yet. Only the URL form is
+ * shown - the Google button must not exist before an origin is saved.
+ */
+const CloudServerSetupSection = () => {
+  const { t } = useTranslation();
+  const setServerUrl = useCloudSyncStore((state) => state.setServerUrl);
+
+  return (
+    <>
+      <CardHeader subtitle={t("cloud_not_signed_in")} />
+      <View className="p-4">
+        <ServerUrlForm
+          initialValue=""
+          submitLabel={t("cloud_server_verify_save")}
+          onVerified={setServerUrl}
+        />
+      </View>
+    </>
+  );
+};
+
+const parseErrorKey = (reason: "empty" | "invalid" | "not-https" | "has-path"): string | null => {
+  switch (reason) {
+    case "not-https":
+      return "cloud_server_url_not_https";
+    case "has-path":
+      return "cloud_server_url_has_path";
+    case "invalid":
+      return "cloud_server_url_invalid";
+    case "empty":
+      return null;
+  }
+};
+
+interface ServerUrlFormProps {
+  initialValue: string;
+  submitLabel: string;
+  /** Called with the normalized origin only after parsing AND a healthy probe. */
+  onVerified: (origin: string) => void;
+  onCancel?: () => void;
+}
+
+/**
+ * Shared URL entry form (first setup and server change). Validation is
+ * local parsing first, then a one-shot health probe on submit only -
+ * never on mount, so typing an origin does not spam the network.
+ */
+const ServerUrlForm = ({ initialValue, submitLabel, onVerified, onCancel }: ServerUrlFormProps) => {
+  const { t } = useTranslation();
+  const [value, setValue] = useState(initialValue);
+  const [checking, setChecking] = useState(false);
+  const [errorKey, setErrorKey] = useState<string | null>(null);
+
+  const trimmed = value.trim();
+
+  const handleSave = async () => {
+    const parsed = parseServerUrl(value, { allowInsecureLocal: __DEV__ });
+    if (!parsed.ok) {
+      const key = parseErrorKey(parsed.reason);
+      if (key) setErrorKey(key);
+      return;
+    }
+    setErrorKey(null);
+    setChecking(true);
+    try {
+      const reachable = await verifyServerUrl(parsed.origin);
+      if (!reachable) {
+        setErrorKey("cloud_server_unreachable");
+        return;
+      }
+      onVerified(parsed.origin);
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  return (
+    <View className="w-full space-y-2 gap-y-2">
+      <Text variant="small" className="font-medium">
+        {t("cloud_server_url_label")}
+      </Text>
+      <Input
+        value={value}
+        onChangeText={(text) => {
+          setValue(text);
+          if (errorKey) setErrorKey(null);
+        }}
+        placeholder={__DEV__ ? SERVER_URL_PLACEHOLDER_DEV : SERVER_URL_PLACEHOLDER_PROD}
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="url"
+        editable={!checking}
+      />
+      {errorKey ? (
+        <Text variant="small" className="text-destructive">
+          {t(errorKey)}
+        </Text>
+      ) : null}
+      <View className="flex-row gap-x-2">
+        <Button
+          className="flex-1"
+          onPress={handleSave}
+          disabled={!trimmed || checking}
+          loading={checking}
+        >
+          {submitLabel}
+        </Button>
+        {onCancel ? (
+          <Button className="flex-1" variant="outline" onPress={onCancel} disabled={checking}>
+            {t("cancel")}
+          </Button>
+        ) : null}
+      </View>
+    </View>
+  );
+};
+
+/**
+ * Configured state: identity header, active origin with a change
+ * affordance, and the existing sign-in/signed-in/sync flows. Mounted
+ * only when `serverUrl` exists, so `getAuthClient().useSession()` is a
+ * stable top-level hook of this component.
+ */
+const CloudAccountSection = ({ serverUrl }: { serverUrl: string }) => {
+  const { t, i18n } = useTranslation();
+  const { data: session, isPending, refetch } = getAuthClient().useSession();
   const lastSyncedAtISO = useCloudSyncStore((state) => state.lastSyncedAtISO);
   const isSyncing = useCloudSyncStore((state) => state.isSyncing);
   const lastError = useCloudSyncStore((state) => state.lastError);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
+  const [isChangingServer, setIsChangingServer] = useState(false);
+  const [isEditingServer, setIsEditingServer] = useState(false);
   const [connectDialog, setConnectDialog] = useState<ConnectDialogKind>(null);
   const [pendingUser, setPendingUser] = useState<CloudUser | null>(null);
   const [adoptionCounts, setAdoptionCounts] = useState<LocalDataCounts>(EMPTY_COUNTS);
-  const handledErrorRef = useRef<string | null>(null);
 
   const user = session?.user ?? null;
 
@@ -197,6 +393,30 @@ export const CloudSyncCard = () => {
     }
   };
 
+  /**
+   * Saves a verified origin. Same origin only closes the editor;
+   * a different one signs out of the old server and resets account-bound
+   * state (local financial data is kept), so it needs the confirm alert.
+   */
+  const handleChangeServer = (origin: string) => {
+    if (origin === serverUrl) {
+      setIsEditingServer(false);
+      return;
+    }
+    Alert.alert(t("cloud_server_change_confirm_title"), t("cloud_server_change_confirm_message"), [
+      { text: t("cancel"), style: "cancel" },
+      {
+        text: t("cloud_server_change_confirm_action"),
+        style: "destructive",
+        onPress: () => {
+          setIsEditingServer(false);
+          setIsChangingServer(true);
+          void changeCloudServer(origin).finally(() => setIsChangingServer(false));
+        },
+      },
+    ]);
+  };
+
   const handleAdoptionConfirm = async () => {
     if (!pendingUser) return;
     const userId = pendingUser.id;
@@ -281,32 +501,10 @@ export const CloudSyncCard = () => {
     }
   };
 
-  // OAuth failures (e.g. invite rejection) land back here through the
-  // errorCallbackURL deep link with a machine-readable `error` param.
-  // Surface it once per value, then clear the param so a remount or
-  // navigation does not alert again. Once the param is gone the
-  // dedup resets, so a later identical failure alerts again instead
-  // of being swallowed by the stale handled value.
-  useEffect(() => {
-    const errorCode = typeof params.error === "string" ? params.error : undefined;
-    if (!errorCode) {
-      handledErrorRef.current = null;
-      return;
-    }
-    if (handledErrorRef.current === errorCode) {
-      return;
-    }
-    handledErrorRef.current = errorCode;
-    Alert.alert(
-      t(errorCode === "EMAIL_NOT_INVITED" ? "cloud_sign_in_not_invited" : "cloud_sync_failed"),
-    );
-    router.setParams({ error: undefined });
-  }, [params.error, router, t]);
-
   // While the session query resolves, show a neutral placeholder
   // instead of flashing signed-out state.
   const identityLabel = user ? user.name || user.email : t("cloud_not_signed_in");
-  const isBusy = isSyncing || isAuthenticating || isConnecting;
+  const isBusy = isSyncing || isAuthenticating || isConnecting || isChangingServer;
 
   const lastSyncedLabel = lastSyncedAtISO
     ? `${t("cloud_last_synced")}: ${new Intl.DateTimeFormat(i18n.language, {
@@ -316,17 +514,34 @@ export const CloudSyncCard = () => {
     : t("cloud_never_synced");
 
   return (
-    <View className="flex mx-4 mb-6 overflow-hidden border rounded-2xl border-border bg-card">
-      <View className="flex-row items-center justify-between p-4 border-b border-border/40">
-        <View className="flex-1">
-          <Text variant="p" className="font-semibold text-lg">
-            {t("cloud_title")}
-          </Text>
-          <Text variant="small" className="text-muted-foreground mt-0.5">
-            {isPending ? "…" : identityLabel}
-          </Text>
-        </View>
+    <>
+      <CardHeader subtitle={isPending ? "…" : identityLabel} />
+
+      <View className="flex-row items-center justify-between px-4 pt-3">
+        <Text variant="small" className="flex-1 text-muted-foreground">
+          {t("cloud_server_active", { origin: serverUrl })}
+        </Text>
+        <Button
+          variant="link"
+          size="sm"
+          className="min-h-0 px-2 py-1"
+          onPress={() => setIsEditingServer((editing) => !editing)}
+          disabled={isBusy}
+        >
+          {t("cloud_server_change")}
+        </Button>
       </View>
+
+      {isEditingServer ? (
+        <View className="px-4 pt-3">
+          <ServerUrlForm
+            initialValue={serverUrl}
+            submitLabel={t("cloud_server_verify_save")}
+            onVerified={handleChangeServer}
+            onCancel={() => setIsEditingServer(false)}
+          />
+        </View>
+      ) : null}
 
       <View className="p-4">
         {isPending ? (
@@ -358,19 +573,10 @@ export const CloudSyncCard = () => {
               {t("cloud_sign_out")}
             </Button>
           </View>
-        ) : isCloudConfigured ? (
+        ) : (
           <Button className="w-full" onPress={handleSignIn} disabled={isBusy}>
             {isAuthenticating ? t("cloud_signing_in") : t("cloud_sign_in_google")}
           </Button>
-        ) : (
-          <View className="w-full space-y-2 gap-y-2">
-            <Button className="w-full" disabled>
-              {t("cloud_sign_in_google")}
-            </Button>
-            <Text variant="small" className="text-muted-foreground">
-              {t("cloud_not_configured")}
-            </Text>
-          </View>
         )}
       </View>
 
@@ -386,6 +592,6 @@ export const CloudSyncCard = () => {
         onDismissWipeConfirm={() => setConnectDialog("identity-switch")}
         onConfirmWipe={handleWipeConfirm}
       />
-    </View>
+    </>
   );
 };

@@ -46,7 +46,7 @@ export function useCloudSyncOnForeground() {
     // deps, and a closure over render values could act on a stale
     // identity/lock snapshot from an earlier render.
     const cloud = useCloudSyncStore.getState();
-    if (!cloud._hasHydrated || !cloud.cloudUserId || cloud.adoptionPending) {
+    if (!cloud._hasHydrated || !cloud.serverUrl || !cloud.cloudUserId || cloud.adoptionPending) {
       return;
     }
     // Settings hydration gates every attempt, lock or not: before

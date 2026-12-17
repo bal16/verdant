@@ -1,38 +1,62 @@
 import { expoClient } from "@better-auth/expo/client";
 import Constants from "expo-constants";
 import * as SecureStore from "expo-secure-store";
-import { Platform } from "react-native";
 import { createAuthClient } from "better-auth/react";
+import { useCloudSyncStore } from "@/store/useCloudSyncStore";
 
 /**
- * Backend origin for the cloud API. Production builds must set
- * EXPO_PUBLIC_CLOUD_API_URL (see eas.json / EAS secrets). In dev the
- * default follows the host the Metro server itself is reachable
- * from: Android emulators reach the host machine at 10.0.2.2, while
- * iOS simulators and Expo web share the host's localhost.
+ * The cloud server origin is a runtime, device-level setting (entered in
+ * Settings and persisted in the cloud sync store), not a build-time env
+ * value: there is no baked-in official default. Everything that talks to
+ * the cloud reads it through `getServerUrl` / `getAuthClient`.
  */
-const envApiUrl = process.env.EXPO_PUBLIC_CLOUD_API_URL?.trim().replace(/\/+$/, "");
-export const CLOUD_API_URL =
-  envApiUrl ||
-  (__DEV__ ? (Platform.OS === "android" ? "http://10.0.2.2:3000" : "http://localhost:3000") : "");
+export const getServerUrl = (): string | null => useCloudSyncStore.getState().serverUrl;
 
-// Production builds without EXPO_PUBLIC_CLOUD_API_URL have no backend
-// to talk to; UI must offer a disabled sign-in instead of failing at
-// request time. Dev always has the Metro-host default above.
-export const isCloudConfigured = Boolean(CLOUD_API_URL);
+export const isCloudConfigured = (): boolean => Boolean(getServerUrl());
 
 // The scheme is read from app.json (expo.scheme) so the deep-link
 // callback the Expo plugin opens always matches the registered one.
 const rawScheme = Constants.expoConfig?.scheme;
 const appScheme = (Array.isArray(rawScheme) ? rawScheme[0] : rawScheme) ?? "spendsense";
 
-export const authClient = createAuthClient({
-  baseURL: CLOUD_API_URL,
-  plugins: [
-    expoClient({
-      scheme: appScheme,
-      storagePrefix: "spendsense_cloud",
-      storage: SecureStore,
-    }),
-  ],
-});
+const createCloudAuthClient = (baseURL: string) =>
+  createAuthClient({
+    baseURL,
+    plugins: [
+      expoClient({
+        scheme: appScheme,
+        storagePrefix: "spendsense_cloud",
+        storage: SecureStore,
+      }),
+    ],
+  });
+
+export type CloudAuthClient = ReturnType<typeof createCloudAuthClient>;
+
+/**
+ * WHY lazy + cached instead of one module-level client: the server URL can
+ * change at runtime (Settings), while `createAuthClient` must not run on
+ * every render - Better Auth's `useSession` hook is bound to its client
+ * instance, and a fresh client each render would reset the hook's store.
+ * The cache keeps exactly one stable client per origin and only rebuilds
+ * when the origin actually changes; switching origins signs out first
+ * (see `changeCloudServer`), so the shared SecureStore cookie jar
+ * (`spendsense_cloud`) never carries a session across servers.
+ */
+let cachedAuthClient: { url: string; client: CloudAuthClient } | null = null;
+
+/**
+ * Returns the Better Auth client for the currently configured server.
+ * Throws when no server URL is configured: callers must gate on
+ * `getServerUrl()` / `isCloudConfigured()` and render setup UI instead.
+ */
+export const getAuthClient = (): CloudAuthClient => {
+  const serverUrl = getServerUrl();
+  if (!serverUrl) {
+    throw new Error("Cloud server URL is not configured");
+  }
+  if (!cachedAuthClient || cachedAuthClient.url !== serverUrl) {
+    cachedAuthClient = { url: serverUrl, client: createCloudAuthClient(serverUrl) };
+  }
+  return cachedAuthClient.client;
+};

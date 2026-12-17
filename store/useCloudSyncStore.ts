@@ -12,6 +12,9 @@ import { createJSONStorage, persist } from "zustand/middleware";
  * their pre-existing local data, so automatic sync stays blocked.
  * `deviceId` is install-scoped (generated once) and deliberately
  * survives resetSyncState, which only clears account-bound state.
+ * `serverUrl` is device-level too (like `deviceId`): it names the
+ * cloud server this device talks to and survives resets; a server
+ * change explicitly overwrites it after sign-out.
  */
 interface CloudSyncState {
   cloudUserId: string | null;
@@ -20,11 +23,13 @@ interface CloudSyncState {
   lastSyncedAtISO: string | null;
   adoptionPending: boolean;
   deviceId: string | null;
+  serverUrl: string | null;
   _hasHydrated: boolean;
   isSyncing: boolean;
   lastError: string | null;
   setCloudUserId: (userId: string | null) => void;
   setDeviceId: (deviceId: string) => void;
+  setServerUrl: (url: string | null) => void;
   advanceCursor: (revision: number) => void;
   setPushWatermark: (watermarkISO: string | null) => void;
   setLastSyncedAt: (lastSyncedAtISO: string | null) => void;
@@ -44,11 +49,13 @@ export const useCloudSyncStore = create<CloudSyncState>()(
       lastSyncedAtISO: null,
       adoptionPending: false,
       deviceId: null,
+      serverUrl: null,
       _hasHydrated: false,
       isSyncing: false,
       lastError: null,
       setCloudUserId: (userId) => set({ cloudUserId: userId }),
       setDeviceId: (deviceId) => set({ deviceId }),
+      setServerUrl: (url) => set({ serverUrl: url }),
       // Cursor only ever moves forward; a stale page can never rewind it.
       advanceCursor: (revision) =>
         set((state) => ({ cursorRevision: Math.max(state.cursorRevision, revision) })),
@@ -77,7 +84,9 @@ export const useCloudSyncStore = create<CloudSyncState>()(
           adoptionPending: false,
           isSyncing: false,
           lastError: null,
+          // Device-level settings are not account-bound: keep them.
           deviceId: state.deviceId,
+          serverUrl: state.serverUrl,
         })),
     }),
     {
@@ -90,6 +99,7 @@ export const useCloudSyncStore = create<CloudSyncState>()(
         lastSyncedAtISO: state.lastSyncedAtISO,
         adoptionPending: state.adoptionPending,
         deviceId: state.deviceId,
+        serverUrl: state.serverUrl,
       }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);
