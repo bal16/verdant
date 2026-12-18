@@ -41,11 +41,10 @@ export function SignOutConfirmDialog({
     setIsSigningOut(true);
     const { error } = await authClient.signOut();
     if (error) {
-      // Session may still be valid; close and stay put so the user
-      // can retry instead of bouncing off the sign-in redirect.
+      // Session may still be valid; keep the dialog open so the user
+      // can retry in place instead of bouncing off the sign-in redirect.
       toast.error(copy.auth.signOutFailed);
       setIsSigningOut(false);
-      onOpenChange(false);
       return;
     }
     // The root beforeLoad caches the user with staleTime 'static';

@@ -2,7 +2,7 @@
 
 ## v1.1
 
-- [ ] **[Settings & Sync]** Cloud Sync finish (after owner return): deploy the implemented web backend to Cloudflare Workers + Neon PostgreSQL, then ship the mobile cloud client — Google sign-in, foreground/manual push/pull sync, first-login adoption, identity-switch guard (plan Tasks 6, 9-mobile, 10). Implemented locally in `web/` and not yet deployed: Google invite-gated auth, LWW push/pull sync API, read-only dashboard, account panel, admin invites. Mobile still uses local JSON sync only.
+- [ ] **[Settings & Sync]** Cloud Sync finish (after owner return): deploy the implemented web backend to Cloudflare Workers + Neon PostgreSQL and the mobile cloud client, then wire them end to end. Implemented locally and not yet deployed: in `web/`, Google invite-gated auth, LWW push/pull sync API, read-only dashboard, account panel, admin invites; on mobile, Google sign-in, foreground/manual push/pull sync, first-login adoption, identity-switch guard, runtime server URL (plan Tasks 6, 9-mobile, 10). Local JSON sync remains the mobile offline path.
 - [ ] **[Engagement]** Local daily reminders (`expo-notifications`, optional).
 
 ## v1.2+ / Future

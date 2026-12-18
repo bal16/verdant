@@ -47,7 +47,7 @@
 | **i18n & Virtual Currency** | Multi-language (`en`/`id`) & display currency (`IDR`/`USD`/`EUR`) | As a user, I want to use the app in my language and preferred display currency. | Must (v1.0) | Instant `en`/`id` switching; virtual currency backed by IDR integer DB anchor; input accepts active display currency and reverse-converts to IDR on save; currency switch blocked offline. | Settings Store |
 | **App Lock Security** | On-device Biometrics + 4-digit PIN gate | As a privacy-focused user, I want to lock my financial records on device. | Must (v1.0) | Biometrics-first + SHA-256 hashed 4-digit PIN stored in `expo-secure-store` (`app_pin_hash`), overlay lock (preserving navigation stack), 5 attempts / 30s persistent cooldown. | Settings Store |
 | **Local True Sync & CSV Export** | Offline JSON LWW merge & CSV spreadsheet export | As a user, I want to back up, export, and merge my data locally without cloud accounts. | Must (v1.0) | Export/Import JSON with LWW (`updated_at`), two-way `tombstones` sync, FK-safe import order (`categories` → `wallets` → `budgets` → `transactions`), and atomic post-merge wallet balance recalculation; export transactions to CSV. | Local DB Storage |
-| **Cloud Sync & Google Auth** | Backup and sync data across devices via cloud | As a user, I want to back up my data safely to the cloud. | Should (v1.1) | Authenticate with Google (invite allowlist) and sync data automatically between devices via batch LWW push/pull against a custom backend, with a read-only web dashboard and account panel. **Status (2026-12-16): the server + web dashboard are implemented locally in `web/`; deployment to Cloudflare Workers + Neon PostgreSQL is deferred until the owner returns, and the mobile cloud client is deferred — mobile still syncs via local JSON only.** | Auth Provider, Local True Sync |
+| **Cloud Sync & Google Auth** | Backup and sync data across devices via cloud | As a user, I want to back up my data safely to the cloud. | Should (v1.1) | Authenticate with Google (invite allowlist) and sync data automatically between devices via batch LWW push/pull against a custom backend, with a read-only web dashboard and account panel. **Status (2026-12-18): the server + web dashboard are implemented locally in `web/`, and the mobile cloud client is implemented locally too (Google sign-in, foreground/manual push/pull, first-login adoption + identity guard, runtime server URL); deployment to Cloudflare Workers + Neon PostgreSQL is deferred until the owner returns. Local JSON sync remains the mobile offline path.** | Auth Provider, Local True Sync |
 
 ## User Flows
 
@@ -129,7 +129,7 @@
 
 ### Backend & Local Storage
 
-- **Technology Stack:** Local SQLite via `expo-sqlite` v16 for the mobile app (only public read-only exchange rate API for Virtual Currency). A custom backend for Cloud Sync (TanStack Start + Nitro, Better Auth, Drizzle/PostgreSQL) is implemented locally in `web/` but not yet deployed; the mobile app still uses local JSON sync only.
+- **Technology Stack:** Local SQLite via `expo-sqlite` v16 for the mobile app (only public read-only exchange rate API for Virtual Currency). A custom backend for Cloud Sync (TanStack Start on `@cloudflare/vite-plugin`, Better Auth, Drizzle/PostgreSQL) is implemented locally in `web/` but not yet deployed; the mobile cloud client is implemented locally (not deployed) and local JSON sync remains the offline path.
 - **API Requirements:** Frankfurter API (`api.frankfurter.app`, fallback `api.exchangerate.host`) for currency rates. The Cloud Sync push/pull API is implemented in `web/` (locally; production deployment to Cloudflare Workers + Neon is deferred).
 - **Database:** Drizzle ORM managing 5 tables: `wallets`, `categories`, `transactions`, `budgets`, and `tombstones`.
 
@@ -156,12 +156,12 @@
 
 ### Future Releases
 
-- **v1.1:** Cloud Sync & Google Auth — custom backend on Cloudflare Workers + Neon PostgreSQL (server + web dashboard implemented locally in `web/`; deployment deferred until the owner returns, mobile cloud client deferred), plus optional local daily reminders.
+- **v1.1:** Cloud Sync & Google Auth — custom backend on Cloudflare Workers + Neon PostgreSQL (server + web dashboard + mobile cloud client implemented locally, deployment deferred until the owner returns), plus optional local daily reminders.
 - **v1.2+:** Savings Goals / Celengan (sinking funds), Semi-auto Receipt OCR, cross-device budget sharing, PDF export, SQLCipher DB encryption. (A separate 6-month calendar trend was closed on 2026-12-16 as superseded by the shipped 8-week trend + weekday chart; post-v1.0 UI polish items B1/A2/D1/I3/I4 are tracked in [todo/planned.md](./todo/planned.md).)
 
 ## Open Questions & Assumptions
 
-- **Resolved — Question 1 (v1.1):** Custom backend — TanStack Start + Nitro on Cloudflare Workers with Neon PostgreSQL (Google Drive `appDataFolder` and Supabase were rejected in the approved spec). Deployment is deferred until the owner returns, and the mobile cloud client is deferred with it; mobile remains on local JSON sync.
+- **Resolved — Question 1 (v1.1):** Custom backend — TanStack Start on `@cloudflare/vite-plugin` for Cloudflare Workers with Neon PostgreSQL (Google Drive `appDataFolder` and Supabase were rejected in the approved spec). Deployment is deferred until the owner returns; the mobile cloud client is implemented locally but not deployed, and local JSON sync remains the offline path.
 - **Resolved — Currency Model:** Support multiple display currencies (`IDR`, `USD`, `EUR`) via Virtual Conversion anchored permanently to whole **IDR integers** (not cents) in SQLite. Form inputs accept the active Display Currency and reverse-convert to IDR on save.
 - **Resolved — MVP Scope vs 2026-09-15 Audit:** Confirmed v1.0 stays on Core Offline-First scope; Celengan, OCR, Reminders, and Cloud Backup remain in v1.1+ (see [GAP-vs-spec-2026-09-15.md](./GAP-vs-spec-2026-09-15.md)).
 - **Assumption 1:** Users are willing to trust local storage + manual JSON/CSV backup in v1.0 without immediate cloud backups.

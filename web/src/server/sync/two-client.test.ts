@@ -93,6 +93,62 @@ const makeDevice = (deviceId: string): SimulatedDevice => ({
   tombstones: new Map()
 });
 
+// ES2022 lib has no Array#toSorted(); sort a fresh array instead.
+const sorted = <T>(values: Iterable<T>, compare?: (a: T, b: T) => number): T[] => {
+  // oxlint-disable-next-line unicorn/no-array-sort -- ES2022 lib: toSorted is unavailable
+  return [...values].sort(compare);
+};
+
+// Payload-level device apply (see boundary note at the top): a
+// tombstone deletes the local record and is kept; a record newer
+// than a local tombstone clears it and upserts; a record at or
+// older than the tombstone is ignored.
+const applyPayload = (device: SimulatedDevice, payload: SyncPayload) => {
+  for (const tombstone of payload.tombstones) {
+    device.transactions.delete(tombstone.id);
+    device.budgets.delete(tombstone.id);
+    device.wallets.delete(tombstone.id);
+    device.categories.delete(tombstone.id);
+    device.tombstones.set(tombstone.id, tombstone);
+  }
+  const upsert = <R extends { id: string; updatedAt: Date }>(map: Map<string, R>, row: R) => {
+    const tombstone = device.tombstones.get(row.id);
+    if (tombstone && row.updatedAt.getTime() <= tombstone.deletedAt.getTime()) {
+      return;
+    }
+    device.tombstones.delete(row.id);
+    map.set(row.id, row);
+  };
+  for (const row of payload.categories) {
+    upsert(device.categories, row);
+  }
+  for (const row of payload.wallets) {
+    upsert(device.wallets, row);
+  }
+  for (const row of payload.budgets) {
+    upsert(device.budgets, row);
+  }
+  for (const row of payload.transactions) {
+    upsert(device.transactions, row);
+  }
+};
+
+const txSignatureOf = (device: SimulatedDevice): string[] =>
+  sorted(
+    [...device.transactions.values()].map(
+      (tx) => `${tx.id}@${tx.updatedAt.getTime()}:${tx.amount}:${tx.type}`
+    )
+  );
+
+// Same keys and same rows on both sides of a convergence check.
+const expectMapsEqual = <T>(a: Map<string, T>, b: Map<string, T>) => {
+  const keys = sorted(a.keys());
+  expect(keys).toEqual(sorted(b.keys()));
+  for (const key of keys) {
+    expect(a.get(key)).toEqual(b.get(key));
+  }
+};
+
 const makePayload = (partial: Record<string, unknown> = {}): SyncPayload =>
   syncPayloadSchema.parse({
     tombstones: [],
@@ -239,40 +295,6 @@ describe.skipIf(!testDatabaseUrl)('two-client convergence drill (TEST_DATABASE_U
     expect((await getDbWallet(WALLET_SAVINGS))?.balance).toBe(savingsExpected);
   };
 
-  // Payload-level device apply (see boundary note at the top): a
-  // tombstone deletes the local record and is kept; a record newer
-  // than a local tombstone clears it and upserts; a record at or
-  // older than the tombstone is ignored.
-  const applyPayload = (device: SimulatedDevice, payload: SyncPayload) => {
-    for (const tombstone of payload.tombstones) {
-      device.transactions.delete(tombstone.id);
-      device.budgets.delete(tombstone.id);
-      device.wallets.delete(tombstone.id);
-      device.categories.delete(tombstone.id);
-      device.tombstones.set(tombstone.id, tombstone);
-    }
-    const upsert = <R extends { id: string; updatedAt: Date }>(map: Map<string, R>, row: R) => {
-      const tombstone = device.tombstones.get(row.id);
-      if (tombstone && row.updatedAt.getTime() <= tombstone.deletedAt.getTime()) {
-        return;
-      }
-      device.tombstones.delete(row.id);
-      map.set(row.id, row);
-    };
-    for (const row of payload.categories) {
-      upsert(device.categories, row);
-    }
-    for (const row of payload.wallets) {
-      upsert(device.wallets, row);
-    }
-    for (const row of payload.budgets) {
-      upsert(device.budgets, row);
-    }
-    for (const row of payload.transactions) {
-      upsert(device.transactions, row);
-    }
-  };
-
   interface PullRoundResult {
     pages: SyncPayload[];
     delivered: SyncPayload;
@@ -345,21 +367,18 @@ describe.skipIf(!testDatabaseUrl)('two-client convergence drill (TEST_DATABASE_U
       }
     }
     return {
-      txSignature: transactions
-        .map((tx) => `${tx.id}@${tx.updatedAt.getTime()}:${tx.amount}:${tx.type}`)
-        .sort(),
-      tombstoneIds: tombstoneIds.sort()
+      txSignature: sorted(
+        transactions.map((tx) => `${tx.id}@${tx.updatedAt.getTime()}:${tx.amount}:${tx.type}`)
+      ),
+      tombstoneIds: sorted(tombstoneIds)
     };
   };
 
-  const txSignatureOf = (device: SimulatedDevice): string[] =>
-    [...device.transactions.values()]
-      .map((tx) => `${tx.id}@${tx.updatedAt.getTime()}:${tx.amount}:${tx.type}`)
-      .sort();
-
   const expectViewsConverged = () => {
     expect(txSignatureOf(deviceA)).toEqual(txSignatureOf(deviceB));
-    expect([...deviceA.tombstones.keys()].sort()).toEqual([...deviceB.tombstones.keys()].sort());
+    expect(sorted(deviceA.tombstones.keys())).toEqual(sorted(deviceB.tombstones.keys()));
+    expectMapsEqual(deviceA.categories, deviceB.categories);
+    expectMapsEqual(deviceA.budgets, deviceB.budgets);
     for (const walletId of [WALLET_MAIN, WALLET_SAVINGS]) {
       const a = deviceA.wallets.get(walletId);
       const b = deviceB.wallets.get(walletId);
@@ -446,19 +465,22 @@ describe.skipIf(!testDatabaseUrl)('two-client convergence drill (TEST_DATABASE_U
     // exactly once, with expected ids and amounts in the payloads.
     const roundB = await pullAll(deviceB);
     expect(roundB.pages.length).toBeGreaterThan(1);
-    expect(roundB.delivered.categories.map((r) => r.id).sort()).toEqual(
-      [CATEGORY_EXPENSE, CATEGORY_INCOME].sort()
+    expect(sorted(roundB.delivered.categories.map((r) => r.id))).toEqual(
+      sorted([CATEGORY_EXPENSE, CATEGORY_INCOME])
     );
-    expect(roundB.delivered.wallets.map((r) => r.id).sort()).toEqual(
-      [WALLET_MAIN, WALLET_SAVINGS].sort()
+    expect(sorted(roundB.delivered.wallets.map((r) => r.id))).toEqual(
+      sorted([WALLET_MAIN, WALLET_SAVINGS])
     );
     expect(roundB.delivered.budgets.map((r) => r.id)).toEqual([BUDGET_ID]);
-    expect(roundB.delivered.transactions.map((r) => r.id).sort()).toEqual(
-      [TX_EXPENSE, TX_INCOME, TX_TRANSFER].sort()
+    expect(sorted(roundB.delivered.transactions.map((r) => r.id))).toEqual(
+      sorted([TX_EXPENSE, TX_INCOME, TX_TRANSFER])
     );
-    expect(roundB.delivered.transactions.map((r) => r.amount).sort((x, y) => x - y)).toEqual(
-      [EXPENSE_AMOUNT, TRANSFER_AMOUNT, INCOME_AMOUNT].sort((x, y) => x - y)
-    );
+    expect(
+      sorted(
+        roundB.delivered.transactions.map((r) => r.amount),
+        (x, y) => x - y
+      )
+    ).toEqual(sorted([EXPENSE_AMOUNT, TRANSFER_AMOUNT, INCOME_AMOUNT], (x, y) => x - y));
     expect(roundB.delivered.tombstones).toEqual([]);
     // Exactly-once across pages per table (pullAll applied pages in
     // order; duplicates would show up here).

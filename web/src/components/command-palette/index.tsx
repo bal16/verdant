@@ -39,13 +39,6 @@ type PaletteGroup = {
   items: PaletteAction[];
 };
 
-// The `d d` sequence is owned by the dark/light toggle action. A nav
-// item carrying the same combo (Dashboard's `d d`) yields to it, as
-// it does in kbar.
-const RESERVED_SEQUENCES = new Set(['d,d']);
-const isReserved = (shortcut?: string[]) =>
-  !!shortcut?.length && RESERVED_SEQUENCES.has(shortcut.join(','));
-
 /**
  * ⌘K palette with the same look as the Next.js starter's kbar, built on Base UI
  * Dialog + Autocomplete (no cmdk/kbar, so no Radix underneath).
