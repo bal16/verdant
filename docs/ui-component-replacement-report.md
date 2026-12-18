@@ -1,7 +1,7 @@
 # Laporan Rekomendasi Pengganti Komponen UI SpendSense
 
-Status: laporan untuk ditinjau. Belum ada kode aplikasi yang diubah dari laporan ini.
-Tanggal: 15 Desember 2026.
+Status: laporan rekomendasi 15 Desember 2026; batch implementasi 15 Desember telah menerapkan banyak nomor di bawah (lihat addendum status 2026-12-16). Nomor yang tidak disebut dalam addendum sebagai selesai berarti belum dikerjakan, dikerjakan sebagian, atau disengaja ditunda — bukan berarti sudah beres.
+Tanggal: 15 Desember 2026. Addendum status: 16 Desember 2026.
 Basis: audit kode semua screen, verifikasi visual di device lewat scrcpy virtual display, `DESIGN.md`, dan referensi eksternal terverifikasi di akhir laporan.
 Mode: antislop DURING. Dial desain: ENERGY 1 / RHYTHM 1 / MOTION 1, yaitu tenang, seragam, motion pendek. Arah visual tetap Obsidian and Emerald: emerald untuk income dan primary, rose untuk expense, destructive hanya untuk aksi bahaya, satu hero number per screen, border hairline bukan shadow, semua nominal tabular-nums.
 
@@ -16,6 +16,20 @@ Prinsip pengganti yang berlaku untuk semua rekomendasi:
 5. Privasi konsisten. Bila saldo disembunyikan, semua tempat yang menampilkan saldo ikut tersamar, tanpa kecuali chip.
 6. Token semantik dan i18n. Tidak ada hex hardcode dan tidak ada teks Inggris lepas di UI selain label akses yang memang berbahasa Inggris.
 7. Target sentuh minimal 44px untuk semua kontrol, 48px untuk kontrol primer.
+
+## Addendum status implementasi (2026-12-16)
+
+Snapshot kode pada saat addendum ini ditulis, sebelum perbaikan Docs Win yang sedang berjalan di sesi paralel mendarat. Item di kelompok parsial/pending sengaja tidak ditandai selesai.
+
+- **Sudah diterapkan:** A3 `EmptyState`, A5 (sebagagian besar: teks budget/preferences lewat i18n, versi dari config, token `--warning`), B2 chip wallet yang termask rapi + chip All + fade, B3 baris transaksi tanpa duplikasi nama/kategori, C1 `MonthNavigator`, C3 `FilterPill` + radio list, C4 ringkasan hasil search/filter, D2 dalam varian tren 8 minggu (tab Trends kini berisi tren sungguhan; keputusan 2026-12-16: item tren 6 bulan ditutup sebagai superseded), F1 baris wallet/kategori datar, F2 tombol tambah berlabel di header, G2 tema tiga segmen, G3 `SettingRow` tunggal + warna switch emerald pada titik pakai, G4 Danger Zone, H2 (tidak ada lagi long-press sebagai satu-satunya jalan hapus PIN), I1 onboarding 3 step, I2 affordance terpilih dengan check, I5 demo toggle sebagai `SettingRow` + token warning, J1 tombol quick-add terangkat ber-ring dengan label “Tambah” sampai transaksi pertama tersimpan.
+- **Diterapkan sebagian:** A1 `ListRow` sudah dipakai list utama, tetapi baris wallet onboarding masih berupa kartu dengan tombol trash terpisah (I3); A4 `SegmentedControl` bersama sudah ada, tetapi Analytics tetap memakai `Tabs`; C2 wajah barunya (`DateFieldSheet` bottom sheet) sudah dipakai, sedangkan modal tengah lama `components/ui/date-picker.tsx` masih tersisa sebagai dead code; D1 donut+legend sudah tersinkron dan bisa drill-down, tetapi belum ada share-bar tipis dan persen di pusat donut; D3 meter 10 segmen yang jujur melewati 100% sudah dipakai, tanpa marker/hatch khusus; E3 saldo chip + tombol swap sudah ada dengan keputusan privasi: saldo mengikuti mask `isBalanceHidden` bahkan di form; E4 baris tanggal/catatan selebar konten sudah dipakai; E5 segmen tipe dengan icon + tint lembut sudah dipakai; F3 hint saldo read-only sudah ada, fieldnya masih tampak seperti input disabled; G1 jujur (badge Coming Soon, tanpa switch palsu/tombol Google) tetapi UserCard/SyncCard masih berbentuk kartu; H1 bagian lock screen selesai (`PinDotsInput` + hidden input + auto-submit), sheet PIN di Settings belum disamakan; J2 tombol retry startup sudah ada, tetapi pesan error mentah dan warna hardcode masih tersisa.
+- **Digantikan implementasi berbeda:** E2 tidak dibuat `CategoryPickerSheet` — CategorySelector kini menampilkan semua kategori tipe aktif terurut frekuensi pakai dengan badge check; E6 numpad sudah datar tanpa border permanen dengan hint akses long-press, tanpa tombol hapus-semua eksplisit.
+- **Belum dikerjakan / ditunda:** A2 `ScreenHeader` tunggal; B1 strip ringkasan Masuk/Keluar/Neto di Dashboard (chart palsu sudah dihapus, stripnya belum ditambahkan); share-bar dan persen pusat donut pada D1.
+- **Pending sebagai pekerjaan Docs Win yang sedang berjalan:** D4 sumber bulan BudgetsView (judul sudah mengikuti bulan terpilih, data budget belum difilter per bulan), E1 visibilitas baris kategori pertama pada device kecil (perlu bukti screenshot/fix layout), sisa H1 pada sheet PIN Settings, dan sisa J2 (error mentah + hardcode startup).
+
+**Keputusan grilling 2026-12-16 (mengikat untuk tindak lanjut docs/kode):** E2 dan E6 ditutup sebagai selesai-digantikan oleh implementasi alternatif yang sudah shipped. B1, A2, D1, I3, dan I4 ditunda sebagai backlog pasca-v1.0 di `docs/todo/planned.md`, bukan defect rilis. Target implementasi yang disepakati tetapi belum shipped (terlacak di `docs/todo/in-progress.md`): kelengkapan search dalam periode aktif + label scope dinamis (nama bulan / rentang aktual), persistensi preferensi hide saldo, pola hybrid PIN Settings (dots per field + auto-advance + Save eksplisit), dan polish startup user-visible dengan error mentah disembunyikan.
+
+Kanon produk saat ini mengikuti PRD + `docs/features/` yang sudah diselaraskan dengan perilaku App Win di atas; laporan ini dipertahankan sebagai dasar rekomendasi dan catatan keputusan desainnya.
 
 ## Ringkasan temuan paling terlihat user
 
