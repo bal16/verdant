@@ -1,0 +1,42 @@
+{
+  "brand": "Verdant",
+  "tagline": "Calm clarity for your money.",
+  "brief": "A personal finance tracker for a global audience that wants its money clear and calm — premium, dark-luxury, privacy-focused; the opposite of noisy budget apps and blue-arrow fintech clichés.",
+  "adjectives": ["sleek", "calm", "precise", "premium"],
+  "criteria": "Success: reads at 16 px, works in one colour and reversed, distinct from mainstream fintech, and ties to the product's existing emerald token system.",
+  "industry": "finance",
+  "mockups": ["payment-card", "app-icon", "website", "social", "business-card", "favicon-tab"],
+  "nav": ["Wallets", "Budgets", "Analytics"],
+  "brand_color": "#187C5B",
+  "tile_color": "#09090B",
+  "greyscale": false,
+  "final": true,
+  "designer": "Money Tracker branding session (logo-design skill)",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Verdant — faceted V",
+      "symbol": "../masters/verdant-symbol-final.svg",
+      "lockup": "../masters/verdant-horizontal-final.svg",
+      "stacked": "../masters/verdant-stacked-final.svg",
+      "avatar": "../exports/symbol/verdant-symbol-square.svg",
+      "symbol_on_tile": "../exports/appicon-full/verdant-symbol-fulltile-app-icon.svg",
+      "symbol_on_dark": "../exports/symbol/verdant-symbol-white.svg",
+      "lockup_on_dark": "../exports/horizontal/verdant-horizontal-white.svg",
+      "stacked_on_dark": "../exports/stacked/verdant-stacked-white.svg",
+      "idea": "A faceted V valley cut by one precision slit — emerald growth and exact measure, without drawing a leaf, coin, or chart.",
+      "rationale": [
+        "Letterform works as app icon and favicon, still reading at 16 px",
+        "The slit is the ownable detail: a dash on the app tile, dissolving gracefully when tiny",
+        "Palette inherited from the product's existing emerald tokens — no new brand colour invented",
+        "Constructed geometry on a 256 grid, deliberately unlike blue-arrow fintech conventions"
+      ]
+    }
+  ],
+  "recommendation": "Adopt Verdant: chosen over Sterling and Assay at the concept checkpoint for its tie to the existing emerald design system and its ready lockup. Proceed to trademark and domain checks before applying it to the app.",
+  "next_steps": [
+    "Trademark search for 'Verdant' in financial software and for the V mark",
+    "Set up the verdant subdomain under the owned blly.my.id domain",
+    "Apply to the app: display name, Android package dev.blly.verdant, icon assets from this kit"
+  ]
+}
