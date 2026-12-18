@@ -3,7 +3,7 @@ import * as React from 'react';
 import { getWebCopy, LOCALE_COOKIE_NAME, type WebCopy, type WebLocale } from './i18n';
 
 // Locale resolved server-side in the root loader from the
-// `spendsense_locale` cookie and provided here only for rendering;
+// `verdant_locale` cookie and provided here only for rendering;
 // the cookie itself stays the single source of truth across SSR.
 interface LocaleContextValue {
   locale: WebLocale;

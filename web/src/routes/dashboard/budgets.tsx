@@ -32,7 +32,7 @@ export const Route = createFileRoute('/dashboard/budgets')({
     return month ? { month } : {};
   },
   head: () => ({
-    meta: [{ title: 'SpendSense: Budgets' }]
+    meta: [{ title: 'Verdant: Budgets' }]
   }),
   component: BudgetsPage
 });

@@ -27,10 +27,10 @@ export const Route = createFileRoute('/dashboard')({
   },
   head: () => ({
     meta: [
-      { title: 'SpendSense Dashboard' },
+      { title: 'Verdant Dashboard' },
       {
         name: 'description',
-        content: 'SpendSense cloud dashboard'
+        content: 'Verdant cloud dashboard'
       },
       { name: 'robots', content: 'noindex, nofollow' }
     ]

@@ -99,7 +99,7 @@ describe('expo mobile sign-in (M1)', () => {
   it('trusts the app deep-link scheme', async () => {
     const auth = createAuth(dummyConfig);
     const context = await auth.$context;
-    expect(context.trustedOrigins).toContain('spendsense://');
+    expect(context.trustedOrigins).toContain('verdant://');
   });
 
   it('mounts the expo-authorization-proxy route', async () => {

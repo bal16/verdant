@@ -19,7 +19,7 @@
   //   wrangler secret put GOOGLE_CLIENT_SECRET
   // BETTER_AUTH_URL may be a plain var per environment once deployed.
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "spendsense-web",
+  "name": "verdant-web",
   "main": "@tanstack/react-start/server-entry",
   "compatibility_date": "2026-12-15",
   "compatibility_flags": ["nodejs_compat"],

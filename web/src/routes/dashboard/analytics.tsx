@@ -44,7 +44,7 @@ export const Route = createFileRoute('/dashboard/analytics')({
     return month ? { month } : {};
   },
   head: () => ({
-    meta: [{ title: 'SpendSense: Analytics' }]
+    meta: [{ title: 'Verdant: Analytics' }]
   }),
   component: AnalyticsPage
 });

@@ -5,6 +5,6 @@ import { ProfileSettings } from '@/features/settings/components/profile-settings
 // it with the localized document title after mount (Task 12 pattern,
 // since route head options cannot read the locale cookie).
 export const Route = createFileRoute('/dashboard/settings/profile')({
-  head: () => ({ meta: [{ title: 'SpendSense: Profile settings' }] }),
+  head: () => ({ meta: [{ title: 'Verdant: Profile settings' }] }),
   component: () => <ProfileSettings />
 });

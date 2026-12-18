@@ -30,7 +30,7 @@ export const Route = createFileRoute('/auth/sign-in')({
     };
   },
   head: () => ({
-    meta: [{ title: 'SpendSense: Sign in' }, { name: 'robots', content: 'noindex, nofollow' }]
+    meta: [{ title: 'Verdant: Sign in' }, { name: 'robots', content: 'noindex, nofollow' }]
   }),
   component: SignInPage
 });

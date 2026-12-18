@@ -52,7 +52,7 @@ export const Route = createFileRoute('/dashboard/admin/invites')({
     return { user: context.user };
   },
   head: () => ({
-    meta: [{ title: 'SpendSense: Admin invites' }]
+    meta: [{ title: 'Verdant: Admin invites' }]
   }),
   component: InvitesPage
 });

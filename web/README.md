@@ -1,6 +1,6 @@
-# SpendSense Web
+# Verdant Web
 
-TanStack Start + Nitro dashboard for SpendSense cloud sync, scaffolded from
+TanStack Start + Nitro dashboard for Verdant cloud sync, scaffolded from
 the Kiranism dashboard template (see `TEMPLATE.md` for the pinned commit,
 BaseUI verification, and what was gutted). The demo surface is removed; this
 is the empty themed shell (dashboard layout, settings shells, data-table

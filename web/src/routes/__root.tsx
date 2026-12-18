@@ -35,7 +35,7 @@ const getActiveTheme = createServerFn({ method: 'GET' }).handler(() => {
   return DEFAULT_THEME;
 });
 
-// Server-side locale from the `spendsense_locale` cookie (en/id,
+// Server-side locale from the `verdant_locale` cookie (en/id,
 // default en) — the same read-once-for-SSR pattern as the theme.
 const getLocale = createServerFn({ method: 'GET' }).handler(() =>
   parseWebLocale(getCookie(LOCALE_COOKIE_NAME))

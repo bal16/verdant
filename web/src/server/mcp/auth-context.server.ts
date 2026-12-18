@@ -7,7 +7,7 @@ export interface McpAuthContext {
   scope: McpTokenScope;
 }
 
-const UNAUTHORIZED_HEADERS = { 'WWW-Authenticate': 'Bearer realm="spendsense"' } as const;
+const UNAUTHORIZED_HEADERS = { 'WWW-Authenticate': 'Bearer realm="verdant"' } as const;
 
 const unauthorized = (): Response =>
   Response.json({ error: 'Unauthorized' }, { status: 401, headers: UNAUTHORIZED_HEADERS });

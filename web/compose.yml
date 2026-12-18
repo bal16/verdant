@@ -1,10 +1,10 @@
-# Local development stack for spendsense-web (mirrors the `portofolio`
+# Local development stack for verdant-web (mirrors the `portofolio`
 # project pattern). Infra only by default; the app joins behind the
 # `apps` profile. This machine uses Podman: `podman compose ...`.
 # Usage: `podman compose up -d postgres` (db only) or
 #        `podman compose --profile apps up -d` (full stack)
 
-name: spendsense-web
+name: verdant-web
 
 services:
   # ── Database ────────────────────────────────────────────────
@@ -29,7 +29,7 @@ services:
       timeout: 5s
       retries: 10
     networks:
-      - spendsense-web-net
+      - verdant-web-net
 
   # ── TanStack Start app (Bun + Vite) ─────────────────────────
   web:
@@ -50,10 +50,10 @@ services:
       postgres:
         condition: service_healthy
     networks:
-      - spendsense-web-net
+      - verdant-web-net
 
 networks:
-  spendsense-web-net:
+  verdant-web-net:
     driver: bridge
 
 volumes:

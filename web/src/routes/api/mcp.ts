@@ -19,7 +19,7 @@ import {
 
 const logger = createLogger('McpRoute');
 
-const SERVER_INFO = { name: 'spendsense-mcp', version: '1.0.0' } as const;
+const SERVER_INFO = { name: 'verdant-mcp', version: '1.0.0' } as const;
 
 interface PendingToolCall {
   id: unknown;

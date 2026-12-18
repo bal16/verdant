@@ -2,7 +2,7 @@
 // no general i18n system). Every user-visible string on the auth and
 // dashboard pages comes from here so neither locale ships hardcoded copy.
 //
-// WHY the locale is a cookie (`spendsense_locale`), not navigator sniffing:
+// WHY the locale is a cookie (`verdant_locale`), not navigator sniffing:
 // this dictionary is rendered during SSR, so picking a locale from
 // `navigator` would flash/hydrate-mismatch. The root loader reads the
 // cookie server-side and provides the locale through LocaleProvider;
@@ -10,7 +10,7 @@
 
 export type WebLocale = 'en' | 'id';
 
-export const LOCALE_COOKIE_NAME = 'spendsense_locale';
+export const LOCALE_COOKIE_NAME = 'verdant_locale';
 
 export const DEFAULT_LOCALE: WebLocale = 'en';
 
@@ -294,28 +294,28 @@ export interface WebCopy {
 }
 
 const enAuth: AuthCopy = {
-  signInTitle: 'Sign in to SpendSense',
+  signInTitle: 'Sign in to Verdant',
   signInSubtitle: 'Continue with Google to access your cloud dashboard.',
   signInWithGoogle: 'Continue with Google',
   signInSigningIn: 'Redirecting to Google…',
   signInNotInvited: 'This email is not invited yet. Ask an admin for an invite to continue.',
   signInFailed: 'Sign-in failed. Please try again.',
   signOut: 'Sign out',
-  signOutConfirmTitle: 'Sign out of SpendSense?',
+  signOutConfirmTitle: 'Sign out of Verdant?',
   signOutConfirmDescription:
     'You will be signed out on this device. Your data stays saved in your account.',
   signOutFailed: 'Could not sign out. Please try again.'
 };
 
 const idAuth: AuthCopy = {
-  signInTitle: 'Masuk ke SpendSense',
+  signInTitle: 'Masuk ke Verdant',
   signInSubtitle: 'Lanjutkan dengan Google untuk membuka dashboard cloud Anda.',
   signInWithGoogle: 'Lanjutkan dengan Google',
   signInSigningIn: 'Mengalihkan ke Google…',
   signInNotInvited: 'Email ini belum diundang. Minta undangan dari admin untuk melanjutkan.',
   signInFailed: 'Gagal masuk. Silakan coba lagi.',
   signOut: 'Keluar',
-  signOutConfirmTitle: 'Keluar dari SpendSense?',
+  signOutConfirmTitle: 'Keluar dari Verdant?',
   signOutConfirmDescription:
     'Anda akan keluar di perangkat ini. Data Anda tetap tersimpan di akun Anda.',
   signOutFailed: 'Tidak dapat keluar. Silakan coba lagi.'
@@ -373,9 +373,9 @@ const en: WebCopy = {
     navAppearance: 'Appearance',
     navNotifications: 'Notifications',
     navTokens: 'API tokens',
-    profileDocumentTitle: 'SpendSense: Profile settings',
-    accountDocumentTitle: 'SpendSense: Account settings',
-    tokensDocumentTitle: 'SpendSense: API tokens',
+    profileDocumentTitle: 'Verdant: Profile settings',
+    accountDocumentTitle: 'Verdant: Account settings',
+    tokensDocumentTitle: 'Verdant: API tokens',
     profile: {
       title: 'Profile',
       description: 'This is how others will see you on the site.',
@@ -431,7 +431,7 @@ const en: WebCopy = {
     tokens: {
       title: 'API tokens',
       description:
-        'Personal access tokens let your AI assistant read and add SpendSense data through MCP.',
+        'Personal access tokens let your AI assistant read and add Verdant data through MCP.',
       createButton: 'Create token',
       loading: 'Loading tokens…',
       empty: 'No API tokens yet.',
@@ -486,7 +486,7 @@ const en: WebCopy = {
     }
   },
   overview: {
-    documentTitle: 'SpendSense: Overview',
+    documentTitle: 'Verdant: Overview',
     walletTypeCash: 'Cash',
     walletTypeBank: 'Bank',
     walletTypeEWallet: 'E-wallet',
@@ -499,7 +499,7 @@ const en: WebCopy = {
     previousPeriod: 'Previous period'
   },
   transactions: {
-    documentTitle: 'SpendSense: Transactions',
+    documentTitle: 'Verdant: Transactions',
     title: 'Transactions',
     subtitle: 'Income, expenses, and transfers for the viewed month.',
     searchPlaceholder: 'Search notes…',
@@ -524,7 +524,7 @@ const en: WebCopy = {
     perPage: 'Rows per page'
   },
   analytics: {
-    documentTitle: 'SpendSense: Analytics',
+    documentTitle: 'Verdant: Analytics',
     title: 'Analytics',
     subtitle: 'Trends and breakdowns for the viewed month.',
     weeklyTrend: 'Weekly trend',
@@ -539,7 +539,7 @@ const en: WebCopy = {
     weekdaysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
   },
   budgets: {
-    documentTitle: 'SpendSense: Budgets',
+    documentTitle: 'Verdant: Budgets',
     title: 'Budgets',
     subtitle: 'Spending progress for budgets in the viewed month.',
     noBudgets: 'No budgets overlap this month.',
@@ -555,7 +555,7 @@ const en: WebCopy = {
   },
   admin: {
     invites: {
-      documentTitle: 'SpendSense: Admin invites',
+      documentTitle: 'Verdant: Admin invites',
       title: 'Invites',
       subtitle:
         'Email addresses allowed to sign up. An invite is used once, when its owner first signs in with Google.',
@@ -646,9 +646,9 @@ const id: WebCopy = {
     navAppearance: 'Tampilan',
     navNotifications: 'Notifikasi',
     navTokens: 'Token API',
-    profileDocumentTitle: 'SpendSense: Pengaturan profil',
-    accountDocumentTitle: 'SpendSense: Pengaturan akun',
-    tokensDocumentTitle: 'SpendSense: Token API',
+    profileDocumentTitle: 'Verdant: Pengaturan profil',
+    accountDocumentTitle: 'Verdant: Pengaturan akun',
+    tokensDocumentTitle: 'Verdant: Token API',
     profile: {
       title: 'Profil',
       description: 'Beginilah orang lain melihat Anda di situs ini.',
@@ -704,7 +704,7 @@ const id: WebCopy = {
     tokens: {
       title: 'Token API',
       description:
-        'Token akses pribadi memungkinkan asisten AI Anda membaca dan menambah data SpendSense melalui MCP.',
+        'Token akses pribadi memungkinkan asisten AI Anda membaca dan menambah data Verdant melalui MCP.',
       createButton: 'Buat token',
       loading: 'Memuat token…',
       empty: 'Belum ada token API.',
@@ -759,7 +759,7 @@ const id: WebCopy = {
     }
   },
   overview: {
-    documentTitle: 'SpendSense: Ringkasan',
+    documentTitle: 'Verdant: Ringkasan',
     walletTypeCash: 'Tunai',
     walletTypeBank: 'Bank',
     walletTypeEWallet: 'E-wallet',
@@ -772,7 +772,7 @@ const id: WebCopy = {
     previousPeriod: 'Periode sebelumnya'
   },
   transactions: {
-    documentTitle: 'SpendSense: Transaksi',
+    documentTitle: 'Verdant: Transaksi',
     title: 'Transaksi',
     subtitle: 'Pemasukan, pengeluaran, dan transfer untuk bulan yang dilihat.',
     searchPlaceholder: 'Cari catatan…',
@@ -797,7 +797,7 @@ const id: WebCopy = {
     perPage: 'Baris per halaman'
   },
   analytics: {
-    documentTitle: 'SpendSense: Analisis',
+    documentTitle: 'Verdant: Analisis',
     title: 'Analisis',
     subtitle: 'Tren dan rincian untuk bulan yang dilihat.',
     weeklyTrend: 'Tren mingguan',
@@ -812,7 +812,7 @@ const id: WebCopy = {
     weekdaysShort: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
   },
   budgets: {
-    documentTitle: 'SpendSense: Anggaran',
+    documentTitle: 'Verdant: Anggaran',
     title: 'Anggaran',
     subtitle: 'Progres belanja anggaran pada bulan yang dilihat.',
     noBudgets: 'Tidak ada anggaran pada bulan ini.',
@@ -828,7 +828,7 @@ const id: WebCopy = {
   },
   admin: {
     invites: {
-      documentTitle: 'SpendSense: Undangan admin',
+      documentTitle: 'Verdant: Undangan admin',
       title: 'Undangan',
       subtitle:
         'Alamat email yang diizinkan mendaftar. Undangan dipakai sekali, saat pemiliknya pertama kali masuk dengan Google.',

@@ -120,7 +120,7 @@ describe.skipIf(!testDatabaseUrl)('MCP route (TEST_DATABASE_URL)', () => {
     const response = await handleMcpRequest(rpcRequest(null, toolsListBody));
 
     expect(response.status).toBe(401);
-    expect(response.headers.get('www-authenticate')).toBe('Bearer realm="spendsense"');
+    expect(response.headers.get('www-authenticate')).toBe('Bearer realm="verdant"');
     await expect(response.json()).resolves.toEqual({ error: 'Unauthorized' });
   });
 
@@ -129,7 +129,7 @@ describe.skipIf(!testDatabaseUrl)('MCP route (TEST_DATABASE_URL)', () => {
     for (const token of [garbage, revokedToken.plaintext, expiredToken.plaintext]) {
       const response = await handleMcpRequest(rpcRequest(token, toolsListBody));
       expect(response.status, token.slice(0, 8)).toBe(401);
-      expect(response.headers.get('www-authenticate')).toBe('Bearer realm="spendsense"');
+      expect(response.headers.get('www-authenticate')).toBe('Bearer realm="verdant"');
       await expect(response.json()).resolves.toEqual({ error: 'Unauthorized' });
     }
   });

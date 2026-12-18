@@ -5,7 +5,7 @@ import { getDb, getServerEnv, selectDbDriver } from './client.server';
 
 const neonEnv = {
   DATABASE_URL: 'postgres://user:pass@ep-example.aws.neon.tech/neondb?sslmode=require',
-  BETTER_AUTH_URL: 'https://spendsense-web.example.workers.dev',
+  BETTER_AUTH_URL: 'https://verdant-web.example.workers.dev',
   BETTER_AUTH_SECRET: 'test-secret',
   GOOGLE_CLIENT_ID: 'google-id',
   GOOGLE_CLIENT_SECRET: 'google-secret',

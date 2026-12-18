@@ -1,7 +1,7 @@
 /**
  * Font configuration for Fontsource-based font loading.
  * Fonts are loaded via CSS @import in globals.css.
- * The SpendSense theme CSS references fonts by their family names.
+ * The Verdant theme CSS references fonts by their family names.
  *
  * No fontVariables class string is needed since fonts are loaded at the CSS level.
  */

@@ -14,11 +14,11 @@ export default defineConfig(({ command }) => {
   // real browser Google sign-in click). Production never pools like this:
   // Workers use the neon-http branch, and the official Cloudflare Postgres
   // pattern is a new `Client` per request via Hyperdrive, which owns
-  // pooling. `SPENDSENSE_DEV_NODE=1` + `vite dev` therefore omits the
+  // pooling. `VERDANT_DEV_NODE=1` + `vite dev` therefore omits the
   // Cloudflare plugin so SSR runs in the Node/Bun host process, where the
   // pg Pool works normally. Builds are untouched: `command === 'build'`
   // always keeps the plugin, env or not, so Workers output is unchanged.
-  const useNodeSsrDev = command === 'serve' && Boolean(process.env.SPENDSENSE_DEV_NODE);
+  const useNodeSsrDev = command === 'serve' && Boolean(process.env.VERDANT_DEV_NODE);
 
   return {
     server: { port: 3000 },

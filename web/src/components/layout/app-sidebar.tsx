@@ -83,10 +83,17 @@ export default function AppSidebar({
               render={<Link to='/dashboard/overview' aria-label={copy.nav.dashboard} />}
             >
               <div className='flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground'>
-                <Icons.logo className='size-4' />
+                <svg
+                  viewBox='0 0 256 256'
+                  className='size-4'
+                  fill='currentColor'
+                  aria-hidden='true'
+                >
+                  <path d='M52 64 H100 L128 132 L156 64 H204 L146 192 H110 Z' />
+                </svg>
               </div>
               <div className='grid flex-1 text-left text-sm leading-tight'>
-                <span className='truncate font-medium'>SpendSense</span>
+                <span className='truncate font-medium'>Verdant</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>

@@ -62,7 +62,7 @@ import { useLocaleCopy } from '@/lib/locale-context';
 // with the localized document title after mount (Task 12 pattern, since
 // route head options cannot read the locale cookie).
 export const Route = createFileRoute('/dashboard/settings/tokens')({
-  head: () => ({ meta: [{ title: 'SpendSense: API tokens' }] }),
+  head: () => ({ meta: [{ title: 'Verdant: API tokens' }] }),
   component: TokensSettings
 });
 

@@ -97,7 +97,7 @@ export const createAuth = (config: AuthConfig, db?: Db) => {
     // redirects to trusted origins. In development the expo() plugin
     // additionally trusts the exp:// origin itself (verified in
     // @better-auth/expo 1.7.30 dist/index.js init()).
-    trustedOrigins: ['spendsense://'],
+    trustedOrigins: ['verdant://'],
     // WHY the Expo server plugin: the mobile client (expoClient) signs
     // in through /expo-authorization-proxy, which this plugin mounts,
     // and the plugin also overrides the expo-origin header and appends

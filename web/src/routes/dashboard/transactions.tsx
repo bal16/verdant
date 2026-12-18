@@ -80,7 +80,7 @@ export const Route = createFileRoute('/dashboard/transactions')({
     };
   },
   head: () => ({
-    meta: [{ title: 'SpendSense: Transactions' }]
+    meta: [{ title: 'Verdant: Transactions' }]
   }),
   component: TransactionsPage
 });

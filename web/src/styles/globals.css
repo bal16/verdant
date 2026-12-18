@@ -2,7 +2,7 @@
 
 @import 'tw-animate-css';
 
-/* Fontsource font imports: SpendSense uses Plus Jakarta Sans only. */
+/* Fontsource font imports: Verdant uses Plus Jakarta Sans only. */
 @import '@fontsource-variable/plus-jakarta-sans';
 
 @custom-variant dark (&:is(.dark *));

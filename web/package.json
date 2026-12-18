@@ -1,5 +1,5 @@
 {
-  "name": "spendsense-web",
+  "name": "verdant-web",
   "version": "1.0.0",
   "private": true,
   "author": {
@@ -9,7 +9,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "dev:node": "SPENDSENSE_DEV_NODE=1 vite dev",
+    "dev:node": "VERDANT_DEV_NODE=1 vite dev",
     "build": "vite build && tsc --noEmit",
     "preview": "vite preview",
     "deploy": "bun run build && wrangler deploy",
