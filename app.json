@@ -1,23 +1,23 @@
 {
   "expo": {
-    "name": "spendsense",
+    "name": "Verdant",
     "slug": "spendsense",
     "version": "1.0.0",
-    "description": "SpendSense - Personal Finance App",
+    "description": "Verdant - Personal Finance App",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "spendsense",
+    "scheme": "verdant",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "bundleIdentifier": "com.spendsense.app",
+      "bundleIdentifier": "dev.blly.verdant",
       "supportsTablet": true
     },
     "android": {
-      "package": "com.spendsense.app",
+      "package": "dev.blly.verdant",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#10b981",
+        "backgroundColor": "#09090B",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"

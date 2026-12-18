@@ -15,7 +15,7 @@ export const getServerUrl = (): string | null => useCloudSyncStore.getState().se
 // The scheme is read from app.json (expo.scheme) so the deep-link
 // callback the Expo plugin opens always matches the registered one.
 const rawScheme = Constants.expoConfig?.scheme;
-const appScheme = (Array.isArray(rawScheme) ? rawScheme[0] : rawScheme) ?? "spendsense";
+const appScheme = (Array.isArray(rawScheme) ? rawScheme[0] : rawScheme) ?? "verdant";
 
 /**
  * SecureStore prefix the Expo auth plugin uses for its origin-independent
@@ -24,7 +24,7 @@ const appScheme = (Array.isArray(rawScheme) ? rawScheme[0] : rawScheme) ?? "spen
  * from it; keep the derivation here so a prefix change cannot leave the
  * purge in `changeCloudServer` pointing at stale keys.
  */
-export const CLOUD_AUTH_STORAGE_PREFIX = "spendsense_cloud";
+export const CLOUD_AUTH_STORAGE_PREFIX = "verdant_cloud";
 
 /**
  * Deletes the shared auth cookie jar and cached session from SecureStore.
@@ -60,7 +60,7 @@ export type CloudAuthClient = ReturnType<typeof createCloudAuthClient>;
  * instance, and a fresh client each render would reset the hook's store.
  * The cache keeps exactly one stable client per origin and only rebuilds
  * when the origin actually changes. The SecureStore cookie jar
- * (`spendsense_cloud`) is shared across origins, so switching servers
+ * (`verdant_cloud`) is shared across origins, so switching servers
  * signs out of the old one first and, if that sign-out fails, explicitly
  * purges the jar (see `changeCloudServer`): isolation is best effort,
  * not a hard guarantee.
