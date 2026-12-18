@@ -143,10 +143,10 @@ export interface AccountExportResult {
 }
 
 // Export file names mirror the mobile adapter's timestamped pattern
-// (sync-file.adapter.ts: spendsense_backup_<ts>.json /
+// (sync-file.adapter.ts: verdant_backup_<ts>.json /
 // transactions_export_<ts>.csv) with the web export documented as:
-//   JSON -> spendsense-export-<epochMs>.json
-//   CSV  -> spendsense-transactions-<epochMs>.csv
+//   JSON -> verdant-export-<epochMs>.json
+//   CSV  -> verdant-transactions-<epochMs>.csv
 // Rows are ordered deterministically (createdAt asc, then id asc;
 // tombstones by deletedAt asc, then id) so exports are byte-stable
 // for a given dataset.
@@ -256,13 +256,13 @@ export const exportMyDataCore = async (
   const payload = await buildExportPayload(db, params.userId);
   if (params.format === 'csv') {
     return {
-      fileName: `spendsense-transactions-${Date.now()}.csv`,
+      fileName: `verdant-transactions-${Date.now()}.csv`,
       mimeType: 'text/csv',
       content: buildTransactionsCsv(payload.transactions)
     };
   }
   return {
-    fileName: `spendsense-export-${Date.now()}.json`,
+    fileName: `verdant-export-${Date.now()}.json`,
     mimeType: 'application/json',
     content: JSON.stringify(payload, null, 2)
   };

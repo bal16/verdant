@@ -44,7 +44,7 @@ export const exportSyncDataJSON = async () => {
   try {
     const data = await getSyncExportData();
     const jsonContent = JSON.stringify(data, null, 2);
-    const fileName = `spendsense_backup_${Date.now()}.json`;
+    const fileName = `verdant_backup_${Date.now()}.json`;
     const filePath = `${FileSystem.documentDirectory}${fileName}`;
 
     await FileSystem.writeAsStringAsync(filePath, jsonContent, {

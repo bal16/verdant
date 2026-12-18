@@ -279,7 +279,7 @@ describe.skipIf(!testDatabaseUrl)('account cores (TEST_DATABASE_URL)', () => {
     const result = await exportMyDataCore(db, { userId: userA, format: 'json' });
 
     expect(result.mimeType).toBe('application/json');
-    expect(result.fileName).toMatch(/^spendsense-export-\d+\.json$/);
+    expect(result.fileName).toMatch(/^verdant-export-\d+\.json$/);
     expect(result.content).not.toContain('B-ONLY-MARKER');
 
     const parsed = syncPayloadSchema.parse(JSON.parse(result.content));
@@ -329,7 +329,7 @@ describe.skipIf(!testDatabaseUrl)('account cores (TEST_DATABASE_URL)', () => {
     const result = await exportMyDataCore(db, { userId: userA, format: 'csv' });
 
     expect(result.mimeType).toBe('text/csv');
-    expect(result.fileName).toMatch(/^spendsense-transactions-\d+\.csv$/);
+    expect(result.fileName).toMatch(/^verdant-transactions-\d+\.csv$/);
 
     const lines = result.content.split('\n');
     expect(lines[0]).toBe(
