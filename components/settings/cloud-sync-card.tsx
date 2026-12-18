@@ -21,6 +21,7 @@ import {
   wipeLocalFinancialData,
 } from "@/services/sync-cloud.service";
 import { useCloudSyncStore } from "@/store/useCloudSyncStore";
+import { useSettingsStore } from "@/store/useSettingsStore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
@@ -253,6 +254,9 @@ const CloudAccountSection = ({ serverUrl }: { serverUrl: string }) => {
   const lastSyncedAtISO = useCloudSyncStore((state) => state.lastSyncedAtISO);
   const isSyncing = useCloudSyncStore((state) => state.isSyncing);
   const lastError = useCloudSyncStore((state) => state.lastError);
+  // Unresolved counts as locked: the gate has not confirmed an unlocked
+  // state yet, and a connect dialog must never be actionable before it.
+  const appLocked = useSettingsStore((state) => state.isAppLocked || !state._isAppLockResolved);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
   const [isChangingServer, setIsChangingServer] = useState(false);
@@ -597,6 +601,7 @@ const CloudAccountSection = ({ serverUrl }: { serverUrl: string }) => {
 
       <CloudConnectDialogs
         dialog={connectDialog}
+        locked={appLocked}
         counts={adoptionCounts}
         busy={isBusy}
         onCancelAdoption={handleAdoptionCancel}

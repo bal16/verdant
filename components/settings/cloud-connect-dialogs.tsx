@@ -16,6 +16,15 @@ export type ConnectDialogKind = "adoption" | "identity-switch" | "wipe-confirm" 
 
 export interface CloudConnectDialogsProps {
   dialog: ConnectDialogKind;
+  /**
+   * True while the app lock is unresolved or locked. These dialogs are
+   * native Modals, which always render above the lock screen (a plain
+   * overlay), so a connect flow that finishes while locked (e.g. the
+   * OAuth return) would expose its destructive actions before unlock.
+   * Suppressing `open` hides them without touching the dialog state or
+   * pending decision, so the flow re-presents itself after unlock.
+   */
+  locked: boolean;
   counts: LocalDataCounts;
   busy: boolean;
   onCancelAdoption: () => void;
@@ -37,6 +46,7 @@ export interface CloudConnectDialogsProps {
  */
 export const CloudConnectDialogs = ({
   dialog,
+  locked,
   counts,
   busy,
   onCancelAdoption,
@@ -52,7 +62,7 @@ export const CloudConnectDialogs = ({
   return (
     <>
       <AlertDialog
-        open={dialog === "adoption"}
+        open={!locked && dialog === "adoption"}
         onOpenChange={(open) => {
           if (!open) onCancelAdoption();
         }}
@@ -81,7 +91,7 @@ export const CloudConnectDialogs = ({
       </AlertDialog>
 
       <AlertDialog
-        open={dialog === "identity-switch"}
+        open={!locked && dialog === "identity-switch"}
         onOpenChange={(open) => {
           if (!open) onCancelIdentitySwitch();
         }}
@@ -112,7 +122,7 @@ export const CloudConnectDialogs = ({
       </AlertDialog>
 
       <AlertDialog
-        open={dialog === "wipe-confirm"}
+        open={!locked && dialog === "wipe-confirm"}
         onOpenChange={(open) => {
           if (!open) onDismissWipeConfirm();
         }}
