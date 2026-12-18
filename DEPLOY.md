@@ -119,7 +119,7 @@ chmod +x <PROJECT_DIR>/android/gradlew # NTFS hilang +x (tidak perlu jika projec
 ### 5. Credentials Remote (EAS Managed)
 
 ```bash
-eas credentials # Android > com.spendsense.app > EAS managed > generate new
+eas credentials # Android > dev.blly.verdant > EAS managed > generate new
 # Setelah remote sukses, hapus lokal (sudah gitignored):
 rm <PROJECT_DIR>/my-upload-key.keystore
 ```
@@ -149,9 +149,9 @@ eas build --platform android --profile production --local  # prod ~121MB, ~14m d
 
 ```bash
 mkdir -p builds
-mv build-<timestamp>.apk builds/spendsense-dev.apk     # development profile
-mv build-<timestamp>.apk builds/spendsense-preview.apk # preview profile
-mv build-<timestamp>.apk builds/spendsense-prod.apk    # production profile
+mv build-<timestamp>.apk builds/verdant-dev.apk     # development profile
+mv build-<timestamp>.apk builds/verdant-preview.apk # preview profile
+mv build-<timestamp>.apk builds/verdant-prod.apk    # production profile
 ```
 
 **Status terakhir (22 Aug 2026, CachyOS - BUILD SUCCESS):**

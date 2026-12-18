@@ -16,7 +16,7 @@
 ## Research / Spike
 
 - [ ] **[AI]** Spike riset AI text/voice untuk quick insert transaksi (kandidat utama), conversational search read-only, dan desain manipulasi data terjaga — corpus, perbandingan kandidat STT/parser, prototype terbatas, penilaian privasi, dan keputusan go/no-go. Bukan komitmen fitur; detail di [spec](../superpowers/specs/2026-12-16-ai-quick-insert-research-design.md) dan [plan](../superpowers/plans/2026-12-16-ai-spike-research.md).
-- [ ] **[Transactions]** Spike riset notification-based quick insert (Android): deteksi transaksi dari notifikasi bank/e-wallet via Notification Listener, parsing template deterministik, dan notifikasi SpendSense yang membuka form terisi saat diketuk — kelayakan izin, parsing, dedupe, privasi/policy, dan verdict Android-only. Bukan komitmen fitur; detail di [spec](../superpowers/specs/2026-12-16-notification-quick-insert-research-design.md) dan [plan](../superpowers/plans/2026-12-16-notification-spike-research.md).
+- [ ] **[Transactions]** Spike riset notification-based quick insert (Android): deteksi transaksi dari notifikasi bank/e-wallet via Notification Listener, parsing template deterministik, dan notifikasi Verdant yang membuka form terisi saat diketuk — kelayakan izin, parsing, dedupe, privasi/policy, dan verdict Android-only. Bukan komitmen fitur; detail di [spec](../superpowers/specs/2026-12-16-notification-quick-insert-research-design.md) dan [plan](../superpowers/plans/2026-12-16-notification-spike-research.md).
 
 ## Post-v1.0 UI backlog (deferred 2026-12-16)
 

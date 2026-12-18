@@ -1,6 +1,6 @@
-# Product Requirements Document: SpendSense
+# Product Requirements Document: Verdant
 
-> **Canonical Source of Truth (v1.0 Core):** This PRD is the authoritative product scope for SpendSense v1.0. Cloud Sync / Google Auth is scheduled for **v1.1**, while expanded modules evaluated in [GAP-vs-spec-2026-09-15.md](./GAP-vs-spec-2026-09-15.md) (Savings Goals/Celengan, Receipt OCR, Daily Reminders, PDF export) are scoped to **v1.1+ / Future Releases**.
+> **Canonical Source of Truth (v1.0 Core):** This PRD is the authoritative product scope for Verdant v1.0. Cloud Sync / Google Auth is scheduled for **v1.1**, while expanded modules evaluated in [GAP-vs-spec-2026-09-15.md](./GAP-vs-spec-2026-09-15.md) (Savings Goals/Celengan, Receipt OCR, Daily Reminders, PDF export) are scoped to **v1.1+ / Future Releases**.
 >
 > **Documentation sync (2026-12-16):** Sections describing the shipped UI now reflect the current app: 3-step onboarding, flat `BalanceHeader` with balance hiding, shared `MonthNavigator`/`DateFieldSheet`, expanded Analytics (8-week trend, weekday spending, cashflow summary), and expanded Transactions browsing (search, calendar, filters). Items tracked separately as app fixes are not marked complete here until their code lands. The same-day grilling decisions (6-month trend closed as superseded; period-complete search with dynamic scope label; persisted balance-hide preference; hybrid Settings PIN entry; user-visible startup polish; B1/A2/D1/I3/I4 deferred to post-v1.0 backlog) are recorded in the affected sections below, with not-yet-implemented code work tracked in [todo/in-progress.md](./todo/in-progress.md).
 

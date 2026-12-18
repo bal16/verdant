@@ -1,4 +1,4 @@
-# CONTEXT: SpendSense Domain & Architecture
+# CONTEXT: Verdant Domain & Architecture
 
 ## Ubiquitous Language & Concepts
 

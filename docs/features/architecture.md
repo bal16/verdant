@@ -1,4 +1,4 @@
-# Architecture Overview: SpendSense
+# Architecture Overview: Verdant
 
 **Platform:** React Native (Expo SDK 54) ·
 **Storage:** expo-sqlite + Drizzle ORM ·

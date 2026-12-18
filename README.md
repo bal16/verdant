@@ -1,4 +1,4 @@
-# SpendSense
+# Verdant
 
 ![Expo SDK 54](https://img.shields.io/badge/Expo-SDK_54-000000?style=flat-square&logo=expo&logoColor=white)
 ![React Native 0.81](https://img.shields.io/badge/React_Native-0.81-61DAFB?style=flat-square&logo=react&logoColor=black)
