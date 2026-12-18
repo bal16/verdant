@@ -372,8 +372,8 @@ deployed when this was written.
 1. Merge `feat/cloud-sync-dashboard` to `main` and push (Workers
    Builds defaults the production branch to the repository default
    branch; change it only via Settings > Build > Branch control).
-2. In the Cloudflare dashboard, connect `bal16/spendsense` to a
-   Workers project named `spendsense-web` (matching
+2. In the Cloudflare dashboard, connect `bal16/verdant` to a
+   Workers project named `verdant-web` (matching
    `wrangler.jsonc`). Configure:
    - Build command: `cd web && bun install --frozen-lockfile && bun run db:migrate && bun run build`
      (confirm Bun exists in the build image on the first build log;
