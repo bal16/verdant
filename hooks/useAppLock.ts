@@ -116,7 +116,7 @@ export function useAppLock() {
     }
     try {
       const res = await LocalAuthentication.authenticateAsync({
-        promptMessage: "Unlock SpendSense",
+        promptMessage: "Unlock Verdant",
       });
       if (res.success) {
         setIsLocked(false);
