@@ -216,35 +216,40 @@ const countSyncRows = (payload: SyncPayloadCounts): number =>
   payload.transactions.length;
 
 /**
- * Authenticated request to the cloud API through the Better Auth
- * client's `$fetch`. WHY this mechanism over a raw `fetch` with a
- * manually attached cookie: the installed `@better-auth/expo`
- * 1.7.30 plugin registers a fetch-plugin `init` hook that injects
- * the SecureStore session cookie (and `credentials: "omit"`) into
- * every request the client makes, and the client already carries
- * the configured API base URL — a raw fetch would duplicate both
- * and could drift from the plugin's cookie handling. Verified
- * against the installed types (`better-auth` 1.7.30
- * `dist/client/react` exposes `$fetch`; `@better-auth/expo`
- * `dist/client.d.ts`/`client.js` `init` adds the cookie header)
- * and ctx7 `/better-auth/better-auth` (Expo integration docs,
- * which show the manual `getCookie()` alternative this avoids
- * needing). Any transport or HTTP failure becomes a generic
- * `request-failed`; the server's error body is never surfaced.
+ * Authenticated request to the cloud sync API. WHY not the Better
+ * Auth client's `$fetch`: that client's base URL is
+ * `<origin>/api/auth` (better-auth dist/client/config.mjs), so an
+ * `$fetch('/api/sync/pull')` resolves to `/api/auth/api/sync/pull`
+ * and 404s (verified live on device). Instead we use the Expo
+ * plugin's documented manual path: `authClient.getCookie()` returns
+ * the SecureStore cookie string (@better-auth/expo 1.7.30
+ * dist/client.d.ts exposes it), which we attach to a plain fetch
+ * against the configured origin. Any transport or HTTP failure
+ * becomes a generic `request-failed`; the server's error body is
+ * never surfaced.
  */
 const cloudFetch = async <T>(
   path: string,
   init?: { method?: "GET" | "POST"; body?: unknown },
 ): Promise<T> => {
+  const origin = getServerUrl();
+  if (!origin) {
+    throw new CloudSyncError("not-signed-in");
+  }
   try {
-    const { data, error } = await getAuthClient().$fetch(path, {
+    const cookie = await getAuthClient().getCookie();
+    const response = await fetch(`${origin}${path}`, {
       method: init?.method ?? "GET",
-      body: init?.body,
+      headers: {
+        ...(cookie ? { cookie } : {}),
+        ...(init?.body ? { "content-type": "application/json" } : {}),
+      },
+      body: init?.body ? JSON.stringify(init.body) : undefined,
     });
-    if (error) {
+    if (!response.ok) {
       throw new CloudSyncError("request-failed");
     }
-    return data as T;
+    return (await response.json()) as T;
   } catch (err) {
     if (err instanceof CloudSyncError) {
       throw err;
