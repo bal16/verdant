@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Assay — tall truncated triangle with split base, concept v2</title>
+  <!-- Construction: isosceles triangle, flat apex y=48 (x112..144), base y=204 (x60..196);
+       inner counter-triangle hole (base y=176); centre notch cut up from the base leaving a 6-unit bridge. -->
+  <path id="symbol" fill="#000000" fill-rule="evenodd"
+        d="M112 48 H144 L196 204 H60 Z M84 176 H172 L128 96 Z M114 204 V182 H142 V204 Z"/>
+</svg>

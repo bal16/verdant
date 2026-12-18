@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Assay — open A-frame with level bar, concept v4</title>
+  <!-- Construction: single-outline A-frame band; all edges at 75 degrees (15 degrees off vertical);
+       flat apex y=48, feet y=204; detached level bar between legs at y=158..172. -->
+  <g id="symbol" fill="#000000">
+    <path d="M112 48 H144 L186 204 H156 L128 100 L100 204 H70 Z"/>
+    <rect x="116" y="158" width="24" height="14"/>
+  </g>
+</svg>

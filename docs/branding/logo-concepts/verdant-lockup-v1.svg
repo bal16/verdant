@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 256" width="760" height="256" role="img" aria-labelledby="title">
+  <title id="title">Verdant — symbol + wordmark lockup, concept v1 (exploration only: live text must be outlined before delivery)</title>
+  <g id="symbol" fill="#000000">
+    <polygon points="52,64 100,64 150,192 102,192"/>
+    <polygon points="156,64 204,64 154,192 106,192"/>
+  </g>
+  <text id="wordmark" x="238" y="168" font-family="Arial, Helvetica, sans-serif" font-size="104" font-weight="700" letter-spacing="-2" fill="#000000">verdant</text>
+</svg>

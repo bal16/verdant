@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Verdant — stratified faceted V, concept v2 (exploration, strokes to be outlined)</title>
+  <!-- Construction: V built from two 46-unit bands meeting at valley point (128,188);
+       each arm split by a strata cut near mid-height. -->
+  <g id="symbol" fill="none" stroke="#000000" stroke-width="46" stroke-linejoin="round">
+    <path d="M72 56 L97 114"/>
+    <path d="M104 131 L128 188 L152 131"/>
+    <path d="M184 56 L159 114"/>
+  </g>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 256" width="760" height="256" role="img" aria-labelledby="title">
+  <title id="title">Assay — symbol + wordmark lockup, concept v4 (exploration only: live text must be outlined before delivery)</title>
+  <g id="symbol" fill="#000000">
+    <path d="M112 48 H144 L186 204 H156 L128 100 L100 204 H70 Z"/>
+    <rect x="116" y="158" width="24" height="14"/>
+  </g>
+  <text id="wordmark" x="228" y="168" font-family="Arial, Helvetica, sans-serif" font-size="104" font-weight="700" letter-spacing="-2" fill="#000000">assay</text>
+</svg>

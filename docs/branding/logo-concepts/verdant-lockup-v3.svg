@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 256" width="760" height="256" role="img" aria-labelledby="title">
+  <title id="title">Verdant — symbol + wordmark lockup, concept v3 (exploration only: live text must be outlined before delivery)</title>
+  <path id="symbol" fill="#000000" fill-rule="evenodd"
+        d="M52 64 H100 L128 132 L156 64 H204 L154 192 H102 Z M118 148 H138 V160 H118 Z"/>
+  <text id="wordmark" x="238" y="168" font-family="Arial, Helvetica, sans-serif" font-size="104" font-weight="700" letter-spacing="-2" fill="#000000">verdant</text>
+</svg>

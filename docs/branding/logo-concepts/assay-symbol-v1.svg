@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Assay — truncated triangle with level bar, concept v1</title>
+  <!-- Construction: equilateral triangle (apex 128,38; base y=184, x=44..212),
+       apex truncated at y=66; inner counter-triangle hole; detached level bar inside. -->
+  <g id="symbol" fill="#000000">
+    <path fill-rule="evenodd" d="M112 66 H144 L212 184 H44 Z M85 160 H171 L128 86 Z"/>
+    <rect x="110" y="120" width="36" height="14"/>
+  </g>
+</svg>

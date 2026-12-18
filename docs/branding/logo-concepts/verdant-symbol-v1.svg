@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Verdant — faceted V valley, concept v1</title>
+  <!-- Construction: two mirrored tapered arms (top width 48 each) converging to a
+       flat valley base y=192; negative triangle notch between inner edges. -->
+  <g id="symbol" fill="#000000">
+    <polygon points="52,64 100,64 150,192 102,192"/>
+    <polygon points="156,64 204,64 154,192 106,192"/>
+  </g>
+</svg>

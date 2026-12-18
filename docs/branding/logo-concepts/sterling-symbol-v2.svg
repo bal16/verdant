@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Sterling — constructed S monogram with hallmark cut, concept v2 (exploration, strokes to be outlined)</title>
+  <!-- Construction: two semicircular arcs r=50 centred (128,78) and (128,178),
+       exact 45-degree diagonal spine split by a 28-unit hallmark cut at centre. Stroke 34. -->
+  <g id="symbol" fill="none" stroke="#000000" stroke-width="34" stroke-linejoin="round">
+    <path d="M178 78 A50 50 0 0 0 78 78 L118 118"/>
+    <path d="M138 138 L178 178 A50 50 0 0 1 78 178"/>
+  </g>
+</svg>
