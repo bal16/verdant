@@ -5,6 +5,8 @@
 > - **Divergensi yang Dipertahankan:** Transaksi `transfer` + `target_wallet_id`, Budget fleksibel (`daily/weekly/monthly`), Multi-currency virtual (`IDR` base integer), serta `tombstones` + Local True Sync.
 > - **Ditunda ke v1.1+ / Future:** Cloud Sync & Google Auth (v1.1), Reminder lokal (v1.1), Celengan/Savings Goals, Receipt OCR, tren 6 bulan, & PDF Export (v1.2+).
 > - Dokumen ini disimpan sebagai arsip audit perbandingan terhadap spek eksternal `new_proj/docs/superpowers/specs/2026-09-15-money-tracking-design.md` (di luar repo ini).
+>
+> **Status update (2026-12-16):** Isi audit di bawah adalah snapshot per 2026-09-15 dan sebagian sudah tidak menggambarkan kode saat ini. Yang sejak itu sudah ada di app (App Win, didokumentasikan di PRD/features): onboarding berfungsi (kini 3 step, `app/onboarding.tsx:31`), tren 8 minggu + weekday chart (bukan tren 6 bulan — item itu tetap v1.2+), text search Transactions dalam periode yang dimuat, preset kategori onboarding terlokalisasi en/id, dan meter budget yang menampilkan persentase di atas 100%. Yang tetap belum ada dan sengaja ditunda oleh keputusan Core v1.0 di atas: Celengan, OCR struk, reminder, Cloud Sync/Google Drive, PDF export, guard tanggal masa depan, toast sukses, unique budget `year_month`, dan copy-bulan-lalu. Perbaikan app yang sedang berjalan (dashboard recent scope, bulan BudgetsView, refresh budget, FK wallet, layout kategori, PIN Settings, startup polish) belum dinyatakan selesai dalam catatan ini sampai kodenya benar-benar mendarat.
 
 - **Tanggal audit:** 2026-09-15
 - **Spek acuan:** `new_proj/docs/superpowers/specs/2026-09-15-money-tracking-design.md:1-211`
