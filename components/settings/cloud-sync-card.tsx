@@ -250,6 +250,7 @@ const ServerUrlForm = ({ initialValue, submitLabel, onVerified, onCancel }: Serv
  */
 const CloudAccountSection = ({ serverUrl }: { serverUrl: string }) => {
   const { t, i18n } = useTranslation();
+  const router = useRouter();
   const { data: session, isPending, refetch } = getAuthClient().useSession();
   const lastSyncedAtISO = useCloudSyncStore((state) => state.lastSyncedAtISO);
   const isSyncing = useCloudSyncStore((state) => state.isSyncing);
@@ -498,6 +499,10 @@ const CloudAccountSection = ({ serverUrl }: { serverUrl: string }) => {
       store.prepareFirstSync();
       store.setAdoptionPending(false);
       await runCloudSync("first-login");
+      // The wipe re-armed onboarding; let the index route decide between
+      // onboarding (empty account) and dashboard (pull brought data back)
+      // instead of leaving the user on an empty dashboard.
+      router.replace("/");
     } catch {
       Alert.alert(t("cloud_sync_failed"));
     } finally {
