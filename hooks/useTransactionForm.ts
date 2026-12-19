@@ -58,6 +58,7 @@ export function useTransactionForm() {
   // --- Validation ---
   const [validationError, setValidationError] = useState<string | null>(null);
   const [deleteAlertOpen, setDeleteAlertOpen] = useState(false);
+  const [discardAlertOpen, setDiscardAlertOpen] = useState(false);
 
   const parsedAmount = Number(amount);
   const isValid =
@@ -66,6 +67,22 @@ export function useTransactionForm() {
     (transactionType === "transfer"
       ? !!selectedWalletId && !!targetWalletId && selectedWalletId !== targetWalletId
       : !!selectedCategory && !!selectedWalletId);
+
+  // Closing the screen throws away everything typed, so compare against the
+  // values the screen opened with instead of "is the amount non-zero".
+  const initialAmount = initialTransaction
+    ? convertIdrToDisplay(initialTransaction.amount, displayCurrency, exchangeRate).toString()
+    : "0";
+  const initialWalletId = initialTransaction ? initialTransaction.walletId : (wallets[0]?.id ?? "");
+  const isDirty =
+    amount !== initialAmount ||
+    notes.trim() !== (initialTransaction?.notes?.trim() ?? "") ||
+    transactionType !== (initialTransaction?.type ?? "expense") ||
+    selectedCategory !== (initialTransaction?.categoryId ?? "") ||
+    selectedWalletId !== initialWalletId ||
+    targetWalletId !== (initialTransaction?.targetWalletId ?? "") ||
+    transactionDate.getTime() !==
+      (initialTransaction?.transactionDate ?? transactionDate).getTime();
 
   // --- Lifecycle ---
   useEffect(() => {
@@ -134,6 +151,14 @@ export function useTransactionForm() {
     router.back();
   };
 
+  const handleDismiss = () => {
+    if (isDirty) {
+      setDiscardAlertOpen(true);
+      return;
+    }
+    dismiss();
+  };
+
   const handleSave = () => {
     let amountInIdr: number;
     try {
@@ -194,7 +219,9 @@ export function useTransactionForm() {
       transactionDate,
       validationError,
       deleteAlertOpen,
+      discardAlertOpen,
       isValid,
+      isDirty,
       formattedNumber,
       currencySymbol,
       displayCurrency,
@@ -210,11 +237,13 @@ export function useTransactionForm() {
       setSelectedWalletId,
       setTargetWalletId,
       setDeleteAlertOpen,
+      setDiscardAlertOpen,
       handleNumpadPress,
       handleBackSpaceHold,
       handleTypeChange,
       handleSave,
       handleDelete,
+      handleDismiss,
       dismiss,
     },
   };

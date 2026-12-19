@@ -1,5 +1,4 @@
 import { type ReactNode, useEffect } from "react";
-import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -7,13 +6,9 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
-import { DateField } from "@/components/shared/date-field";
-import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import type { TransactionType } from "@/hooks/useTransactionForm";
-import { useThemeColor } from "@/lib/colors";
-import { useSettingsStore } from "@/store/useSettingsStore";
 
 const ReanimatedBlink = ({ children }: { children: ReactNode }) => {
   const opacity = useSharedValue(1);
@@ -38,29 +33,10 @@ const ReanimatedBlink = ({ children }: { children: ReactNode }) => {
   return <Animated.View style={animatedStyle}>{children}</Animated.View>;
 };
 
-const formatHumanDate = (
-  date: Date,
-  todayLabel: string,
-  yesterdayLabel: string,
-  locale: string,
-) => {
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-
-  if (date.toDateString() === today.toDateString()) return todayLabel;
-  if (date.toDateString() === yesterday.toDateString()) return yesterdayLabel;
-  return date.toLocaleDateString(locale, { month: "short", day: "numeric" });
-};
-
 export interface AmountDisplayProps {
   transactionType: TransactionType;
   currencySymbol: string;
   formattedNumber: string;
-  transactionDate: Date;
-  setTransactionDate: (date: Date) => void;
-  notes: string;
-  setNotes: (notes: string) => void;
   validationError: string | null;
 }
 
@@ -68,76 +44,39 @@ export const AmountDisplay = ({
   transactionType,
   currencySymbol,
   formattedNumber,
-  transactionDate,
-  setTransactionDate,
-  notes,
-  setNotes,
   validationError,
 }: AmountDisplayProps) => {
-  const { t } = useTranslation();
-  const mutedColor = useThemeColor("--muted-foreground");
-  const language = useSettingsStore((s) => s.language);
-  const locale = language === "id" ? "id-ID" : "en-US";
+  const amountColor =
+    transactionType === "expense"
+      ? "text-expense"
+      : transactionType === "income"
+        ? "text-income"
+        : "text-primary";
+  const caretColor =
+    transactionType === "expense"
+      ? "bg-expense"
+      : transactionType === "income"
+        ? "bg-income"
+        : "bg-primary";
+
   return (
-    <View className="items-center py-3 border-b border-border">
+    <View className="items-center px-4 pt-3 pb-2 border-b border-border">
       <View className="flex-row items-baseline space-x-2">
-        <Text
-          className={`text-2xl font-semibold ${
-            transactionType === "expense"
-              ? "text-expense"
-              : transactionType === "income"
-                ? "text-income"
-                : "text-primary"
-          }`}
-        >
-          {currencySymbol}
-        </Text>
+        <Text className={`text-2xl font-semibold ${amountColor}`}>{currencySymbol}</Text>
         <View className="flex-row items-center space-x-1">
           <Text
-            className={`text-5xl font-bold tracking-tight ${
-              transactionType === "expense"
-                ? "text-expense"
-                : transactionType === "income"
-                  ? "text-income"
-                  : "text-primary"
-            }`}
+            className={`text-5xl font-bold tracking-tight ${amountColor}`}
             style={{ fontVariant: ["tabular-nums"] }}
           >
             {formattedNumber}
           </Text>
           <ReanimatedBlink>
-            <View
-              className={`w-[2px] h-10 rounded-full ${
-                transactionType === "expense"
-                  ? "bg-expense"
-                  : transactionType === "income"
-                    ? "bg-income"
-                    : "bg-primary"
-              }`}
-            />
+            <View className={`w-[2px] h-10 rounded-full ${caretColor}`} />
           </ReanimatedBlink>
         </View>
       </View>
-
-      <View className="flex-row items-center gap-2 self-stretch px-4 mt-3">
-        <DateField
-          mode="single"
-          value={transactionDate}
-          onChange={setTransactionDate}
-          formatDate={(date) => formatHumanDate(date, t("today"), t("yesterday"), locale)}
-        />
-        <Input
-          value={notes}
-          onChangeText={setNotes}
-          accessibilityLabel="Note"
-          placeholder={t("note_placeholder")}
-          placeholderTextColor={mutedColor}
-          returnKeyType="done"
-          className="flex-1 px-4 min-h-[44px] text-sm border rounded-lg border-border bg-transparent"
-        />
-      </View>
       {validationError && (
-        <Text className="mt-2 text-sm font-medium text-destructive">{validationError}</Text>
+        <Text className="mt-1 text-sm font-medium text-destructive">{validationError}</Text>
       )}
     </View>
   );

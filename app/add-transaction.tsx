@@ -5,6 +5,7 @@ import { SegmentedControl } from "@/components/shared/segmented-control";
 import { Numpad, numpadKeys } from "@/components/transactions/numpad";
 import { AmountDisplay } from "@/components/transactions/amount-display";
 import { CategorySelector } from "@/components/transactions/category-selector";
+import { TransactionMeta } from "@/components/transactions/transaction-meta";
 import { WalletSelector } from "@/components/transactions/wallet-selector";
 import {
   AlertDialog,
@@ -19,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { type TransactionType, useTransactionForm } from "@/hooks/useTransactionForm";
+import { cn } from "@/lib/utils";
 
 export default function AddTransactionScreen() {
   const { t } = useTranslation();
@@ -55,7 +57,7 @@ export default function AddTransactionScreen() {
                 </Pressable>
               )}
               <Pressable
-                onPress={() => actions.dismiss()}
+                onPress={actions.handleDismiss}
                 accessibilityRole="button"
                 accessibilityLabel="Close"
                 className="p-2.5 rounded-full active:bg-muted"
@@ -95,24 +97,28 @@ export default function AddTransactionScreen() {
           />
         </View>
 
+        {/* The amount stays outside the scroll view so the typed number is
+            always visible while picking a category or wallet. */}
+        <AmountDisplay
+          transactionType={state.transactionType}
+          currencySymbol={state.currencySymbol}
+          formattedNumber={state.formattedNumber}
+          validationError={state.validationError}
+        />
+
         <View className="flex-1">
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ paddingBottom: 24 }}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 16 }}
           >
-            <AmountDisplay
-              transactionType={state.transactionType}
-              currencySymbol={state.currencySymbol}
-              formattedNumber={state.formattedNumber}
+            <TransactionMeta
               transactionDate={state.transactionDate}
               setTransactionDate={actions.setTransactionDate}
               notes={state.notes}
               setNotes={actions.setNotes}
-              validationError={state.validationError}
             />
 
-            {/* Category sits directly under the amount so its first row stays
-                visible above the fixed numpad on small screens. */}
             <CategorySelector
               transactionType={state.transactionType}
               categories={state.categories}
@@ -144,11 +150,19 @@ export default function AddTransactionScreen() {
             ))}
           </View>
 
-          <View className="p-4 pb-8 bg-card">
+          <View className="px-4 pt-3 pb-6 bg-card">
+            {!state.isValid && !state.validationError ? (
+              <Text variant="small" className="mb-2 text-center text-muted-foreground">
+                {t("enter_amount")}
+              </Text>
+            ) : null}
             <Button
               size="lg"
-              className="w-full h-14 active:scale-[0.98]"
-              textClassName="text-lg font-semibold"
+              className={cn(
+                "w-full h-12 active:scale-[0.98]",
+                !state.isValid && "bg-muted opacity-100",
+              )}
+              textClassName={cn("text-lg font-semibold", !state.isValid && "text-muted-foreground")}
               disabled={!state.isValid}
               onPress={actions.handleSave}
             >
@@ -158,14 +172,26 @@ export default function AddTransactionScreen() {
                   ? t("save_income")
                   : t("save_transfer")}
             </Button>
-            {!state.isValid && !state.validationError ? (
-              <Text variant="small" className="text-center text-muted-foreground mt-2">
-                {t("enter_amount")}
-              </Text>
-            ) : null}
           </View>
         </View>
       </KeyboardAvoidingView>
+
+      <AlertDialog open={state.discardAlertOpen} onOpenChange={actions.setDiscardAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("discard_changes_title")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("discard_changes_message")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onPress={() => actions.setDiscardAlertOpen(false)}>
+              {t("cancel")}
+            </AlertDialogCancel>
+            <AlertDialogAction onPress={actions.dismiss} className="bg-destructive">
+              <Text className="font-medium text-destructive-foreground">{t("discard")}</Text>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={state.deleteAlertOpen} onOpenChange={actions.setDeleteAlertOpen}>
         <AlertDialogContent>

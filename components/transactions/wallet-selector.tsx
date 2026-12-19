@@ -38,6 +38,7 @@ export const WalletSelector = ({
   const isBalanceHidden = useWalletStore((state) => state.isBalanceHidden);
   const foregroundColor = useThemeColor("--foreground");
   const primaryColor = useThemeColor("--primary");
+  const mutedColor = useThemeColor("--muted-foreground");
 
   const renderWalletChip = (
     wallet: Wallet,
@@ -52,10 +53,14 @@ export const WalletSelector = ({
       accessibilityRole="radio"
       accessibilityState={{ selected: isSelected, disabled }}
       accessibilityLabel={wallet.name}
+      accessibilityHint={disabled ? t("same_wallet") : undefined}
       className={cn(
         "flex-row items-center min-h-11 px-4 py-2 rounded-xl border",
-        isSelected ? "bg-primary/15 border-primary" : "bg-card border-border",
-        disabled && "opacity-40",
+        isSelected
+          ? "bg-primary/15 border-primary"
+          : disabled
+            ? "bg-muted/40 border-dashed border-border"
+            : "bg-card border-border",
       )}
     >
       <Text className={cn("mr-2", isSelected ? "text-primary" : "text-muted-foreground")}>
@@ -76,7 +81,9 @@ export const WalletSelector = ({
           </Text>
         ) : null}
       </View>
-      {isSelected ? (
+      {disabled ? (
+        <Ionicons name="ban-outline" size={16} color={mutedColor} style={{ marginLeft: 8 }} />
+      ) : isSelected ? (
         <Ionicons name="checkmark" size={16} color={primaryColor} style={{ marginLeft: 8 }} />
       ) : null}
     </AnimatedPressable>
