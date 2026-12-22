@@ -1,0 +1,187 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, verify, and publish Android release
+    runs-on: ubuntu-latest
+    env:
+      EXPO_NO_TELEMETRY: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Validate tag against app version
+        id: meta
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          APP_VERSION="$(node -p "require('./app.json').expo.version")"
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          if [ "$TAG_VERSION" != "$APP_VERSION" ] || [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "::error::Version mismatch: tag=$TAG_VERSION, app.json=$APP_VERSION, package.json=$PKG_VERSION"
+            exit 1
+          fi
+          TAG_PRERELEASE=false
+          if [[ "$TAG_VERSION" == *-* ]]; then
+            TAG_PRERELEASE=true
+          fi
+          echo "version=$TAG_VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag_prerelease=$TAG_PRERELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run quality gate
+        run: |
+          pnpm lint
+          pnpm lint:biome
+          pnpm exec tsc --noEmit
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Install required Android NDK
+        run: |
+          NDK_VERSION="27.1.12297006"
+          if [ ! -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" > /dev/null
+          fi
+
+      - name: Generate Android project
+        run: pnpm exec expo prebuild --platform android --no-install
+
+      - name: Build signed release APK or fallback debug APK
+        id: apk
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          VERSION="${{ steps.meta.outputs.version }}"
+          mkdir -p dist
+          chmod +x android/gradlew
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            KEYSTORE_TMP="$(mktemp "$RUNNER_TEMP/verdant-keystore.XXXXXX.jks")"
+            trap 'rm -f "$KEYSTORE_TMP"' EXIT
+            echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_TMP"
+            export VERDANT_KEYSTORE_FILE="$KEYSTORE_TMP"
+            export VERDANT_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD"
+            export VERDANT_KEY_ALIAS="$KEY_ALIAS"
+            export VERDANT_KEY_PASSWORD="$KEY_PASSWORD"
+            python3 scripts/patch-android-signing.py android/app/build.gradle
+            (cd android && ./gradlew assembleRelease)
+            cp android/app/build/outputs/apk/release/app-release.apk "dist/verdant-${VERSION}.apk"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            (cd android && ./gradlew assembleDebug)
+            cp android/app/build/outputs/apk/debug/app-debug.apk "dist/verdant-${VERSION}-debug.apk"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+          (cd dist && sha256sum *.apk > SHA256SUMS)
+          cat dist/SHA256SUMS
+
+      - name: Generate changelog
+        id: cliff
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: --latest --tag "${{ github.ref_name }}" --strip header
+
+      # The release/bump commit's body is the curated user-facing summary
+      # (highlights, upgrade notes); generated feat/fix/perf changelog follows it.
+      - name: Compose release notes
+        env:
+          CLIFF_NOTES: ${{ steps.cliff.outputs.content }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          SIGNED: ${{ steps.apk.outputs.signed }}
+        run: |
+          RELEASE_COMMIT="$(git rev-parse "${GITHUB_REF_NAME}^{commit}")"
+          RELEASE_SUMMARY="$(git log -1 --format=%b "$RELEASE_COMMIT")"
+          : > release-notes.md
+          if [ -n "${RELEASE_SUMMARY//[[:space:]]/}" ]; then
+            printf '%s\n\n---\n\n' "$RELEASE_SUMMARY" >> release-notes.md
+          fi
+          if [ -n "${CLIFF_NOTES//[[:space:]]/}" ]; then
+            printf '%s\n\n---\n\n' "$CLIFF_NOTES" >> release-notes.md
+          fi
+          printf '## Assets\n\n' >> release-notes.md
+          if [ "$SIGNED" = "true" ]; then
+            printf -- '- `verdant-%s.apk` — signed release APK (Android)\n' "$VERSION" >> release-notes.md
+          else
+            printf -- '- `verdant-%s-debug.apk` — debug APK (prerelease; signing secrets not configured)\n' "$VERSION" >> release-notes.md
+          fi
+          printf -- '- `SHA256SUMS` — SHA-256 checksums for the APK\n\n' >> release-notes.md
+          printf 'Verify the download:\n\n```bash\nsha256sum -c SHA256SUMS\n```\n' >> release-notes.md
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          name: "Verdant v${{ steps.meta.outputs.version }}"
+          body_path: release-notes.md
+          prerelease: ${{ steps.meta.outputs.tag_prerelease == 'true' || steps.apk.outputs.signed != 'true' }}
+          files: |
+            dist/*.apk
+            dist/SHA256SUMS
+
+      - name: Verify published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          SIGNED: ${{ steps.apk.outputs.signed }}
+          TAG_PRERELEASE: ${{ steps.meta.outputs.tag_prerelease }}
+        run: |
+          EXPECTED_APK="verdant-${VERSION}.apk"
+          if [ "$SIGNED" != "true" ]; then
+            EXPECTED_APK="verdant-${VERSION}-debug.apk"
+          fi
+          ASSETS="$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name')"
+          printf '%s\n' "$ASSETS" | grep -qx "$EXPECTED_APK"
+          printf '%s\n' "$ASSETS" | grep -qx "SHA256SUMS"
+
+          EXPECTED_PRERELEASE=false
+          if [ "$TAG_PRERELEASE" = "true" ] || [ "$SIGNED" != "true" ]; then
+            EXPECTED_PRERELEASE=true
+          fi
+          ACTUAL_PRERELEASE="$(gh release view "$GITHUB_REF_NAME" --json isPrerelease --jq '.isPrerelease')"
+          if [ "$ACTUAL_PRERELEASE" != "$EXPECTED_PRERELEASE" ]; then
+            echo "::error::Expected prerelease=$EXPECTED_PRERELEASE but got $ACTUAL_PRERELEASE"
+            exit 1
+          fi
+
+          BODY="$(gh release view "$GITHUB_REF_NAME" --json body --jq '.body')"
+          if [ -z "${BODY//[[:space:]]/}" ]; then
+            echo "::error::Release body is empty"
+            exit 1
+          fi
+          echo "Verified release $GITHUB_REF_NAME: $EXPECTED_APK, SHA256SUMS, prerelease=$ACTUAL_PRERELEASE"
