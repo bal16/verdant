@@ -34,7 +34,7 @@ export const Numpad = ({ name, onPress, onLongPress }: NumpadProps) => {
       }
       accessibilityHint={name === "backspace" ? "Long press to clear all" : undefined}
       pressScale={0.95}
-      className="items-center justify-center w-[31%] h-14 m-1 rounded-2xl active:bg-muted"
+      className="items-center justify-center w-[31%] h-12 m-1 rounded-2xl active:bg-muted"
     >
       {name === "backspace" ? (
         <Text>

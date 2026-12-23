@@ -1,8 +1,10 @@
+import Ionicons from "@react-native-vector-icons/ionicons";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { TextInput, View } from "react-native";
 import { DateField } from "@/components/shared/date-field";
-import { Input } from "@/components/ui/input";
 import { useThemeColor } from "@/lib/colors";
+import { cn } from "@/lib/utils";
 import { useSettingsStore } from "@/store/useSettingsStore";
 
 const formatHumanDate = (
@@ -27,6 +29,8 @@ export interface TransactionMetaProps {
   setNotes: (notes: string) => void;
 }
 
+// Compact meta pills: the note input is the pill itself and only expands
+// while focused or non-empty, so an untouched note costs one icon of width.
 export const TransactionMeta = ({
   transactionDate,
   setTransactionDate,
@@ -37,24 +41,42 @@ export const TransactionMeta = ({
   const mutedColor = useThemeColor("--muted-foreground");
   const language = useSettingsStore((s) => s.language);
   const locale = language === "id" ? "id-ID" : "en-US";
+  const [isNoteFocused, setIsNoteFocused] = useState(false);
+  const isNoteExpanded = isNoteFocused || notes.length > 0;
 
   return (
-    <View className="flex-row items-center gap-2 px-4 pt-3 pb-1">
+    <View className="mt-3 flex-row items-center gap-2">
       <DateField
         mode="single"
         value={transactionDate}
         onChange={setTransactionDate}
         formatDate={(date) => formatHumanDate(date, t("today"), t("yesterday"), locale)}
+        showIcon
+        iconPosition="left"
+        accessibilityLabel="Transaction date"
+        className="flex-none"
+        triggerClassName="h-9 min-h-9 min-w-[92px] rounded-full border-border bg-transparent px-3"
       />
-      <Input
-        value={notes}
-        onChangeText={setNotes}
-        accessibilityLabel="Note"
-        placeholder={t("note_placeholder")}
-        placeholderTextColor={mutedColor}
-        returnKeyType="done"
-        className="flex-1 px-4 min-h-[44px] text-sm border rounded-lg border-border bg-transparent"
-      />
+
+      <View
+        className={cn(
+          "h-9 flex-row items-center gap-1.5 rounded-full border border-border px-3",
+          isNoteExpanded ? "flex-1" : "flex-none",
+        )}
+      >
+        <Ionicons name="document-text-outline" size={14} color={mutedColor} />
+        <TextInput
+          value={notes}
+          onChangeText={setNotes}
+          onFocus={() => setIsNoteFocused(true)}
+          onBlur={() => setIsNoteFocused(false)}
+          accessibilityLabel="Note"
+          placeholder={t("note_placeholder")}
+          placeholderTextColor={mutedColor}
+          returnKeyType="done"
+          className={cn("h-9 p-0 text-sm text-foreground", isNoteExpanded ? "flex-1" : "w-[58px]")}
+        />
+      </View>
     </View>
   );
 };

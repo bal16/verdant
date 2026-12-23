@@ -38,6 +38,8 @@ export interface AmountDisplayProps {
   currencySymbol: string;
   formattedNumber: string;
   validationError: string | null;
+  /** Grows the amount typography on taller screens; 1 keeps the base size. */
+  scale?: number;
 }
 
 export const AmountDisplay = ({
@@ -45,7 +47,11 @@ export const AmountDisplay = ({
   currencySymbol,
   formattedNumber,
   validationError,
+  scale = 1,
 }: AmountDisplayProps) => {
+  const symbolFontSize = Math.round(24 * scale);
+  const amountFontSize = Math.round(48 * scale);
+  const caretHeight = Math.round(40 * scale);
   const amountColor =
     transactionType === "expense"
       ? "text-expense"
@@ -60,18 +66,30 @@ export const AmountDisplay = ({
         : "bg-primary";
 
   return (
-    <View className="items-center px-4 pt-3 pb-2 border-b border-border">
-      <View className="flex-row items-baseline space-x-2">
-        <Text className={`text-2xl font-semibold ${amountColor}`}>{currencySymbol}</Text>
+    <View className="items-center px-4 py-1.5">
+      <View className="flex-row items-baseline gap-1">
+        <Text
+          className={`font-semibold ${amountColor}`}
+          style={{ fontSize: symbolFontSize, lineHeight: Math.round(symbolFontSize * 1.25) }}
+        >
+          {currencySymbol}
+        </Text>
         <View className="flex-row items-center space-x-1">
           <Text
-            className={`text-5xl font-bold tracking-tight ${amountColor}`}
-            style={{ fontVariant: ["tabular-nums"] }}
+            className={`font-bold tracking-tight ${amountColor}`}
+            style={{
+              fontSize: amountFontSize,
+              lineHeight: Math.round(amountFontSize * 1.2),
+              fontVariant: ["tabular-nums"],
+            }}
           >
             {formattedNumber}
           </Text>
           <ReanimatedBlink>
-            <View className={`w-[2px] h-10 rounded-full ${caretColor}`} />
+            <View
+              className={`w-[2px] rounded-full ${caretColor}`}
+              style={{ height: caretHeight }}
+            />
           </ReanimatedBlink>
         </View>
       </View>

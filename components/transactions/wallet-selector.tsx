@@ -1,7 +1,9 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { AnimatedPressable } from "@/components/shared/animated-pressable";
+import { StripFade } from "@/components/transactions/strip-fade";
 import { Text } from "@/components/ui/text";
 import type { TransactionType } from "@/hooks/useTransactionForm";
 import { useThemeColor } from "@/lib/colors";
@@ -37,8 +39,6 @@ export const WalletSelector = ({
   const formatCurrency = useCurrencyFormatter();
   const isBalanceHidden = useWalletStore((state) => state.isBalanceHidden);
   const foregroundColor = useThemeColor("--foreground");
-  const primaryColor = useThemeColor("--primary");
-  const mutedColor = useThemeColor("--muted-foreground");
 
   const renderWalletChip = (
     wallet: Wallet,
@@ -51,29 +51,31 @@ export const WalletSelector = ({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="radio"
-      accessibilityState={{ selected: isSelected, disabled }}
+      accessibilityState={{ checked: isSelected, disabled }}
       accessibilityLabel={wallet.name}
       accessibilityHint={disabled ? t("same_wallet") : undefined}
       className={cn(
-        "flex-row items-center min-h-11 px-4 py-2 rounded-xl border",
+        "h-11 flex-none flex-row items-center gap-2 rounded-xl border px-3",
         isSelected
-          ? "bg-primary/15 border-primary"
+          ? "border-primary bg-primary/15"
           : disabled
-            ? "bg-muted/40 border-dashed border-border"
-            : "bg-card border-border",
+            ? "border-dashed border-border bg-muted/40 opacity-60"
+            : "border-border bg-card",
       )}
     >
-      <Text className={cn("mr-2", isSelected ? "text-primary" : "text-muted-foreground")}>
+      <Text className={isSelected ? "text-primary" : "text-muted-foreground"}>
         <Ionicons name={wallet.icon as IoniconsIconName} size={18} color="currentColor" />
       </Text>
       <View>
-        <Text className={cn("font-medium", isSelected ? "text-primary" : "text-foreground")}>
+        <Text
+          className={cn("text-sm font-medium", isSelected ? "text-primary" : "text-foreground")}
+          numberOfLines={1}
+        >
           {wallet.name}
         </Text>
         {wallet.balance !== undefined ? (
           <Text
-            variant="small"
-            className={isSelected ? "text-primary" : "text-muted-foreground"}
+            className={cn("text-[11px]", isSelected ? "text-primary" : "text-muted-foreground")}
             style={{ fontVariant: ["tabular-nums"] }}
             numberOfLines={1}
           >
@@ -81,61 +83,94 @@ export const WalletSelector = ({
           </Text>
         ) : null}
       </View>
-      {disabled ? (
-        <Ionicons name="ban-outline" size={16} color={mutedColor} style={{ marginLeft: 8 }} />
-      ) : isSelected ? (
-        <Ionicons name="checkmark" size={16} color={primaryColor} style={{ marginLeft: 8 }} />
-      ) : null}
     </AnimatedPressable>
   );
 
-  const canSwap = selectedWalletId && targetWalletId && selectedWalletId !== targetWalletId;
+  const renderStrip = (label: string, accessibilityLabel: string, content: ReactNode) => (
+    <View className="flex-row items-center gap-2">
+      <Text className="w-8 text-xs text-muted-foreground">{label}</Text>
+      <View className="flex-1">
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingRight: 32, gap: 8 }}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={accessibilityLabel}
+        >
+          {content}
+        </ScrollView>
+        <StripFade />
+      </View>
+    </View>
+  );
+
+  if (transactionType === "transfer") {
+    const canSwap = !!selectedWalletId && !!targetWalletId && selectedWalletId !== targetWalletId;
+
+    return (
+      <View className="mt-2 gap-1">
+        {renderStrip(
+          t("from_label"),
+          t("from_wallet"),
+          wallets.map((wallet) =>
+            renderWalletChip(wallet, selectedWalletId === wallet.id, () =>
+              setSelectedWalletId(wallet.id),
+            ),
+          ),
+        )}
+
+        <View className="items-center py-1">
+          <AnimatedPressable
+            onPress={() => {
+              setSelectedWalletId(targetWalletId);
+              setTargetWalletId(selectedWalletId);
+            }}
+            disabled={!canSwap}
+            accessibilityRole="button"
+            accessibilityLabel="Swap wallets"
+            accessibilityState={{ disabled: !canSwap }}
+            className="h-9 w-9 items-center justify-center rounded-full bg-secondary active:opacity-70 disabled:opacity-40"
+          >
+            <Ionicons name="swap-vertical" size={18} color={foregroundColor} />
+          </AnimatedPressable>
+        </View>
+
+        {renderStrip(
+          t("to_label"),
+          t("to_wallet"),
+          wallets.map((wallet) =>
+            renderWalletChip(
+              wallet,
+              targetWalletId === wallet.id,
+              () => setTargetWalletId(wallet.id),
+              wallet.id === selectedWalletId,
+            ),
+          ),
+        )}
+      </View>
+    );
+  }
 
   return (
-    <>
-      <View className="px-4 py-3">
-        <Text className="mb-3 text-sm font-semibold text-muted-foreground">
-          {transactionType === "transfer" ? t("from_wallet") : t("wallet")}
-        </Text>
-        <View className="flex-row flex-wrap gap-3">
+    <View className="mt-2">
+      <Text className="mb-1.5 text-xs text-muted-foreground">{t("wallet")}</Text>
+      <View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          className="-mx-4"
+          contentContainerStyle={{ paddingHorizontal: 16, paddingRight: 40, gap: 8 }}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t("wallet")}
+        >
           {wallets.map((wallet) =>
             renderWalletChip(wallet, selectedWalletId === wallet.id, () =>
               setSelectedWalletId(wallet.id),
             ),
           )}
-        </View>
+        </ScrollView>
+        <StripFade />
       </View>
-
-      {transactionType === "transfer" && (
-        <View className="px-4 pb-4">
-          <View className="items-center py-1">
-            <AnimatedPressable
-              onPress={() => {
-                setSelectedWalletId(targetWalletId);
-                setTargetWalletId(selectedWalletId);
-              }}
-              disabled={!canSwap}
-              accessibilityRole="button"
-              accessibilityLabel="Swap wallets"
-              accessibilityState={{ disabled: !canSwap }}
-              className="size-11 items-center justify-center rounded-full border border-border bg-card active:bg-muted disabled:opacity-40"
-            >
-              <Ionicons name="swap-vertical" size={20} color={foregroundColor} />
-            </AnimatedPressable>
-          </View>
-          <Text className="mb-3 text-sm font-semibold text-muted-foreground">{t("to_wallet")}</Text>
-          <View className="flex-row flex-wrap gap-3">
-            {wallets.map((wallet) =>
-              renderWalletChip(
-                wallet,
-                targetWalletId === wallet.id,
-                () => setTargetWalletId(wallet.id),
-                wallet.id === selectedWalletId,
-              ),
-            )}
-          </View>
-        </View>
-      )}
-    </>
+    </View>
   );
 };

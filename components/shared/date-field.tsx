@@ -28,6 +28,7 @@ export interface DateFieldProps {
   className?: string;
   triggerClassName?: string;
   showIcon?: boolean;
+  iconPosition?: "left" | "right";
   accessibilityLabel?: string;
   min?: Date;
   max?: Date;
@@ -48,6 +49,7 @@ export const DateField = ({
   className,
   triggerClassName,
   showIcon = true,
+  iconPosition = "right",
   accessibilityLabel,
   min,
   max,
@@ -91,10 +93,20 @@ export const DateField = ({
           triggerClassName,
         )}
       >
+        {showIcon && iconPosition === "left" ? (
+          <Ionicons
+            name="calendar-outline"
+            size={16}
+            color={mutedColor}
+            style={{ marginRight: 6 }}
+          />
+        ) : null}
         <Text variant="p" className="text-sm font-medium flex-1 min-w-0" numberOfLines={1}>
           {label}
         </Text>
-        {showIcon ? <Ionicons name="calendar-outline" size={16} color={mutedColor} /> : null}
+        {showIcon && iconPosition === "right" ? (
+          <Ionicons name="calendar-outline" size={16} color={mutedColor} />
+        ) : null}
       </Pressable>
       <DateFieldSheet
         ref={sheetRef}

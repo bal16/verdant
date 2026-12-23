@@ -1,10 +1,10 @@
-import Ionicons from "@react-native-vector-icons/ionicons";
+import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import { useTranslation } from "react-i18next";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
-import { SegmentedControl } from "@/components/shared/segmented-control";
-import { Numpad, numpadKeys } from "@/components/transactions/numpad";
+import { KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AmountDisplay } from "@/components/transactions/amount-display";
 import { CategorySelector } from "@/components/transactions/category-selector";
+import { Numpad, numpadKeys } from "@/components/transactions/numpad";
 import { TransactionMeta } from "@/components/transactions/transaction-meta";
 import { WalletSelector } from "@/components/transactions/wallet-selector";
 import {
@@ -20,16 +20,74 @@ import {
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { type TransactionType, useTransactionForm } from "@/hooks/useTransactionForm";
+import { useThemeColor } from "@/lib/colors";
+import { getLayoutScale } from "@/lib/layout-scale";
 import { cn } from "@/lib/utils";
+
+interface TypeChipOption {
+  value: TransactionType;
+  label: string;
+  icon: IoniconsIconName;
+  chipClassName: string;
+  textClassName: string;
+}
 
 export default function AddTransactionScreen() {
   const { t } = useTranslation();
   const { state, actions } = useTransactionForm();
+  const insets = useSafeAreaInsets();
+  const layoutScale = getLayoutScale();
+  const mutedColor = useThemeColor("--muted-foreground");
+  const destructiveColor = useThemeColor("--destructive");
   // IDR amounts are whole rupiah, other currencies need a decimal key instead of 00.
   const numpadKeysForCurrency =
     state.displayCurrency === "IDR"
       ? numpadKeys
       : numpadKeys.map((key) => (key === "00" ? "." : key));
+
+  const typeOptions: TypeChipOption[] = [
+    {
+      value: "expense",
+      label: t("expense"),
+      icon: "trending-down-outline",
+      chipClassName: "border-expense bg-expense/10",
+      textClassName: "text-expense",
+    },
+    {
+      value: "income",
+      label: t("income"),
+      icon: "trending-up-outline",
+      chipClassName: "border-primary bg-primary/10",
+      textClassName: "text-primary",
+    },
+    {
+      value: "transfer",
+      label: t("transfer"),
+      icon: "swap-horizontal-outline",
+      chipClassName: "border-foreground bg-secondary",
+      textClassName: "text-foreground",
+    },
+  ];
+
+  // The hint names the next missing step so the disabled Save never stands
+  // without an explanation.
+  const amountValue = Number(state.amount);
+  const hasAmount = Number.isFinite(amountValue) && amountValue > 0;
+  let hint: string;
+  if (!hasAmount) {
+    hint = t("enter_amount");
+  } else if (state.transactionType === "transfer") {
+    if (!state.selectedWalletId) hint = t("pick_from_wallet");
+    else if (!state.targetWalletId) hint = t("pick_to_wallet");
+    else if (state.selectedWalletId === state.targetWalletId) hint = t("pick_different_to_wallet");
+    else hint = `${state.currencySymbol}${state.formattedNumber} · ${t("transfer")}`;
+  } else if (!state.selectedCategory) {
+    hint = t("pick_category");
+  } else if (!state.selectedWalletId) {
+    hint = t("pick_wallet");
+  } else {
+    hint = `${state.currencySymbol}${state.formattedNumber} · ${t(state.transactionType)}`;
+  }
 
   return (
     <View className="flex-1 bg-background">
@@ -38,107 +96,107 @@ export default function AddTransactionScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         {/* Header */}
-        <View className="px-4 pt-4 pb-3 border-b border-border">
-          <View className="flex-row items-center justify-between mb-3">
-            <Text variant="h3" className="font-semibold">
-              {state.initialTransaction ? t("transaction_edit") : t("transaction_new")}
-            </Text>
-            <View className="flex-row items-center space-x-2">
-              {state.initialTransaction && (
-                <Pressable
-                  onPress={() => actions.setDeleteAlertOpen(true)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Delete transaction"
-                  className="p-2.5 rounded-full active:bg-muted"
-                >
-                  <Text className="text-destructive">
-                    <Ionicons name="trash-outline" size={24} color="currentColor" />
-                  </Text>
-                </Pressable>
-              )}
+        <View className="flex-row items-center justify-between px-4 pt-2 pb-1">
+          <Text className="text-lg font-semibold">
+            {state.initialTransaction ? t("transaction_edit") : t("transaction_new")}
+          </Text>
+          <View className="flex-row items-center gap-1">
+            {state.initialTransaction && (
               <Pressable
-                onPress={actions.handleDismiss}
+                onPress={() => actions.setDeleteAlertOpen(true)}
                 accessibilityRole="button"
-                accessibilityLabel="Close"
-                className="p-2.5 rounded-full active:bg-muted"
+                accessibilityLabel="Delete transaction"
+                className="rounded-full p-2 active:bg-muted"
               >
-                <Text className="text-muted-foreground">
-                  <Ionicons name="close" size={24} color="currentColor" />
-                </Text>
+                <Ionicons name="trash-outline" size={20} color={destructiveColor} />
               </Pressable>
-            </View>
+            )}
+            <Pressable
+              onPress={actions.handleDismiss}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              className="rounded-full p-2 active:bg-muted"
+            >
+              <Ionicons name="close" size={20} color={mutedColor} />
+            </Pressable>
           </View>
-          <SegmentedControl<TransactionType>
-            value={state.transactionType}
-            onChange={(value) => actions.handleTypeChange(value)}
-            options={[
-              {
-                label: t("expense"),
-                value: "expense",
-                icon: "trending-down-outline",
-                activeClassName: "bg-expense/15 border-expense/40",
-                activeTextClassName: "text-expense",
-              },
-              {
-                label: t("income"),
-                value: "income",
-                icon: "trending-up-outline",
-                activeClassName: "bg-income/15 border-income/40",
-                activeTextClassName: "text-income",
-              },
-              {
-                label: t("transfer"),
-                value: "transfer",
-                icon: "swap-horizontal-outline",
-                activeClassName: "bg-primary/15 border-primary/40",
-                activeTextClassName: "text-primary",
-              },
-            ]}
-          />
         </View>
 
-        {/* The amount stays outside the scroll view so the typed number is
-            always visible while picking a category or wallet. */}
+        {/* Type chips */}
+        <View
+          className="mt-1.5 flex-row justify-center gap-2"
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Transaction type"
+        >
+          {typeOptions.map((option) => {
+            const isSelected = state.transactionType === option.value;
+            return (
+              <Pressable
+                key={option.value}
+                onPress={() => actions.handleTypeChange(option.value)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: isSelected }}
+                accessibilityLabel={option.label}
+                style={{ height: Math.round(36 * layoutScale) }}
+                className={cn(
+                  "flex-row items-center gap-1.5 rounded-full border px-3",
+                  isSelected ? option.chipClassName : "border-border",
+                )}
+              >
+                <Text className={isSelected ? option.textClassName : "text-muted-foreground"}>
+                  <Ionicons name={option.icon} size={16} color="currentColor" />
+                </Text>
+                <Text
+                  className={cn(
+                    "text-[13px] font-medium",
+                    isSelected ? option.textClassName : "text-muted-foreground",
+                  )}
+                >
+                  {option.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
         <AmountDisplay
           transactionType={state.transactionType}
           currencySymbol={state.currencySymbol}
           formattedNumber={state.formattedNumber}
           validationError={state.validationError}
+          scale={layoutScale}
         />
 
-        <View className="flex-1">
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 16 }}
-          >
-            <TransactionMeta
-              transactionDate={state.transactionDate}
-              setTransactionDate={actions.setTransactionDate}
-              notes={state.notes}
-              setNotes={actions.setNotes}
-            />
+        {/* Selection body: horizontal strips only, no vertical scroll */}
+        <View className="px-4">
+          <CategorySelector
+            transactionType={state.transactionType}
+            categories={state.categories}
+            selectedCategory={state.selectedCategory}
+            setSelectedCategory={actions.setSelectedCategory}
+          />
 
-            <CategorySelector
-              transactionType={state.transactionType}
-              categories={state.categories}
-              selectedCategory={state.selectedCategory}
-              setSelectedCategory={actions.setSelectedCategory}
-            />
+          <WalletSelector
+            transactionType={state.transactionType}
+            wallets={state.wallets}
+            selectedWalletId={state.selectedWalletId}
+            setSelectedWalletId={actions.setSelectedWalletId}
+            targetWalletId={state.targetWalletId}
+            setTargetWalletId={actions.setTargetWalletId}
+          />
 
-            <WalletSelector
-              transactionType={state.transactionType}
-              wallets={state.wallets}
-              selectedWalletId={state.selectedWalletId}
-              setSelectedWalletId={actions.setSelectedWalletId}
-              targetWalletId={state.targetWalletId}
-              setTargetWalletId={actions.setTargetWalletId}
-            />
-          </ScrollView>
+          <TransactionMeta
+            transactionDate={state.transactionDate}
+            setTransactionDate={actions.setTransactionDate}
+            notes={state.notes}
+            setNotes={actions.setNotes}
+          />
         </View>
 
-        {/* Numpad & Save Button */}
-        <View className="px-1 pt-1 bg-card/60">
+        <View className="flex-1" />
+
+        {/* Numpad, hint, and Save */}
+        <View className="px-1 pt-0.5">
           <View className="flex-row flex-wrap items-center justify-center">
             {numpadKeysForCurrency.map((key) => (
               <Numpad
@@ -150,16 +208,15 @@ export default function AddTransactionScreen() {
             ))}
           </View>
 
-          <View className="px-4 pt-3 pb-6 bg-card">
-            {!state.isValid && !state.validationError ? (
-              <Text variant="small" className="mb-2 text-center text-muted-foreground">
-                {t("enter_amount")}
-              </Text>
-            ) : null}
+          <View
+            className="px-4 pt-1"
+            style={{ paddingBottom: Math.max(insets.bottom, Math.round(16 * layoutScale)) }}
+          >
+            <Text className="mb-1.5 text-center text-[13px] text-muted-foreground">{hint}</Text>
             <Button
               size="lg"
               className={cn(
-                "w-full h-12 active:scale-[0.98]",
+                "w-full h-12 py-0 active:scale-[0.98]",
                 !state.isValid && "bg-muted opacity-100",
               )}
               textClassName={cn("text-lg font-semibold", !state.isValid && "text-muted-foreground")}
