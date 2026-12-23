@@ -17,6 +17,7 @@ import { Text } from "@/components/ui/text";
 import { useAppLock } from "@/hooks/useAppLock";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useThemeColor } from "@/lib/colors";
+import { getLayoutScale } from "@/lib/layout-scale";
 import { createLogger } from "@/lib/logger";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +48,10 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
     remainingSeconds,
     attempts,
   } = useAppLock();
+
+  const layoutScale = getLayoutScale();
+  const padKeyHeight = Math.round(58 * layoutScale);
+  const dotGap = Math.round(20 * layoutScale);
 
   const isReducedMotionEnabled = useReducedMotion();
   const [pin, setPin] = useState("");
@@ -403,8 +408,8 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
           })}
         >
           <Animated.View
-            style={shakeStyle}
-            className="h-5 flex-row items-center justify-center gap-5"
+            style={[shakeStyle, { gap: dotGap }]}
+            className="h-5 flex-row items-center justify-center"
           >
             {Array.from({ length: PIN_LENGTH }, (_, index) => {
               const isFilled = index < pin.length;
@@ -458,6 +463,7 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
                 activeKey={activeKey}
                 onDigitPressIn={handleDigitPressIn}
                 onDigitPressOut={handleDigitPressOut}
+                keyHeight={padKeyHeight}
               />
             </View>
           </GestureDetector>

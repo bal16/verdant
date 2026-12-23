@@ -15,12 +15,14 @@ export interface PinPadProps {
   activeKey?: string | null;
   onDigitPressIn?: (digit: string) => void;
   onDigitPressOut?: (digit: string) => void;
+  /** Key height in dp; the lock screen scales it on tall screens. */
+  keyHeight?: number;
 }
 
 const DIGIT_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 
 const PIN_PAD_KEY_CLASS =
-  "h-[58px] w-full items-center justify-center rounded-full active:bg-muted disabled:opacity-30";
+  "w-full items-center justify-center rounded-full active:bg-muted disabled:opacity-30";
 
 export const PinPad = ({
   onDigit,
@@ -31,6 +33,7 @@ export const PinPad = ({
   activeKey = null,
   onDigitPressIn,
   onDigitPressOut,
+  keyHeight = 58,
 }: PinPadProps) => {
   const foregroundColor = useThemeColor("--foreground");
   const mutedColor = useThemeColor("--muted-foreground");
@@ -46,6 +49,7 @@ export const PinPad = ({
             disabled={isDisabled}
             accessibilityRole="button"
             accessibilityLabel={`Digit ${digit}`}
+            style={{ height: keyHeight }}
             className={cn(PIN_PAD_KEY_CLASS, activeKey === digit && "bg-muted")}
           >
             <Text className="text-2xl font-medium tabular-nums text-foreground">{digit}</Text>
@@ -60,12 +64,13 @@ export const PinPad = ({
             disabled={isDisabled}
             accessibilityRole="button"
             accessibilityLabel="Use biometrics"
+            style={{ height: keyHeight }}
             className={PIN_PAD_KEY_CLASS}
           >
             <Ionicons name="finger-print" size={24} color={mutedColor} />
           </AnimatedPressable>
         ) : (
-          <View className="h-[58px]" />
+          <View style={{ height: keyHeight }} />
         )}
       </View>
 
@@ -77,6 +82,7 @@ export const PinPad = ({
           disabled={isDisabled}
           accessibilityRole="button"
           accessibilityLabel="Digit 0"
+          style={{ height: keyHeight }}
           className={cn(PIN_PAD_KEY_CLASS, activeKey === "0" && "bg-muted")}
         >
           <Text className="text-2xl font-medium tabular-nums text-foreground">0</Text>
@@ -90,6 +96,7 @@ export const PinPad = ({
           disabled={isDisabled}
           accessibilityRole="button"
           accessibilityLabel="Backspace"
+          style={{ height: keyHeight }}
           className={PIN_PAD_KEY_CLASS}
         >
           <Ionicons name="backspace-outline" size={24} color={foregroundColor} />
