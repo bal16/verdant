@@ -17,6 +17,7 @@ export interface PinCellsInputProps {
   autoFocus?: boolean;
   onSubmitEditing?: () => void;
   accessibilityLabel?: string;
+  showSoftInputOnFocus?: boolean;
 }
 
 // OTP-style cells backed by one hidden secure TextInput: the single input keeps
@@ -33,6 +34,7 @@ export const PinCellsInput = forwardRef<PinCellsInputHandle, PinCellsInputProps>
       autoFocus = false,
       onSubmitEditing,
       accessibilityLabel,
+      showSoftInputOnFocus = true,
     },
     ref,
   ) => {
@@ -101,6 +103,10 @@ export const PinCellsInput = forwardRef<PinCellsInputHandle, PinCellsInputProps>
           returnKeyType={onSubmitEditing ? "done" : undefined}
           maxLength={length}
           keyboardType="number-pad"
+          // showSoftInputOnFocus is Android-only; inputMode "none" also
+          // suppresses the software keyboard on iOS while staying focusable.
+          showSoftInputOnFocus={showSoftInputOnFocus}
+          inputMode={showSoftInputOnFocus ? undefined : "none"}
           secureTextEntry
           caretHidden
           autoCorrect={false}
