@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Text } from "@/components/ui/text";
-import { type CreateBudgetInput, createBudgetSchema } from "@/db/validation";
+import { createBudgetSchema } from "@/db/validation";
 import { useBottomSheetBackHandler } from "@/hooks/useBottomSheetBackHandler";
 import { useThemeColor } from "@/lib/colors";
 import {
@@ -34,9 +34,15 @@ import { useBudgetStore } from "@/store/useBudgetStore";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 
-const budgetFormSchema = createBudgetSchema.extend({
-  amount: z.number().finite().positive({ error: "Budget amount must be greater than 0" }),
-});
+// startDate/endDate are derived from period in onSubmit, so they must not be
+// required form fields; requiring them makes zodResolver block every submit.
+const budgetFormSchema = createBudgetSchema
+  .omit({ startDate: true, endDate: true, createdAt: true, updatedAt: true })
+  .extend({
+    amount: z.number().finite().positive({ error: "Budget amount must be greater than 0" }),
+  });
+
+type BudgetFormInput = z.infer<typeof budgetFormSchema>;
 
 const calculateDatesForPeriod = (period: "daily" | "weekly" | "monthly") => {
   const start = new Date();
@@ -113,7 +119,7 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
     reset,
     setError,
     formState: { errors },
-  } = useForm<CreateBudgetInput>({
+  } = useForm<BudgetFormInput>({
     resolver: zodResolver(budgetFormSchema),
     defaultValues: {
       categoryId: "",
@@ -150,7 +156,7 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
     setDeleteError("");
   }, [editingBudget, reset, availableCategories, displayCurrency, exchangeRate]);
 
-  const onSubmit = (data: CreateBudgetInput) => {
+  const onSubmit = (data: BudgetFormInput) => {
     let amountInIdr: number;
     try {
       amountInIdr = convertDisplayToIdr(data.amount, displayCurrency, exchangeRate);
