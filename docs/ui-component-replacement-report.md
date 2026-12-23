@@ -31,6 +31,10 @@ Snapshot kode pada saat addendum ini ditulis, sebelum perbaikan Docs Win yang se
 
 Kanon produk saat ini mengikuti PRD + `docs/features/` yang sudah diselaraskan dengan perilaku App Win di atas; laporan ini dipertahankan sebagai dasar rekomendasi dan catatan keputusan desainnya.
 
+## Addendum status implementasi (2026-12-23)
+
+- **H1 selesai penuh:** masuk PIN sekarang seragam lewat `PinCellsInput` (`components/app-lock/pin-cells-input.tsx`) di App Lock, Set PIN, dan Change PIN. Sel OTP tersamar dirender di atas satu input secure tersembunyi (paste, autofill, dan keyboard fisik tetap jalan), dengan auto-advance antar-field di sheet Settings dan Save/Change eksplisit. `PinDotsInput` tidak lagi dipakai.
+
 ## Ringkasan temuan paling terlihat user
 
 1. Header Transactions meluber keluar layar. Chevron bulan berikutnya terpotong dan icon filter hanya terlihat sliver di tepi kanan, bukti visual dan penyebab kode di `app/(tabs)/transactions.tsx:101-147`.

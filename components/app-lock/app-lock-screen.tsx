@@ -2,7 +2,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -10,7 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PinDotsInput } from "@/components/app-lock/pin-dots-input";
+import { PinCellsInput, type PinCellsInputHandle } from "@/components/app-lock/pin-cells-input";
 import { AnimatedPressable } from "@/components/shared/animated-pressable";
 import { easing } from "@/components/ui/animate";
 import { Text } from "@/components/ui/text";
@@ -33,7 +33,6 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
   const primaryColor = useThemeColor("--primary");
   const primaryForegroundColor = useThemeColor("--primary-foreground");
   const foregroundColor = useThemeColor("--foreground");
-  const mutedColor = useThemeColor("--muted-foreground");
   const destructiveColor = useThemeColor("--destructive");
   const insets = useSafeAreaInsets();
   const {
@@ -50,7 +49,7 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [isFeedbackPending, setIsFeedbackPending] = useState(false);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<PinCellsInputHandle>(null);
   const hasAutoPromptedRef = useRef(false);
   const pendingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onUnlockRef = useRef(onUnlock);
@@ -231,11 +230,6 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
     );
   };
 
-  const handleUsePinPress = () => {
-    Haptics.selectionAsync();
-    inputRef.current?.focus();
-  };
-
   const numpadKeys: { label: string; value: string | null; icon?: string }[] = [
     { label: "1", value: "1" },
     { label: "2", value: "2" },
@@ -314,33 +308,19 @@ export const AppLockScreen = ({ onUnlock }: AppLockScreenProps) => {
             </View>
           )}
 
-          {/* PIN dots: the only visible PIN indicator. The input below is
-              visually hidden and exists for hardware keyboards and autofill. */}
-          <Pressable onPress={handleUsePinPress} accessibilityLabel="PIN dots">
-            <Animated.View style={shakeStyle}>
-              <PinDotsInput filledCount={pin.length} />
-            </Animated.View>
-          </Pressable>
-
-          <TextInput
-            ref={inputRef}
-            value={pin}
-            onChangeText={handlePinChange}
-            maxLength={4}
-            keyboardType="number-pad"
-            secureTextEntry
-            textContentType="password"
-            autoCorrect={false}
-            autoComplete="off"
-            editable={!isCooldown && !isFeedbackPending}
-            accessibilityLabel="PIN input"
-            accessibilityHint="Enter 4 digit PIN"
-            placeholder="••••"
-            placeholderTextColor={mutedColor}
-            style={{ position: "absolute", opacity: 0, width: 1, height: 1 }}
-            onSubmitEditing={() => void handleSubmit()}
-            returnKeyType="done"
-          />
+          {/* Masked PIN cells: the only visible PIN indicator. The real input
+              inside stays hidden for hardware keyboards, paste and autofill. */}
+          <Animated.View style={shakeStyle}>
+            <PinCellsInput
+              ref={inputRef}
+              value={pin}
+              onChangeText={handlePinChange}
+              editable={!isCooldown && !isFeedbackPending}
+              hasError={!!error}
+              accessibilityLabel="PIN input"
+              onSubmitEditing={() => void handleSubmit()}
+            />
+          </Animated.View>
 
           {/* Error */}
           {error && !isCooldown ? (

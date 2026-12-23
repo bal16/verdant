@@ -3,13 +3,13 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Platform, Pressable, TextInput, View } from "react-native";
+import { Alert, Platform, Pressable, View } from "react-native";
 import { z } from "zod";
 import { useThemeColor } from "@/lib/colors";
 import { deletePin, hasPin, setPin, verifyPin } from "@/services/secure-pin.service";
 import { useBottomSheetBackHandler } from "@/hooks/useBottomSheetBackHandler";
 import { useSettingsStore } from "@/store/useSettingsStore";
-import { PinDotsInput } from "@/components/app-lock/pin-dots-input";
+import { PinCellsInput, type PinCellsInputHandle } from "@/components/app-lock/pin-cells-input";
 import { SettingRow } from "@/components/settings/setting-row";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Separator } from "@/components/ui/separator";
@@ -42,16 +42,16 @@ export const SecuritySection = () => {
   const primaryColor = useThemeColor("--primary");
   const primaryForegroundColor = useThemeColor("--primary-foreground");
 
-  const confirmPinInputRef = useRef<TextInput>(null);
-  const nextPinInputRef = useRef<TextInput>(null);
-  const confirmNextPinInputRef = useRef<TextInput>(null);
+  const confirmPinInputRef = useRef<PinCellsInputHandle>(null);
+  const nextPinInputRef = useRef<PinCellsInputHandle>(null);
+  const confirmNextPinInputRef = useRef<PinCellsInputHandle>(null);
 
   // Hybrid Settings flow: entering the 4th digit moves focus to the next
   // field, but submission stays explicit via the Save/Change button.
   const handlePinChange = (
     value: string,
     setter: (value: string) => void,
-    nextInputRef?: { current: TextInput | null },
+    nextInputRef?: { current: PinCellsInputHandle | null },
   ) => {
     const sanitized = value.replace(/\D/g, "").slice(0, 4);
     setter(sanitized);
@@ -282,35 +282,23 @@ export const SecuritySection = () => {
           <Text variant="small" className="mb-2 font-semibold text-muted-foreground">
             {t("enter_pin", "Enter PIN")}
           </Text>
-          <TextInput
+          <PinCellsInput
             value={newPin}
             onChangeText={(v) => handlePinChange(v, setNewPin, confirmPinInputRef)}
-            maxLength={4}
-            keyboardType="number-pad"
-            secureTextEntry
-            placeholder="••••"
-            placeholderTextColor={mutedColor}
-            className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
+            hasError={!!setPinError}
             accessibilityLabel="New PIN"
           />
-          <PinDotsInput filledCount={newPin.length} />
 
           <Text variant="small" className="mb-2 mt-4 font-semibold text-muted-foreground">
             {t("confirm_pin", "Confirm PIN")}
           </Text>
-          <TextInput
+          <PinCellsInput
             ref={confirmPinInputRef}
             value={confirmPin}
             onChangeText={(v) => handlePinChange(v, setConfirmPin)}
-            maxLength={4}
-            keyboardType="number-pad"
-            secureTextEntry
-            placeholder="••••"
-            placeholderTextColor={mutedColor}
-            className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
+            hasError={!!setPinError}
             accessibilityLabel="Confirm PIN"
           />
-          <PinDotsInput filledCount={confirmPin.length} />
 
           {setPinError ? (
             <Text variant="small" className="mt-3 text-center font-medium text-destructive">
@@ -349,52 +337,34 @@ export const SecuritySection = () => {
           <Text variant="small" className="mb-2 font-semibold text-muted-foreground">
             {t("old_pin", "Current PIN")}
           </Text>
-          <TextInput
+          <PinCellsInput
             value={oldPin}
             onChangeText={(v) => handlePinChange(v, setOldPin, nextPinInputRef)}
-            maxLength={4}
-            keyboardType="number-pad"
-            secureTextEntry
-            placeholder="••••"
-            placeholderTextColor={mutedColor}
-            className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
+            hasError={!!changePinError}
             accessibilityLabel="Current PIN"
           />
-          <PinDotsInput filledCount={oldPin.length} />
 
           <Text variant="small" className="mb-2 mt-4 font-semibold text-muted-foreground">
             {t("new_pin", "New PIN")}
           </Text>
-          <TextInput
+          <PinCellsInput
             ref={nextPinInputRef}
             value={nextPin}
             onChangeText={(v) => handlePinChange(v, setNextPin, confirmNextPinInputRef)}
-            maxLength={4}
-            keyboardType="number-pad"
-            secureTextEntry
-            placeholder="••••"
-            placeholderTextColor={mutedColor}
-            className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
+            hasError={!!changePinError}
             accessibilityLabel="New PIN"
           />
-          <PinDotsInput filledCount={nextPin.length} />
 
           <Text variant="small" className="mb-2 mt-4 font-semibold text-muted-foreground">
             {t("confirm_new_pin", "Confirm New PIN")}
           </Text>
-          <TextInput
+          <PinCellsInput
             ref={confirmNextPinInputRef}
             value={confirmNextPin}
             onChangeText={(v) => handlePinChange(v, setConfirmNextPin)}
-            maxLength={4}
-            keyboardType="number-pad"
-            secureTextEntry
-            placeholder="••••"
-            placeholderTextColor={mutedColor}
-            className="h-12 w-full rounded-xl border border-input bg-background px-4 text-center text-base tracking-[0.45em] text-foreground"
+            hasError={!!changePinError}
             accessibilityLabel="Confirm New PIN"
           />
-          <PinDotsInput filledCount={confirmNextPin.length} />
 
           {changePinError ? (
             <Text variant="small" className="mt-3 text-center font-medium text-destructive">
