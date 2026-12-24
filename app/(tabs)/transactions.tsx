@@ -22,6 +22,7 @@ import { useBottomSheetBackHandler } from "@/hooks/useBottomSheetBackHandler";
 import { useThemeColor } from "@/lib/colors";
 import { useCurrencyFormatter } from "@/lib/currency-utils";
 import { groupTransactionsByDate } from "@/lib/date-utils";
+import { useCategoryStore } from "@/store/useCategoryStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
@@ -44,6 +45,7 @@ export default function Transactions() {
   const isBalanceHidden = useWalletStore((state) => state.isBalanceHidden);
   const wallets = useWalletStore((state) => state.wallets);
   const fetchWallets = useWalletStore((state) => state.fetchWallets);
+  const fetchCategories = useCategoryStore((state) => state.fetchCategories);
 
   const primaryColor = useThemeColor("--primary");
   const mutedColor = useThemeColor("--muted-foreground");
@@ -55,6 +57,9 @@ export default function Transactions() {
   const pendingRangeCallbackRef = useRef<((range: DateRangeValue | null) => void) | null>(null);
   const [rangeInitial, setRangeInitial] = useState<DateRangeValue>({ start: null, end: null });
   const [rangeResetKey, setRangeResetKey] = useState(0);
+  const [isRangePickerOpen, setIsRangePickerOpen] = useState(false);
+  // Registered after the filter sheet's own handler (inside
+  // TransactionFilterSheet) so hardware back pops the range sheet first.
   useBottomSheetBackHandler(rangeSheetRef);
 
   const openRangePicker = (
@@ -64,6 +69,7 @@ export default function Transactions() {
     setRangeInitial(current);
     pendingRangeCallbackRef.current = onPick;
     setRangeResetKey((key) => key + 1);
+    setIsRangePickerOpen(true);
     rangeSheetRef.current?.present();
   };
 
@@ -71,7 +77,10 @@ export default function Transactions() {
     useCallback(() => {
       fetchTransactions();
       fetchWallets();
-    }, [fetchTransactions, fetchWallets]),
+      // The filter sheet reads categories from this store; without fetching
+      // here its Category group only ever shows "All Categories".
+      fetchCategories();
+    }, [fetchTransactions, fetchWallets, fetchCategories]),
   );
 
   const language = useSettingsStore((s) => s.language);
@@ -373,7 +382,11 @@ export default function Transactions() {
         </>
       )}
 
-      <TransactionFilterSheet ref={filterSheetRef} onRequestRangePicker={openRangePicker} />
+      <TransactionFilterSheet
+        ref={filterSheetRef}
+        onRequestRangePicker={openRangePicker}
+        isRangePickerOpen={isRangePickerOpen}
+      />
 
       <DateFieldSheet
         ref={rangeSheetRef}
@@ -384,6 +397,7 @@ export default function Transactions() {
         initialRangeEnd={rangeInitial.end}
         onApplyRange={(range) => pendingRangeCallbackRef.current?.(range)}
         onResetRange={() => pendingRangeCallbackRef.current?.(null)}
+        onDismiss={() => setIsRangePickerOpen(false)}
       />
     </View>
   );

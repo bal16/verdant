@@ -1,4 +1,5 @@
 import { BottomSheetModal, useBottomSheetModal } from "@gorhom/bottom-sheet";
+import Ionicons from "@react-native-vector-icons/ionicons";
 import { forwardRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
@@ -7,6 +8,8 @@ import { CalendarGrid } from "@/components/shared/calendar-grid";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
+import { useThemeColor } from "@/lib/colors";
+import { cn } from "@/lib/utils";
 
 export type DateFieldSheetMode = "single" | "month" | "range";
 
@@ -21,9 +24,23 @@ export interface DateFieldSheetProps {
   onPickMonth?: (date: Date) => void;
   onApplyRange?: (range: DateRangeValue) => void;
   onResetRange?: () => void;
+  onDismiss?: () => void;
   min?: Date;
   max?: Date;
 }
+
+const sameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() &&
+  a.getMonth() === b.getMonth() &&
+  a.getDate() === b.getDate();
+
+const sameRange = (a: DateRangeValue, b: DateRangeValue) =>
+  !!a.start &&
+  !!a.end &&
+  !!b.start &&
+  !!b.end &&
+  sameDay(a.start, b.start) &&
+  sameDay(a.end, b.end);
 
 const firstOfMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth(), 1);
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -46,6 +63,7 @@ export const DateFieldSheet = forwardRef<BottomSheetModal, DateFieldSheetProps>(
       onPickMonth,
       onApplyRange,
       onResetRange,
+      onDismiss,
       min,
       max,
     },
@@ -53,6 +71,7 @@ export const DateFieldSheet = forwardRef<BottomSheetModal, DateFieldSheetProps>(
   ) => {
     const { t } = useTranslation();
     const { dismiss } = useBottomSheetModal();
+    const foregroundColor = useThemeColor("--foreground");
     const [viewingMonth, setViewingMonth] = useState<Date>(() =>
       firstOfMonth(initialDate ?? initialRangeStart ?? new Date()),
     );
@@ -91,18 +110,34 @@ export const DateFieldSheet = forwardRef<BottomSheetModal, DateFieldSheetProps>(
       end: endOfDay(today),
     };
 
-    const presetChip = (label: string, onPress: () => void) => (
+    const presetChip = (label: string, onPress: () => void, isActive = false) => (
       <Pressable
         key={label}
         onPress={onPress}
         accessibilityRole="button"
-        className="min-h-11 px-3 items-center justify-center rounded-full border border-border bg-card active:bg-muted"
+        accessibilityState={{ selected: isActive }}
+        className={cn(
+          "h-9 flex-none items-center justify-center rounded-full border border-border bg-card px-3 active:bg-muted",
+          isActive && "border-primary bg-primary/10",
+        )}
       >
-        <Text variant="small" className="font-medium">
+        <Text
+          variant="small"
+          className={cn("font-medium", isActive ? "text-primary" : "text-foreground")}
+          numberOfLines={1}
+        >
           {label}
         </Text>
       </Pressable>
     );
+
+    const formatRangeDate = (date: Date) =>
+      date.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
+    const rangeSummary = !tempRange.start
+      ? t("preset_all_dates")
+      : !tempRange.end
+        ? t("date_range_picking", { date: formatRangeDate(tempRange.start) })
+        : `${formatRangeDate(tempRange.start)} – ${formatRangeDate(tempRange.end)}`;
 
     const pickSingleAndClose = (date: Date) => {
       onPickSingle?.(startOfDay(date));
@@ -112,8 +147,10 @@ export const DateFieldSheet = forwardRef<BottomSheetModal, DateFieldSheetProps>(
     return (
       <BottomSheet
         ref={ref}
-        snapPoints={mode === "range" ? ["72%"] : ["55%"]}
-        enableDynamicSizing={false}
+        snapPoints={mode === "range" ? ["72%"] : mode === "month" ? ["60%"] : ["55%"]}
+        enableDynamicSizing
+        stackBehavior="push"
+        onDismiss={onDismiss}
       >
         <View className="gap-3 pb-2">
           {mode === "single" && (
@@ -123,19 +160,60 @@ export const DateFieldSheet = forwardRef<BottomSheetModal, DateFieldSheetProps>(
             </View>
           )}
           {mode === "month" && (
-            <View className="flex-row flex-wrap gap-2">
-              {presetChip(t("preset_this_month"), () => {
-                onPickMonth?.(firstOfMonth(today));
-                dismiss();
-              })}
+            <View className="flex-row items-center justify-between">
+              <Text className="text-[17px] font-semibold text-foreground">
+                {t("jump_to_month")}
+              </Text>
+              {presetChip(
+                t("preset_this_month"),
+                () => {
+                  onPickMonth?.(firstOfMonth(today));
+                  dismiss();
+                },
+                sameDay(viewingMonth, today),
+              )}
             </View>
           )}
           {mode === "range" && (
-            <View className="flex-row flex-wrap gap-2">
-              {presetChip(t("preset_this_month"), () => setTempRange(thisMonthRange))}
-              {presetChip(t("preset_last_month"), () => setTempRange(lastMonthRange))}
-              {presetChip(t("preset_last_7_days"), () => setTempRange(last7Range))}
-            </View>
+            <>
+              <View className="flex-row items-center gap-1.5">
+                <Pressable
+                  onPress={() => dismiss()}
+                  accessibilityRole="button"
+                  accessibilityLabel="Back to filter"
+                  className="-ml-2 h-10 w-10 items-center justify-center rounded-full active:bg-muted"
+                >
+                  <Ionicons name="chevron-back" size={22} color={foregroundColor} />
+                </Pressable>
+                <Text className="text-[17px] font-semibold text-foreground">{t("date_range")}</Text>
+              </View>
+
+              <View className="flex-row gap-2">
+                {presetChip(
+                  t("preset_this_month"),
+                  () => setTempRange(thisMonthRange),
+                  sameRange(tempRange, thisMonthRange),
+                )}
+                {presetChip(
+                  t("preset_last_month"),
+                  () => setTempRange(lastMonthRange),
+                  sameRange(tempRange, lastMonthRange),
+                )}
+                {presetChip(
+                  t("preset_last_7_days"),
+                  () => setTempRange(last7Range),
+                  sameRange(tempRange, last7Range),
+                )}
+              </View>
+
+              <Text
+                variant="small"
+                className="min-h-5 text-center text-muted-foreground"
+                accessibilityLiveRegion="polite"
+              >
+                {rangeSummary}
+              </Text>
+            </>
           )}
 
           <CalendarGrid

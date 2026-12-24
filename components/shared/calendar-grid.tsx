@@ -58,6 +58,8 @@ export const CalendarGrid = ({
   const year = viewingMonth.getFullYear();
   const month = viewingMonth.getMonth();
   const decadeStart = Math.floor(year / 12) * 12;
+  const todayDate = new Date();
+  const isCurrentMonthYear = year === todayDate.getFullYear() && month === todayDate.getMonth();
 
   const weekdayLabels = Array.from({ length: 7 }, (_, index) =>
     new Intl.DateTimeFormat(locale, { weekday: "short" }).format(new Date(2023, 0, 1 + index)),
@@ -94,7 +96,10 @@ export const CalendarGrid = ({
           onPress={() => shift(-1)}
           accessibilityRole="button"
           accessibilityLabel="Previous"
-          className="h-11 w-11 items-center justify-center rounded-md"
+          className={cn(
+            "h-11 w-11 items-center justify-center rounded-md",
+            mode === "months" && "h-10 w-10 rounded-full border border-border",
+          )}
         >
           <Ionicons name="chevron-back" size={20} color={foregroundColor} />
         </Pressable>
@@ -113,7 +118,10 @@ export const CalendarGrid = ({
           onPress={() => shift(1)}
           accessibilityRole="button"
           accessibilityLabel="Next"
-          className="h-11 w-11 items-center justify-center rounded-md"
+          className={cn(
+            "h-11 w-11 items-center justify-center rounded-md",
+            mode === "months" && "h-10 w-10 rounded-full border border-border",
+          )}
         >
           <Ionicons name="chevron-forward" size={20} color={foregroundColor} />
         </Pressable>
@@ -150,11 +158,12 @@ export const CalendarGrid = ({
       )}
 
       {mode === "months" && (
-        <View className="flex-row flex-wrap">
+        <View className="flex-row flex-wrap gap-y-1.5">
           {monthNames.map((name, index) => {
             const isSelected = index === month;
+            const isCurrent = isCurrentMonthYear && index === todayDate.getMonth();
             return (
-              <View key={name} className="w-1/3 items-center p-1">
+              <View key={name} className="w-1/3 px-1.5">
                 <Pressable
                   onPress={() => {
                     const picked = new Date(year, index, 1);
@@ -162,11 +171,12 @@ export const CalendarGrid = ({
                     setMode("days");
                     onMonthSelect?.(picked);
                   }}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: isSelected }}
+                  accessibilityLabel={name}
                   className={cn(
-                    "min-h-11 w-full items-center justify-center rounded-lg",
-                    isSelected && "bg-primary",
+                    "h-11 w-full items-center justify-center rounded-full border border-border bg-card active:bg-muted",
+                    isSelected && "border-primary bg-primary",
                   )}
                 >
                   <Text
@@ -177,6 +187,14 @@ export const CalendarGrid = ({
                   >
                     {name}
                   </Text>
+                  {isCurrent ? (
+                    <View
+                      className={cn(
+                        "mt-0.5 h-[5px] w-[5px] rounded-full",
+                        isSelected ? "bg-primary-foreground" : "bg-primary",
+                      )}
+                    />
+                  ) : null}
                 </Pressable>
               </View>
             );
@@ -207,11 +225,10 @@ export const CalendarGrid = ({
                 const sel = selected ? sameDay(date, selected) : false;
                 const rs = rangeStart ? sameDay(date, rangeStart) : false;
                 const re = rangeEnd ? sameDay(date, rangeEnd) : false;
-                const inRange =
+                const inDraftRange =
                   rangeStart &&
-                  rangeEnd &&
                   date.getTime() >= rangeStart.getTime() &&
-                  date.getTime() <= rangeEnd.getTime();
+                  date.getTime() <= (rangeEnd?.getTime() ?? rangeStart.getTime());
                 const today = sameDay(date, new Date());
                 const off = (min && date < min) || (max && date > max);
                 const total = dayTotals?.get(formatDateKey(date));
@@ -228,16 +245,17 @@ export const CalendarGrid = ({
                       accessibilityLabel={total ? `${fullLabel}, ${total.label}` : fullLabel}
                       className={cn(
                         "h-[52px] w-full items-center justify-center rounded-xl",
+                        inDraftRange && !sel && !rs && !re && "bg-primary/15",
                         (sel || rs || re) && "bg-primary",
-                        inRange && !sel && !rs && !re && "bg-accent",
-                        today && !sel && !rs && !re && "border border-primary",
+                        today && inDraftRange && !sel && !rs && !re && "bg-primary",
+                        today && !inDraftRange && !sel && !rs && !re && "border border-primary",
                         off && "opacity-30",
                       )}
                     >
                       <Text
                         className={cn(
                           "text-sm leading-4",
-                          sel || rs || re
+                          sel || rs || re || (today && inDraftRange)
                             ? "text-primary-foreground font-semibold"
                             : "text-foreground",
                         )}
@@ -248,7 +266,7 @@ export const CalendarGrid = ({
                         <Text
                           className={cn(
                             "text-[10px] leading-3 font-semibold",
-                            sel || rs || re
+                            sel || rs || re || (today && inDraftRange)
                               ? "text-primary-foreground"
                               : total.tone === "income"
                                 ? "text-income"
