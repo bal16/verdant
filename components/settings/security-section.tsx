@@ -282,7 +282,7 @@ export const SecuritySection = () => {
       <BottomSheet
         ref={pinWizardSheetRef}
         snapPoints={["65%"]}
-        enableDynamicSizing={false}
+        enableDynamicSizing
         onAnimate={(_fromIndex, toIndex) => {
           if (toIndex >= 0) pinInputRef.current?.focus();
         }}

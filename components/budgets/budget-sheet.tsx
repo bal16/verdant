@@ -4,7 +4,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Controller, useForm } from "react-hook-form";
-import { Pressable, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import { z } from "zod";
 import {
   AlertDialog,
@@ -78,6 +78,8 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
   const sheetRef = useRef<BottomSheetModal>(null);
   useImperativeHandle(ref, () => sheetRef.current as BottomSheetModal);
   useBottomSheetBackHandler(sheetRef);
+  const { height: windowHeight } = useWindowDimensions();
+  const maxDynamicContentSize = Math.floor(windowHeight * 0.85);
 
   const budgets = useBudgetStore((state) => state.budgets);
   const editingBudget = useBudgetStore((state) => state.editingBudget);
@@ -205,7 +207,7 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
       <BottomSheet
         ref={sheetRef}
         snapPoints={["85%"]}
-        enableDynamicSizing={false}
+        maxDynamicContentSize={maxDynamicContentSize}
         keyboardBehavior="extend"
         onDismiss={() => {
           setEditingBudget(null);
@@ -213,34 +215,34 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
           reset();
         }}
       >
-        <View className="flex-row items-center justify-between px-4 pt-2 pb-3 border-b border-border">
-          <Text variant="h3" className="font-semibold">
-            {editingBudget ? t("edit_budget") : t("new_budget")}
-          </Text>
-          <View className="flex-row items-center space-x-2">
-            {editingBudget && (
+        <BottomSheetScrollView className="flex-1 px-4 py-4" keyboardShouldPersistTaps="handled">
+          <View className="flex-row items-center justify-between pt-2 pb-3 border-b border-border">
+            <Text variant="h3" className="font-semibold">
+              {editingBudget ? t("edit_budget") : t("new_budget")}
+            </Text>
+            <View className="flex-row items-center space-x-2">
+              {editingBudget && (
+                <Pressable
+                  onPress={() => setDeleteAlertOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Delete budget"
+                  className="p-2.5 rounded-full active:bg-muted"
+                >
+                  <Text className="text-destructive">
+                    <Ionicons name="trash-outline" size={24} color="currentColor" />
+                  </Text>
+                </Pressable>
+              )}
               <Pressable
-                onPress={() => setDeleteAlertOpen(true)}
+                onPress={() => dismiss()}
                 accessibilityRole="button"
-                accessibilityLabel="Delete budget"
+                accessibilityLabel="Close"
                 className="p-2.5 rounded-full active:bg-muted"
               >
-                <Text className="text-destructive">
-                  <Ionicons name="trash-outline" size={24} color="currentColor" />
-                </Text>
+                <Ionicons name="close" size={24} color={foregroundColor} />
               </Pressable>
-            )}
-            <Pressable
-              onPress={() => dismiss()}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              className="p-2.5 rounded-full active:bg-muted"
-            >
-              <Ionicons name="close" size={24} color={foregroundColor} />
-            </Pressable>
+            </View>
           </View>
-        </View>
-        <BottomSheetScrollView className="flex-1 px-4 py-4" keyboardShouldPersistTaps="handled">
           {deleteError ? (
             <View className="p-3 mb-4 border rounded-lg bg-destructive/10 border-destructive/20">
               <Text className="text-sm font-medium text-destructive">{deleteError}</Text>
@@ -336,19 +338,19 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
               </View>
             </View>
           )}
+          {availableCategories.length > 0 || editingBudget ? (
+            <View className="border-t border-border bg-card py-4">
+              <Button
+                size="lg"
+                className="w-full h-14"
+                textClassName="text-lg font-semibold text-primary-foreground"
+                onPress={handleSubmit(onSubmit)}
+              >
+                {editingBudget ? t("update_budget") : t("create_budget")}
+              </Button>
+            </View>
+          ) : null}
         </BottomSheetScrollView>
-        {availableCategories.length > 0 || editingBudget ? (
-          <View className="p-4 border-t border-border bg-card">
-            <Button
-              size="lg"
-              className="w-full h-14"
-              textClassName="text-lg font-semibold text-primary-foreground"
-              onPress={handleSubmit(onSubmit)}
-            >
-              {editingBudget ? t("update_budget") : t("create_budget")}
-            </Button>
-          </View>
-        ) : null}
       </BottomSheet>
 
       <AlertDialog open={deleteAlertOpen} onOpenChange={setDeleteAlertOpen}>

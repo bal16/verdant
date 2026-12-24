@@ -140,7 +140,7 @@ export const PreferencesSection = () => {
         />
       </View>
 
-      <BottomSheet ref={languageSheetRef} snapPoints={["30%"]} enableDynamicSizing={false}>
+      <BottomSheet ref={languageSheetRef} snapPoints={["30%"]}>
         <View className="pb-4">
           <Text variant="h3" className="mb-4 text-center">
             {t("language")}
@@ -162,7 +162,7 @@ export const PreferencesSection = () => {
         </View>
       </BottomSheet>
 
-      <BottomSheet ref={currencySheetRef} snapPoints={["35%"]} enableDynamicSizing={false}>
+      <BottomSheet ref={currencySheetRef} snapPoints={["35%"]}>
         <View className="pb-4">
           <Text variant="h3" className="mb-4 text-center">
             {t("currency")}
