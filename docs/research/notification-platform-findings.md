@@ -101,3 +101,86 @@ Sources:
 - <https://docs.expo.dev/modules/get-started/> (local module structure, rebuild requirement).
 - <https://docs.expo.dev/versions/v54.0.0/> (SDK reference; note the site now serves latest docs at that URL, so SDK 54-specific API details were cross-checked via Context7's sdk-54 sources).
 - Android docs cited in Task 0 findings (`NotificationListenerService`, special access, `POST_NOTIFICATIONS`, `deleteIntent`, Play Protect/policy).
+
+## 8. Task 3 offline results (draft store, own notification, mapping)
+
+> **Date / status:** 2026-12-26 — Task 3 **offline model verified**; **device-only behavior still pending** (no Android device/emulator attached, no native Kotlin, UI, or DB changes landed). All data is synthetic; no raw notification text is printed, persisted, or committed. Spike branch `spike/notification-quick-insert`; no commit made.
+
+### 8.1 Files and API summary (new offline TypeScript only)
+
+| File | Exported API / role |
+| --- | --- |
+| `modules/verdant-notification-listener/src/draft-store.ts` (pre-existing Task 3 work) | `DraftStore`, `MemoryDraftStorage`, `createMemoryDraftStorage`, `computeLocalHash`, `computeDedupeHash`, `normalizeMerchant`, `DraftStoreCandidate`, `PendingDraft`, `IngestResult`, `DraftStorage`, `DEFAULT_DRAFT_TTL_MS` (15m), `DEFAULT_REPOST_WINDOW_MS` (10s), `DRAFT_STORAGE_KEY`, `DRAFT_STATE_VERSION` |
+| `modules/verdant-notification-listener/src/own-notification.ts` | Pure own-notification contract/builder: `OWN_NOTIFICATION_CHANNEL_ID`, `OWN_NOTIFICATION_CHANNEL`, `OWN_NOTIFICATION_TITLE`, `OWN_NOTIFICATION_BODY`, `OWN_NOTIFICATION_VISIBILITY`, `OWN_NOTIFICATION_AUTO_CANCEL`, `OWN_NOTIFICATION_ONGOING`, `OWN_NOTIFICATION_ACTION_OPEN` / `_IGNORE` / `_DISMISS`, `OWN_NOTIFICATION_TARGET`, `OWN_NOTIFICATION_PENDING_INTENT_FLAGS`, `MAX_DRAFT_ID_LENGTH`, `validateDraftId`, `computeNotificationId`, `computeRequestCode`, `buildOwnNotificationPayload`, `notificationModeForIngest`; types `OwnNotificationMode`, `OwnNotificationPendingIntentFlag`, `OwnNotificationActionString`, `OwnNotificationPendingIntent`, `OwnNotificationAction`, `OwnNotificationPayload` |
+| `modules/verdant-notification-listener/src/wallet-mapping.ts` | Spike-local stub: `WalletType` (`"bank" \| "e-wallet"`), `WalletMappingEntry`, `WalletSuggestion`, `QuickInsertFormDefaults`, `WalletMapping`, `SPIKE_WALLET_MAPPINGS`, `createWalletMapping`, `resolveWalletSuggestion`, `resolveFormDefaults` |
+| `modules/verdant-notification-listener/src/task3-simulation.ts` | Deterministic offline harness (fixed clock/ID generator, in-memory storage, fake poster recorder), synthetic data only, stdout report, no file/DB/network writes |
+| `modules/verdant-notification-listener/src/own-notification.test.ts`, `.../wallet-mapping.test.ts` | `node:test` + `node:assert/strict` unit tests |
+
+`own-notification.ts` imports `computeLocalHash` from `draft-store.ts` and only the `IngestResult` **type** from it; `draft-store.ts` has no runtime import from `own-notification.ts`, so there is no circular runtime dependency. No Android imports, logging, I/O, `Date.now`, or randomness in the pure modules.
+
+### 8.2 Measured offline results
+
+**Unit tests** (`pnpm exec tsx --test …`, 68 tests / 15 suites, 0 failures):
+- `draft-store.test.ts`: 22/22 pass
+- `parser.test.ts`: 13/13 pass
+- `own-notification.test.ts`: 19/19 pass
+- `wallet-mapping.test.ts`: 14/14 pass
+
+**Simulation** (`pnpm exec tsx modules/verdant-notification-listener/src/task3-simulation.ts`, exit 0, `TOTAL FAILURES: 0`):
+
+| Section / metric | Measured result |
+| --- | --- |
+| Corpus parse → store (unique `sim-<case.id>` keys, stepped clock) | 44/44 positives parsed with exact fields, 44/44 drafts created, 44 own-notification `post` commands, 36/36 negatives abstained (not ingested) |
+| Own-notification contract audit over 44 corpus-derived drafts | 44/44 audited, 0 violations; stable `notificationId` across `post`/`update`, `onlyAlertOnce` false→true |
+| Burst concurrency (`Promise.all`, 44 creates then 44 updates) | 44/44 created (44 `post` modes), 44/44 updated (44 `update` modes), 0 drafts lost, 0 duplicates, IDs preserved |
+| Same `notificationKey` update | 1 draft; same `id`/`createdAt`, changed amount/merchant/type, TTL extended to `now + 900000ms`, modes `post`→`update`, 1 active poster notification |
+| Repost window | Within `10000ms`: `deduped(repost_window)`, 0 posts; at `10001ms` with a different key: created → 2 drafts, 2 posts |
+| Group collapse / summaries | 3 distinct keys + same package/group → 1 `created`, 2 `deduped(group_key)`; group summary → `deduped(group_summary)`; orphan summary → `ignored(orphan_group_summary)`; 1 poster notification |
+| Ignore / dismiss / consume / clearAll | 4 drafts removed, 4 poster cancels (3 targeted → only that ID canceled, 1 `clearAll`), 0 active notifications remaining |
+| TTL boundary | At `expiresAt - 1`: 3/3 visible; at exact `+900000ms`: 0/3 visible, `cleanupExpired` removed 3, 3 poster cancels |
+| Orphan cleanup | `cleanupOrphans` with active set `{1}` removed 2 and kept 1; empty active set removed final 1 and canceled only removed IDs |
+| Malformed stored envelope | Malformed JSON and wrong-version envelope → empty `list`/`get`/`cleanupExpired`, no throw |
+| Wallet mapping stub | 44/44 corpus drafts → suggested wallet with `category: null`; 44/44 blank categories; 1 synthetic unmapped package → `wallet: null`, `category: null` |
+
+**Task 2 regression:** `pnpm exec tsx modules/verdant-notification-listener/src/score.ts` → `TOTAL FAILURES: 0` (44/44 positives exact, 0/36 negative false positives).
+
+### 8.3 Own-notification contract (offline model, for future `OwnNotification.kt`)
+
+- **Channel** `"quick-insert-drafts-v1"`, generic name `"Transaction drafts"`, `importance: "default"`, `sound: null`, `vibration: false`, `lockscreenVisibility: "secret"`, `showBadge: false`, generic description. No second alert sound beside the original bank notification and no sensitive lock-screen content.
+- **Generic fixed copy:** title `"Transaction detected"`, body `"Tap to review and fill the form. Nothing is saved automatically."` — no digits, currency, amount, merchant, account, package, or raw notification title/text in any payload field; `publicSafeContent` is the same generic copy (`SECRET` hides content on a secure lock screen entirely).
+- **Flags:** `visibility: "secret"`, `autoCancel: true`, `ongoing: false`, `onlyAlertOnce: mode === "update"` (`false` for `post`).
+- **Extras:** exactly `{ draftId }` at notification level and inside every PendingIntent; no data URI, no amount/merchant/raw text. `draftId` validated as a non-empty string of at most 256 chars with no whitespace/control characters (descriptive `Error` on rejection).
+- **Stable IDs:** `notificationId` is a deterministic local hash folded into `1..0x7fffffff`, so same-draft `update` replaces in place; `requestCode` is domain-separated by draft + action (`content` / `delete` / `ignore`) in the same positive signed 31-bit range. Distinct IDs/codes for all 44 corpus drafts and all 3 actions per draft in practice; hash collisions are theoretical (native can map IDs if needed). The hash is non-cryptographic and local only.
+- **Explicit immutable PendingIntents:** all targets specify `packageName: "dev.blly.verdant"`; content is `activity` to `MainActivity` with action `dev.blly.verdant.quickinsert.action.OPEN`; `deleteIntent` and the single `"Ignore"` action are `broadcast` to `QuickInsertActionReceiver` with actions `...DISMISS` and `...IGNORE`. All use `FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT` (numeric Android values `0x04000000 | 0x08000000`), never `FLAG_MUTABLE`, with no implicit intent resolution. Tapping or swiping/Ignore must delete the draft and cancel the notification in the future Kotlin receiver; **no Save action and no auto-save**.
+
+### 8.4 Offline dedupe / TTL / lifecycle behavior
+
+`DraftStore` serializes all operations through an internal promise queue; all timestamps come from `now()` and IDs from `generateId()`. Precedence: same package + same `notificationKey` updates in place (preserving `id`/`createdAt`, extending TTL); group key collapses additional notifications and dedupes group summaries; orphan group summaries are ignored; same structured dedupe hash within `10000ms` of `updatedAt` is deduped; otherwise a new draft is created with a `900000ms` (15-minute) TTL. `consume`, `ignore`, `dismiss` remove only the target; `clearAll`, `cleanupExpired`, and `cleanupOrphans` return removed records; corrupted, wrong-version, or raw-field-carrying stored envelopes fail safe (empty/filtered without throwing). Only structured fields and domain-separated 16-hex-char local hashes are stored; no raw `notificationKey`, `groupKey`, `title`, or `text` enters storage.
+
+### 8.5 Wallet mapping stub
+
+`SPIKE_WALLET_MAPPINGS` contains only the four synthetic corpus packages (`id.spike.bankalpha` → Bank Alpha, `id.spike.bankbeta` → Bank Beta, `id.spike.ewalletgamma` → E-Wallet Gamma, `id.spike.ewalletdelta` → E-Wallet Delta). No real bank/e-wallet package names, no DB wallet IDs, no auto-created wallets. `createWalletMapping` validates non-empty trimmed pkg/label and `"bank" | "e-wallet"`, rejecting duplicates after case-insensitive trim normalization; the returned lookup is frozen and returns copied suggestions. `resolveWalletSuggestion` normalizes trim/lowercase and returns `null` for unmapped/empty packages; `resolveFormDefaults` returns `{ wallet, category: null }` with category always blank (no keyword guessing). No DB or UI wiring exists.
+
+### 8.6 Offline verified vs device-only pending
+
+**Verified offline:** pure TypeScript models, unit tests, deterministic simulation, privacy/serialization invariants, generic own-notification contract, dedupe/TTL/lifecycle rules, synthetic wallet suggestion behavior.
+
+**Still pending on a real Android device/emulator (no device behavior claimed here):**
+- Actual Android `NotificationCompat` rendering and stacking/grouping next to the original bank notification; channel creation and silent behavior on real OEMs.
+- Lock-screen visibility (`VISIBILITY_SECRET`) and recents/App Lock overlay behavior with a real prefilled form.
+- Tap warm/cold start to `MainActivity` and App Lock overlay interaction; actual JS reading the draft ID and prefill path (form does not yet accept prefill).
+- `PendingIntent` delivery after process death or reboot; `deleteIntent` on swipe / Clear All, including reboot and aggressive-OEM clear-all gaps.
+- Actual Kotlin `OwnNotification.kt`, `QuickInsertActionReceiver`, listener service, native allowlist filtering, Expo module bridge, and draft storage with backup exclusion are **not implemented**.
+- Retry/TTL/orphan cleanup pass on app start/boot and listener-revocation clearing are **not scheduled natively** (offline `cleanupExpired`/`cleanupOrphans` only).
+- No production DB schema or UI changes; `POST_NOTIFICATIONS` and listener-access permission funnel remain device-pending (§4, §6).
+
+### 8.7 Commands run
+
+| Command | Result |
+| --- | --- |
+| `pnpm exec tsx --test …/draft-store.test.ts …/parser.test.ts …/own-notification.test.ts …/wallet-mapping.test.ts` | 68/68 pass, 0 fail |
+| `pnpm exec tsx …/task3-simulation.ts` | exit 0, `TOTAL FAILURES: 0` |
+| `pnpm exec tsc --noEmit` | no errors |
+| `./node_modules/.bin/biome check <5 new files>` | clean (after `biome format --write` on the new files only) |
+| `pnpm exec tsx …/score.ts` | `TOTAL FAILURES: 0` (Task 2 regression) |
+| `git status --short` | only 5 new files + this appended doc section alongside pre-existing untracked `draft-store.ts` / `draft-store.test.ts`; no commit made |
