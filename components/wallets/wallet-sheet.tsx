@@ -1,4 +1,4 @@
-import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
+import { BottomSheetModal, useBottomSheetModal } from "@gorhom/bottom-sheet";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import * as Haptics from "expo-haptics";
@@ -17,7 +17,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { ScrollableBottomSheet } from "@/components/shared/scrollable-bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -156,18 +156,18 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
 
   return (
     <>
-      <BottomSheet
+      <ScrollableBottomSheet
         ref={sheetRef}
         keyboardBehavior="extend"
         snapPoints={["85%"]}
-        enableDynamicSizing={false}
+        contentContainerStyle={{ padding: 16 }}
         onDismiss={() => {
           setEditingWallet(null);
           setBalanceText("");
           reset();
         }}
       >
-        <View className="flex-row items-center justify-between px-4 pt-2 pb-3">
+        <View className="flex-row items-center justify-between pt-2 pb-3">
           <Text variant="h3" className="font-semibold">
             {editingWallet ? t("onboarding_edit_wallet") : t("new_wallet")}
           </Text>
@@ -200,137 +200,123 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
             </Pressable>
           </View>
         </View>
-        <BottomSheetScrollView
-          className="flex-1 px-4 py-4"
-          style={{ flex: 1 }}
-          keyboardShouldPersistTaps="handled"
-        >
-          {deleteError ? (
-            <View className="p-3 mb-4 border rounded-lg bg-destructive/10 border-destructive/20">
-              <Text className="text-sm font-medium text-destructive">{deleteError}</Text>
-            </View>
-          ) : null}
-
-          <View className="gap-5 pb-8 space-y-6">
-            {/* Name Field */}
-            <View className="gap-3">
-              <Text className="text-sm font-medium">{t("onboarding_wallet_name")}</Text>
-              <Controller
-                control={control}
-                name="name"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    placeholder={t("wallet_name_placeholder")}
-                    onBlur={onBlur}
-                    onChangeText={onChange}
-                    value={value}
-                    className="w-full h-12 px-4 bg-background border-input"
-                  />
-                )}
-              />
-              {errors.name && (
-                <Text className="text-xs text-destructive">{errors.name.message}</Text>
-              )}
-            </View>
-
-            {/* Initial Balance Field */}
-            <View className="gap-3">
-              <Text className="text-sm font-medium">{t("balance_label")}</Text>
-              <Controller
-                control={control}
-                name="balance"
-                render={({ field: { onChange } }) => (
-                  <Input
-                    placeholder={displayCurrency === "IDR" ? "0" : "0.00"}
-                    keyboardType="decimal-pad"
-                    onChangeText={(val) => {
-                      const sanitized = sanitizeCurrencyInput(val, displayCurrency);
-                      setBalanceText(sanitized);
-                      const parsed = Number.parseFloat(sanitized);
-                      onChange(Number.isFinite(parsed) ? parsed : 0);
-                    }}
-                    value={balanceText}
-                    editable={!editingWallet}
-                    className={`w-full h-12 px-4 border-input ${editingWallet ? "bg-background opacity-50 text-muted-foreground" : "bg-background"}`}
-                    leadingIcon={
-                      <Text className="mr-2 text-muted-foreground">
-                        {getSymbol(displayCurrency)}
-                      </Text>
-                    }
-                  />
-                )}
-              />
-              {editingWallet && (
-                <Text className="mt-1 text-xs text-muted-foreground">{t("balance_edit_hint")}</Text>
-              )}
-              {errors.balance && (
-                <Text className="text-xs text-destructive">{errors.balance.message}</Text>
-              )}
-            </View>
-
-            {/* Type Field */}
-            <View className="z-50 gap-3">
-              <Text className="text-sm font-medium">{t("wallet_type")}</Text>
-              <Controller
-                control={control}
-                name="type"
-                render={({ field: { onChange, value } }) => (
-                  <Select
-                    label="Wallet type"
-                    value={value || "cash"}
-                    onValueChange={onChange}
-                    options={[
-                      { label: t("wallet_type_cash"), value: "cash" },
-                      { label: t("wallet_type_bank"), value: "bank" },
-                      { label: t("wallet_type_ewallet"), value: "e-wallet" },
-                    ]}
-                    className="w-full h-12 bg-background border-input"
-                  />
-                )}
-              />
-              {errors.type && (
-                <Text className="text-xs text-destructive">{errors.type.message}</Text>
-              )}
-            </View>
-
-            {/* Icon Field */}
-            <View className="gap-3 -z-10">
-              <Text className="mb-1 text-sm font-medium">{t("onboarding_wallet_icon")}</Text>
-              <Controller
-                control={control}
-                name="icon"
-                render={({ field: { onChange, value } }) => (
-                  <View className="flex-row flex-wrap gap-3">
-                    {ICONS.map((iconName) => (
-                      <Pressable
-                        key={iconName}
-                        onPress={() => {
-                          Haptics.selectionAsync();
-                          onChange(iconName);
-                        }}
-                        className={`items-center justify-center w-12 h-12 rounded-2xl border-2 active:scale-[0.95] ${
-                          value === iconName
-                            ? "bg-primary/15 border-primary"
-                            : "bg-background border-transparent"
-                        }`}
-                      >
-                        <Ionicons
-                          name={iconName}
-                          size={24}
-                          color={value === iconName ? primaryColor : mutedColor}
-                        />
-                      </Pressable>
-                    ))}
-                  </View>
-                )}
-              />
-              {errors.icon && (
-                <Text className="text-xs text-destructive">{errors.icon.message}</Text>
-              )}
-            </View>
+        {deleteError ? (
+          <View className="p-3 mb-4 border rounded-lg bg-destructive/10 border-destructive/20">
+            <Text className="text-sm font-medium text-destructive">{deleteError}</Text>
           </View>
-        </BottomSheetScrollView>
-        <View className="p-4 border-t border-border bg-card">
+        ) : null}
+
+        <View className="gap-5 pb-8 space-y-6">
+          {/* Name Field */}
+          <View className="gap-3">
+            <Text className="text-sm font-medium">{t("onboarding_wallet_name")}</Text>
+            <Controller
+              control={control}
+              name="name"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <Input
+                  placeholder={t("wallet_name_placeholder")}
+                  onBlur={onBlur}
+                  onChangeText={onChange}
+                  value={value}
+                  className="w-full h-12 px-4 bg-background border-input"
+                />
+              )}
+            />
+            {errors.name && <Text className="text-xs text-destructive">{errors.name.message}</Text>}
+          </View>
+
+          {/* Initial Balance Field */}
+          <View className="gap-3">
+            <Text className="text-sm font-medium">{t("balance_label")}</Text>
+            <Controller
+              control={control}
+              name="balance"
+              render={({ field: { onChange } }) => (
+                <Input
+                  placeholder={displayCurrency === "IDR" ? "0" : "0.00"}
+                  keyboardType="decimal-pad"
+                  onChangeText={(val) => {
+                    const sanitized = sanitizeCurrencyInput(val, displayCurrency);
+                    setBalanceText(sanitized);
+                    const parsed = Number.parseFloat(sanitized);
+                    onChange(Number.isFinite(parsed) ? parsed : 0);
+                  }}
+                  value={balanceText}
+                  editable={!editingWallet}
+                  className={`w-full h-12 px-4 border-input ${editingWallet ? "bg-background opacity-50 text-muted-foreground" : "bg-background"}`}
+                  leadingIcon={
+                    <Text className="mr-2 text-muted-foreground">{getSymbol(displayCurrency)}</Text>
+                  }
+                />
+              )}
+            />
+            {editingWallet && (
+              <Text className="mt-1 text-xs text-muted-foreground">{t("balance_edit_hint")}</Text>
+            )}
+            {errors.balance && (
+              <Text className="text-xs text-destructive">{errors.balance.message}</Text>
+            )}
+          </View>
+
+          {/* Type Field */}
+          <View className="z-50 gap-3">
+            <Text className="text-sm font-medium">{t("wallet_type")}</Text>
+            <Controller
+              control={control}
+              name="type"
+              render={({ field: { onChange, value } }) => (
+                <Select
+                  label="Wallet type"
+                  value={value || "cash"}
+                  onValueChange={onChange}
+                  options={[
+                    { label: t("wallet_type_cash"), value: "cash" },
+                    { label: t("wallet_type_bank"), value: "bank" },
+                    { label: t("wallet_type_ewallet"), value: "e-wallet" },
+                  ]}
+                  className="w-full h-12 bg-background border-input"
+                />
+              )}
+            />
+            {errors.type && <Text className="text-xs text-destructive">{errors.type.message}</Text>}
+          </View>
+
+          {/* Icon Field */}
+          <View className="gap-3 -z-10">
+            <Text className="mb-1 text-sm font-medium">{t("onboarding_wallet_icon")}</Text>
+            <Controller
+              control={control}
+              name="icon"
+              render={({ field: { onChange, value } }) => (
+                <View className="flex-row flex-wrap gap-3">
+                  {ICONS.map((iconName) => (
+                    <Pressable
+                      key={iconName}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        onChange(iconName);
+                      }}
+                      className={`items-center justify-center w-12 h-12 rounded-2xl border-2 active:scale-[0.95] ${
+                        value === iconName
+                          ? "bg-primary/15 border-primary"
+                          : "bg-background border-transparent"
+                      }`}
+                    >
+                      <Ionicons
+                        name={iconName}
+                        size={24}
+                        color={value === iconName ? primaryColor : mutedColor}
+                      />
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+            />
+            {errors.icon && <Text className="text-xs text-destructive">{errors.icon.message}</Text>}
+          </View>
+        </View>
+        <View className="border-t border-border bg-card py-4">
           <Button
             size="lg"
             className="w-full h-14"
@@ -340,7 +326,7 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
             {editingWallet ? t("update_wallet") : t("create_wallet")}
           </Button>
         </View>
-      </BottomSheet>
+      </ScrollableBottomSheet>
 
       <AlertDialog open={deleteAlertOpen} onOpenChange={setDeleteAlertOpen}>
         <AlertDialogContent>

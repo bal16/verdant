@@ -1,4 +1,4 @@
-import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
+import { BottomSheetModal, useBottomSheetModal } from "@gorhom/bottom-sheet";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,7 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import type { DateRangeValue } from "@/components/shared/date-field";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { ScrollableBottomSheet } from "@/components/shared/scrollable-bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { useBottomSheetBackHandler } from "@/hooks/useBottomSheetBackHandler";
@@ -126,8 +126,9 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal, TransactionFi
     const [localFilters, setLocalFilters] = useState<TransactionFilters>(filters);
     const [openAccordion, setOpenAccordion] = useState<AccordionKey | null>(null);
 
-    // Fixed snap point on purpose: gorhom's dynamic sizing derives the height
-    // from the scroll content alone, which clips the pinned footer out.
+    // ScrollableBottomSheet renders through BottomSheetModal directly: the
+    // AniUI wrapper's BottomSheetView measurement conflicts with the
+    // scrollable's content-size reports under dynamic sizing.
 
     // Peek transform: while the range sheet stacks above, this sheet scales
     // down and dims; popping back animates it to full size again.
@@ -200,15 +201,14 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal, TransactionFi
     };
 
     return (
-      <BottomSheet
+      <ScrollableBottomSheet
         ref={sheetRef}
-        snapPoints={["70%"]}
-        enableDynamicSizing={false}
+        snapPoints={["85%"]}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8 }}
         stackBehavior="push"
-        enablePanDownToClose
       >
         <Animated.View style={peekStyle}>
-          <View className="flex-row items-center justify-between px-4 pt-2 pb-3 border-b border-border">
+          <View className="flex-row items-center justify-between pt-2 pb-3 border-b border-border">
             <Text variant="h3" className="font-semibold">
               {t("filter_transactions")}
             </Text>
@@ -222,96 +222,85 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal, TransactionFi
             </Pressable>
           </View>
 
-          <BottomSheetScrollView
-            className="flex-1 px-4 py-2"
-            style={{ flex: 1 }}
-            keyboardShouldPersistTaps="handled"
-          >
-            <View className="pb-6">
-              <FilterAccordion
-                title={t("filter_type")}
-                summary={typeSummary}
-                isOpen={openAccordion === "type"}
-                onToggle={() => toggleAccordion("type")}
-                options={transactionTypeOptions}
-                value={localFilters.type || ""}
-                onSelect={(val) => {
-                  setLocalFilters({
-                    ...localFilters,
-                    type: (val || undefined) as TransactionFilters["type"],
-                    categoryId: undefined,
-                  });
-                  setOpenAccordion(null);
-                }}
-              />
+          <View className="pb-6">
+            <FilterAccordion
+              title={t("filter_type")}
+              summary={typeSummary}
+              isOpen={openAccordion === "type"}
+              onToggle={() => toggleAccordion("type")}
+              options={transactionTypeOptions}
+              value={localFilters.type || ""}
+              onSelect={(val) => {
+                setLocalFilters({
+                  ...localFilters,
+                  type: (val || undefined) as TransactionFilters["type"],
+                  categoryId: undefined,
+                });
+                setOpenAccordion(null);
+              }}
+            />
 
-              <View className="border-t border-border px-2 pt-3 pb-3">
-                <Text className="pb-1.5 text-sm font-medium text-muted-foreground">
-                  {t("date_range")}
+            <View className="border-t border-border px-2 pt-3 pb-3">
+              <Text className="pb-1.5 text-sm font-medium text-muted-foreground">
+                {t("date_range")}
+              </Text>
+              <Pressable
+                onPress={() =>
+                  onRequestRangePicker?.(
+                    {
+                      start: localFilters.dateFrom ?? null,
+                      end: localFilters.dateTo ?? null,
+                    },
+                    (range) =>
+                      setLocalFilters((prev) => ({
+                        ...prev,
+                        dateFrom: range?.start ?? undefined,
+                        dateTo: range?.end ?? undefined,
+                      })),
+                  )
+                }
+                accessibilityRole="button"
+                accessibilityLabel={t("date_range")}
+                className="flex-row items-center justify-between min-h-11 px-3 rounded-lg border border-input bg-background active:opacity-70"
+              >
+                <Text variant="p" className="flex-1 text-sm font-medium min-w-0" numberOfLines={1}>
+                  {localFilters.dateFrom && localFilters.dateTo
+                    ? `${localFilters.dateFrom.toLocaleDateString(rangeLocale, { day: "numeric", month: "short", year: "numeric" })} – ${localFilters.dateTo.toLocaleDateString(rangeLocale, { day: "numeric", month: "short", year: "numeric" })}`
+                    : t("preset_all_dates")}
                 </Text>
-                <Pressable
-                  onPress={() =>
-                    onRequestRangePicker?.(
-                      {
-                        start: localFilters.dateFrom ?? null,
-                        end: localFilters.dateTo ?? null,
-                      },
-                      (range) =>
-                        setLocalFilters((prev) => ({
-                          ...prev,
-                          dateFrom: range?.start ?? undefined,
-                          dateTo: range?.end ?? undefined,
-                        })),
-                    )
-                  }
-                  accessibilityRole="button"
-                  accessibilityLabel={t("date_range")}
-                  className="flex-row items-center justify-between min-h-11 px-3 rounded-lg border border-input bg-background active:opacity-70"
-                >
-                  <Text
-                    variant="p"
-                    className="flex-1 text-sm font-medium min-w-0"
-                    numberOfLines={1}
-                  >
-                    {localFilters.dateFrom && localFilters.dateTo
-                      ? `${localFilters.dateFrom.toLocaleDateString(rangeLocale, { day: "numeric", month: "short", year: "numeric" })} – ${localFilters.dateTo.toLocaleDateString(rangeLocale, { day: "numeric", month: "short", year: "numeric" })}`
-                      : t("preset_all_dates")}
-                  </Text>
-                  <Ionicons name="calendar-outline" size={16} color={foregroundColor} />
-                </Pressable>
-              </View>
+                <Ionicons name="calendar-outline" size={16} color={foregroundColor} />
+              </Pressable>
+            </View>
 
+            <FilterAccordion
+              title={t("wallet")}
+              summary={walletSummary}
+              isOpen={openAccordion === "wallet"}
+              onToggle={() => toggleAccordion("wallet")}
+              options={walletOptions}
+              value={localFilters.walletId || ""}
+              onSelect={(val) => {
+                setLocalFilters({ ...localFilters, walletId: val || undefined });
+                setOpenAccordion(null);
+              }}
+            />
+
+            {localFilters.type !== "transfer" && (
               <FilterAccordion
-                title={t("wallet")}
-                summary={walletSummary}
-                isOpen={openAccordion === "wallet"}
-                onToggle={() => toggleAccordion("wallet")}
-                options={walletOptions}
-                value={localFilters.walletId || ""}
+                title={t("category")}
+                summary={categorySummary}
+                isOpen={openAccordion === "category"}
+                onToggle={() => toggleAccordion("category")}
+                options={categoryOptions}
+                value={localFilters.categoryId || ""}
                 onSelect={(val) => {
-                  setLocalFilters({ ...localFilters, walletId: val || undefined });
+                  setLocalFilters({ ...localFilters, categoryId: val || undefined });
                   setOpenAccordion(null);
                 }}
               />
-
-              {localFilters.type !== "transfer" && (
-                <FilterAccordion
-                  title={t("category")}
-                  summary={categorySummary}
-                  isOpen={openAccordion === "category"}
-                  onToggle={() => toggleAccordion("category")}
-                  options={categoryOptions}
-                  value={localFilters.categoryId || ""}
-                  onSelect={(val) => {
-                    setLocalFilters({ ...localFilters, categoryId: val || undefined });
-                    setOpenAccordion(null);
-                  }}
-                />
-              )}
-            </View>
-          </BottomSheetScrollView>
-
-          <View className="flex-row gap-3 border-t border-border bg-card p-4 pb-8">
+            )}
+          </View>
+          <View className="flex-row gap-3 border-t border-border bg-card pt-4 pb-8">
             <Button
               variant="outline"
               size="lg"
@@ -331,7 +320,7 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal, TransactionFi
             </Button>
           </View>
         </Animated.View>
-      </BottomSheet>
+      </ScrollableBottomSheet>
     );
   },
 );

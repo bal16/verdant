@@ -1,4 +1,4 @@
-import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
+import { BottomSheetModal, useBottomSheetModal } from "@gorhom/bottom-sheet";
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
 import * as Haptics from "expo-haptics";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
@@ -14,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { ScrollableBottomSheet } from "@/components/shared/scrollable-bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
@@ -153,14 +153,14 @@ export const CategorySheet = forwardRef<BottomSheetModal>((_, ref) => {
 
   return (
     <>
-      <BottomSheet
+      <ScrollableBottomSheet
         ref={sheetRef}
         snapPoints={["85%"]}
-        enableDynamicSizing={false}
         keyboardBehavior="extend"
+        contentContainerStyle={{ padding: 16 }}
         onDismiss={() => setEditingCategory(null)}
       >
-        <View className="flex-row items-center justify-between px-4 pt-2 pb-3">
+        <View className="flex-row items-center justify-between pt-2 pb-3">
           <Text variant="h3" className="font-semibold">
             {editingCategory ? t("edit_category") : t("new_category")}
           </Text>
@@ -191,130 +191,123 @@ export const CategorySheet = forwardRef<BottomSheetModal>((_, ref) => {
           </View>
         </View>
 
-        <BottomSheetScrollView
-          className="flex-1 px-4 py-4"
-          style={{ flex: 1 }}
-          keyboardShouldPersistTaps="handled"
-        >
-          {formError ? (
-            <View className="p-3 mb-4 border rounded-lg bg-destructive/10 border-destructive/20">
-              <Text className="text-sm font-medium text-destructive">{formError}</Text>
-            </View>
-          ) : null}
+        {formError ? (
+          <View className="p-3 mb-4 border rounded-lg bg-destructive/10 border-destructive/20">
+            <Text className="text-sm font-medium text-destructive">{formError}</Text>
+          </View>
+        ) : null}
 
-          <View className="gap-5 pb-8">
-            <View className="gap-2">
-              <Text className="text-sm font-medium">{t("onboarding_category_name")}</Text>
-              <Input
-                value={name}
-                onChangeText={(val) => {
-                  setName(val);
-                  if (nameError && val.trim().length > 0) setNameError(null);
-                }}
-                accessibilityLabel={t("onboarding_category_name")}
-                placeholder={t("onboarding_category_name")}
-                maxLength={40}
-                className="bg-background border-border"
-              />
-              {nameError ? <Text className="text-xs text-destructive">{nameError}</Text> : null}
-            </View>
+        <View className="gap-5 pb-8">
+          <View className="gap-2">
+            <Text className="text-sm font-medium">{t("onboarding_category_name")}</Text>
+            <Input
+              value={name}
+              onChangeText={(val) => {
+                setName(val);
+                if (nameError && val.trim().length > 0) setNameError(null);
+              }}
+              accessibilityLabel={t("onboarding_category_name")}
+              placeholder={t("onboarding_category_name")}
+              maxLength={40}
+              className="bg-background border-border"
+            />
+            {nameError ? <Text className="text-xs text-destructive">{nameError}</Text> : null}
+          </View>
 
-            <View className="gap-2">
-              <Text className="text-sm font-medium">{t("wallet_type")}</Text>
-              <View className="flex-row gap-2">
-                {(["expense", "income"] as const).map((option) => {
-                  const selected = type === option;
-                  return (
-                    <Pressable
-                      key={option}
-                      onPress={() => {
-                        Haptics.selectionAsync();
-                        setType(option);
-                      }}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected }}
+          <View className="gap-2">
+            <Text className="text-sm font-medium">{t("wallet_type")}</Text>
+            <View className="flex-row gap-2">
+              {(["expense", "income"] as const).map((option) => {
+                const selected = type === option;
+                return (
+                  <Pressable
+                    key={option}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setType(option);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    className={cn(
+                      "flex-1 min-h-11 items-center justify-center px-2 rounded-xl border",
+                      selected
+                        ? "bg-primary/15 border-primary"
+                        : "bg-background border-border active:bg-muted",
+                    )}
+                  >
+                    <Text
                       className={cn(
-                        "flex-1 min-h-11 items-center justify-center px-2 rounded-xl border",
-                        selected
-                          ? "bg-primary/15 border-primary"
-                          : "bg-background border-border active:bg-muted",
+                        "text-sm font-semibold",
+                        selected ? "text-primary" : "text-muted-foreground",
                       )}
                     >
-                      <Text
-                        className={cn(
-                          "text-sm font-semibold",
-                          selected ? "text-primary" : "text-muted-foreground",
-                        )}
-                      >
-                        {t(option)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <View className="gap-2">
-              <Text className="text-sm font-medium">{t("onboarding_wallet_icon")}</Text>
-              <View className="flex-row flex-wrap gap-2.5">
-                {CATEGORY_ICONS.map((iconName) => {
-                  const selected = icon === iconName;
-                  return (
-                    <Pressable
-                      key={iconName}
-                      onPress={() => {
-                        Haptics.selectionAsync();
-                        setIcon(iconName);
-                      }}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected }}
-                      accessibilityLabel={iconName}
-                      className={cn(
-                        "w-12 h-12 rounded-xl items-center justify-center border",
-                        selected
-                          ? "bg-primary/15 border-primary"
-                          : "bg-background border-border active:bg-muted",
-                      )}
-                    >
-                      <Ionicons name={iconName} size={22} color={selected ? color : mutedColor} />
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <View className="gap-2">
-              <Text className="text-sm font-medium">{t("onboarding_category_color")}</Text>
-              <View className="flex-row flex-wrap gap-2.5">
-                {CATEGORY_COLORS.map((swatch) => {
-                  const selected = color === swatch;
-                  return (
-                    <Pressable
-                      key={swatch}
-                      onPress={() => {
-                        Haptics.selectionAsync();
-                        setColor(swatch);
-                      }}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected }}
-                      accessibilityLabel={swatch}
-                      className="w-10 h-10 rounded-full items-center justify-center"
-                      style={{
-                        backgroundColor: swatch,
-                        borderWidth: selected ? 3 : 0,
-                        borderColor: foregroundColor,
-                      }}
-                    >
-                      {selected ? <Ionicons name="checkmark" size={18} color="#ffffff" /> : null}
-                    </Pressable>
-                  );
-                })}
-              </View>
+                      {t(option)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
-        </BottomSheetScrollView>
 
-        <View className="p-4 border-t border-border bg-card">
+          <View className="gap-2">
+            <Text className="text-sm font-medium">{t("onboarding_wallet_icon")}</Text>
+            <View className="flex-row flex-wrap gap-2.5">
+              {CATEGORY_ICONS.map((iconName) => {
+                const selected = icon === iconName;
+                return (
+                  <Pressable
+                    key={iconName}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setIcon(iconName);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={iconName}
+                    className={cn(
+                      "w-12 h-12 rounded-xl items-center justify-center border",
+                      selected
+                        ? "bg-primary/15 border-primary"
+                        : "bg-background border-border active:bg-muted",
+                    )}
+                  >
+                    <Ionicons name={iconName} size={22} color={selected ? color : mutedColor} />
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View className="gap-2">
+            <Text className="text-sm font-medium">{t("onboarding_category_color")}</Text>
+            <View className="flex-row flex-wrap gap-2.5">
+              {CATEGORY_COLORS.map((swatch) => {
+                const selected = color === swatch;
+                return (
+                  <Pressable
+                    key={swatch}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setColor(swatch);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={swatch}
+                    className="w-10 h-10 rounded-full items-center justify-center"
+                    style={{
+                      backgroundColor: swatch,
+                      borderWidth: selected ? 3 : 0,
+                      borderColor: foregroundColor,
+                    }}
+                  >
+                    {selected ? <Ionicons name="checkmark" size={18} color="#ffffff" /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        </View>
+        <View className="border-t border-border bg-card py-4">
           <Button
             size="lg"
             className="w-full h-14"
@@ -324,7 +317,7 @@ export const CategorySheet = forwardRef<BottomSheetModal>((_, ref) => {
             {editingCategory ? t("update_category") : t("create_category")}
           </Button>
         </View>
-      </BottomSheet>
+      </ScrollableBottomSheet>
 
       <AlertDialog open={deleteAlertOpen} onOpenChange={setDeleteAlertOpen}>
         <AlertDialogContent>

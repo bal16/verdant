@@ -1,4 +1,4 @@
-import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@gorhom/bottom-sheet";
+import { BottomSheetModal, useBottomSheetModal } from "@gorhom/bottom-sheet";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
@@ -16,7 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { ScrollableBottomSheet } from "@/components/shared/scrollable-bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -202,18 +202,18 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
 
   return (
     <>
-      <BottomSheet
+      <ScrollableBottomSheet
         ref={sheetRef}
         snapPoints={["85%"]}
-        enableDynamicSizing={false}
         keyboardBehavior="extend"
+        contentContainerStyle={{ padding: 16 }}
         onDismiss={() => {
           setEditingBudget(null);
           setAmountText("");
           reset();
         }}
       >
-        <View className="flex-row items-center justify-between px-4 pt-2 pb-3 border-b border-border">
+        <View className="flex-row items-center justify-between pt-2 pb-3 border-b border-border">
           <Text variant="h3" className="font-semibold">
             {editingBudget ? t("edit_budget") : t("new_budget")}
           </Text>
@@ -240,109 +240,103 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
             </Pressable>
           </View>
         </View>
-        <BottomSheetScrollView
-          className="flex-1 px-4 py-4"
-          style={{ flex: 1 }}
-          keyboardShouldPersistTaps="handled"
-        >
-          {deleteError ? (
-            <View className="p-3 mb-4 border rounded-lg bg-destructive/10 border-destructive/20">
-              <Text className="text-sm font-medium text-destructive">{deleteError}</Text>
-            </View>
-          ) : null}
+        {deleteError ? (
+          <View className="p-3 mb-4 border rounded-lg bg-destructive/10 border-destructive/20">
+            <Text className="text-sm font-medium text-destructive">{deleteError}</Text>
+          </View>
+        ) : null}
 
-          {availableCategories.length === 0 && !editingBudget ? (
-            <View className="items-center justify-center py-10">
-              <Text className="text-center text-muted-foreground">{t("no_budget_categories")}</Text>
+        {availableCategories.length === 0 && !editingBudget ? (
+          <View className="items-center justify-center py-10">
+            <Text className="text-center text-muted-foreground">{t("no_budget_categories")}</Text>
+          </View>
+        ) : (
+          <View className="gap-6 pb-8">
+            {/* Category Field */}
+            <View className="z-50 gap-2">
+              <Text className="text-sm font-medium">{t("category")}</Text>
+              <Controller
+                control={control}
+                name="categoryId"
+                render={({ field: { onChange, value } }) => (
+                  <Select
+                    label="Category"
+                    value={value || availableCategories[0]?.value}
+                    onValueChange={onChange}
+                    options={availableCategories}
+                    className="w-full h-12 bg-card border-border"
+                  />
+                )}
+              />
+              {errors.categoryId && (
+                <Text className="text-xs text-destructive">{errors.categoryId.message}</Text>
+              )}
+              {editingBudget && (
+                <Text className="mt-1 text-xs text-muted-foreground">
+                  {t("budget_category_note")}
+                </Text>
+              )}
             </View>
-          ) : (
-            <View className="gap-6 pb-8">
-              {/* Category Field */}
-              <View className="z-50 gap-2">
-                <Text className="text-sm font-medium">{t("category")}</Text>
-                <Controller
-                  control={control}
-                  name="categoryId"
-                  render={({ field: { onChange, value } }) => (
-                    <Select
-                      label="Category"
-                      value={value || availableCategories[0]?.value}
-                      onValueChange={onChange}
-                      options={availableCategories}
-                      className="w-full h-12 bg-card border-border"
-                    />
-                  )}
-                />
-                {errors.categoryId && (
-                  <Text className="text-xs text-destructive">{errors.categoryId.message}</Text>
-                )}
-                {editingBudget && (
-                  <Text className="mt-1 text-xs text-muted-foreground">
-                    {t("budget_category_note")}
-                  </Text>
-                )}
-              </View>
 
-              {/* Amount Field */}
-              <View className="gap-2 -z-10">
-                <Text className="text-sm font-medium">{t("limit_amount")}</Text>
-                <Controller
-                  control={control}
-                  name="amount"
-                  render={({ field: { onChange } }) => (
-                    <Input
-                      placeholder={displayCurrency === "IDR" ? "0" : "0.00"}
-                      keyboardType="decimal-pad"
-                      onChangeText={(val) => {
-                        const sanitized = sanitizeCurrencyInput(val, displayCurrency);
-                        setAmountText(sanitized);
-                        const parsed = Number.parseFloat(sanitized);
-                        onChange(Number.isFinite(parsed) ? parsed : 0);
-                      }}
-                      value={amountText}
-                      className="w-full h-12 px-4 bg-card border-border"
-                      leadingIcon={
-                        <Text className="mr-2 text-muted-foreground">
-                          {getSymbol(displayCurrency)}
-                        </Text>
-                      }
-                    />
-                  )}
-                />
-                {errors.amount && (
-                  <Text className="text-xs text-destructive">{errors.amount.message}</Text>
+            {/* Amount Field */}
+            <View className="gap-2 -z-10">
+              <Text className="text-sm font-medium">{t("limit_amount")}</Text>
+              <Controller
+                control={control}
+                name="amount"
+                render={({ field: { onChange } }) => (
+                  <Input
+                    placeholder={displayCurrency === "IDR" ? "0" : "0.00"}
+                    keyboardType="decimal-pad"
+                    onChangeText={(val) => {
+                      const sanitized = sanitizeCurrencyInput(val, displayCurrency);
+                      setAmountText(sanitized);
+                      const parsed = Number.parseFloat(sanitized);
+                      onChange(Number.isFinite(parsed) ? parsed : 0);
+                    }}
+                    value={amountText}
+                    className="w-full h-12 px-4 bg-card border-border"
+                    leadingIcon={
+                      <Text className="mr-2 text-muted-foreground">
+                        {getSymbol(displayCurrency)}
+                      </Text>
+                    }
+                  />
                 )}
-              </View>
-
-              {/* Period Field */}
-              <View className="gap-2 -z-20">
-                <Text className="text-sm font-medium">{t("period")}</Text>
-                <Controller
-                  control={control}
-                  name="period"
-                  render={({ field: { onChange, value } }) => (
-                    <Select
-                      label="Period"
-                      value={value || "monthly"}
-                      onValueChange={onChange}
-                      options={[
-                        { label: t("daily"), value: "daily" },
-                        { label: t("weekly"), value: "weekly" },
-                        { label: t("monthly"), value: "monthly" },
-                      ]}
-                      className="w-full h-12 bg-card border-border"
-                    />
-                  )}
-                />
-                {errors.period && (
-                  <Text className="text-xs text-destructive">{errors.period.message}</Text>
-                )}
-              </View>
+              />
+              {errors.amount && (
+                <Text className="text-xs text-destructive">{errors.amount.message}</Text>
+              )}
             </View>
-          )}
-        </BottomSheetScrollView>
+
+            {/* Period Field */}
+            <View className="gap-2 -z-20">
+              <Text className="text-sm font-medium">{t("period")}</Text>
+              <Controller
+                control={control}
+                name="period"
+                render={({ field: { onChange, value } }) => (
+                  <Select
+                    label="Period"
+                    value={value || "monthly"}
+                    onValueChange={onChange}
+                    options={[
+                      { label: t("daily"), value: "daily" },
+                      { label: t("weekly"), value: "weekly" },
+                      { label: t("monthly"), value: "monthly" },
+                    ]}
+                    className="w-full h-12 bg-card border-border"
+                  />
+                )}
+              />
+              {errors.period && (
+                <Text className="text-xs text-destructive">{errors.period.message}</Text>
+              )}
+            </View>
+          </View>
+        )}
         {availableCategories.length > 0 || editingBudget ? (
-          <View className="p-4 border-t border-border bg-card">
+          <View className="border-t border-border bg-card py-4">
             <Button
               size="lg"
               className="w-full h-14"
@@ -353,7 +347,7 @@ export const BudgetSheet = forwardRef<BottomSheetModal>((props, ref) => {
             </Button>
           </View>
         ) : null}
-      </BottomSheet>
+      </ScrollableBottomSheet>
 
       <AlertDialog open={deleteAlertOpen} onOpenChange={setDeleteAlertOpen}>
         <AlertDialogContent>
