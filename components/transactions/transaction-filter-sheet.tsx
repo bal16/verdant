@@ -2,7 +2,7 @@ import { BottomSheetModal, BottomSheetScrollView, useBottomSheetModal } from "@g
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, useWindowDimensions, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -126,11 +126,8 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal, TransactionFi
     const [localFilters, setLocalFilters] = useState<TransactionFilters>(filters);
     const [openAccordion, setOpenAccordion] = useState<AccordionKey | null>(null);
 
-    // Dynamic sizing derives the sheet height from the scroll content, so the
-    // header and footer live inside the scroll view and are counted in it;
-    // maxDynamicContentSize caps the sheet at 85% of the screen height.
-    const { height: windowHeight } = useWindowDimensions();
-    const maxDynamicContentSize = Math.floor(windowHeight * 0.85);
+    // Fixed snap point on purpose: gorhom's dynamic sizing derives the height
+    // from the scroll content alone, which clips the pinned footer out.
 
     // Peek transform: while the range sheet stacks above, this sheet scales
     // down and dims; popping back animates it to full size again.
@@ -205,27 +202,31 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal, TransactionFi
     return (
       <BottomSheet
         ref={sheetRef}
-        snapPoints={["85%"]}
-        maxDynamicContentSize={maxDynamicContentSize}
+        snapPoints={["70%"]}
+        enableDynamicSizing={false}
         stackBehavior="push"
         enablePanDownToClose
       >
         <Animated.View style={peekStyle}>
-          <BottomSheetScrollView className="flex-1 px-4 py-2" keyboardShouldPersistTaps="handled">
-            <View className="flex-row items-center justify-between pt-2 pb-3 border-b border-border">
-              <Text variant="h3" className="font-semibold">
-                {t("filter_transactions")}
-              </Text>
-              <Pressable
-                onPress={() => dismiss()}
-                accessibilityRole="button"
-                accessibilityLabel="Close"
-                className="p-2.5 rounded-full active:bg-muted"
-              >
-                <Ionicons name="close" size={24} color={foregroundColor} />
-              </Pressable>
-            </View>
+          <View className="flex-row items-center justify-between px-4 pt-2 pb-3 border-b border-border">
+            <Text variant="h3" className="font-semibold">
+              {t("filter_transactions")}
+            </Text>
+            <Pressable
+              onPress={() => dismiss()}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              className="p-2.5 rounded-full active:bg-muted"
+            >
+              <Ionicons name="close" size={24} color={foregroundColor} />
+            </Pressable>
+          </View>
 
+          <BottomSheetScrollView
+            className="flex-1 px-4 py-2"
+            style={{ flex: 1 }}
+            keyboardShouldPersistTaps="handled"
+          >
             <View className="pb-6">
               <FilterAccordion
                 title={t("filter_type")}
@@ -308,26 +309,27 @@ export const TransactionFilterSheet = forwardRef<BottomSheetModal, TransactionFi
                 />
               )}
             </View>
-            <View className="flex-row gap-3 border-t border-border bg-card pt-4 pb-8">
-              <Button
-                variant="outline"
-                size="lg"
-                className="flex-1 h-14"
-                textClassName="text-lg font-semibold"
-                onPress={handleReset}
-              >
-                {t("reset_filters")}
-              </Button>
-              <Button
-                size="lg"
-                className="flex-1 h-14"
-                textClassName="text-lg font-semibold text-primary-foreground"
-                onPress={handleApply}
-              >
-                {t("apply")}
-              </Button>
-            </View>
           </BottomSheetScrollView>
+
+          <View className="flex-row gap-3 border-t border-border bg-card p-4 pb-8">
+            <Button
+              variant="outline"
+              size="lg"
+              className="flex-1 h-14"
+              textClassName="text-lg font-semibold"
+              onPress={handleReset}
+            >
+              {t("reset_filters")}
+            </Button>
+            <Button
+              size="lg"
+              className="flex-1 h-14"
+              textClassName="text-lg font-semibold text-primary-foreground"
+              onPress={handleApply}
+            >
+              {t("apply")}
+            </Button>
+          </View>
         </Animated.View>
       </BottomSheet>
     );

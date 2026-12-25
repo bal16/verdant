@@ -3,7 +3,7 @@ import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ioni
 import * as Haptics from "expo-haptics";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Pressable, useWindowDimensions, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -71,8 +71,6 @@ export const CategorySheet = forwardRef<BottomSheetModal>((_, ref) => {
   const sheetRef = useRef<BottomSheetModal>(null);
   useImperativeHandle(ref, () => sheetRef.current as BottomSheetModal);
   useBottomSheetBackHandler(sheetRef);
-  const { height: windowHeight } = useWindowDimensions();
-  const maxDynamicContentSize = Math.floor(windowHeight * 0.85);
 
   const editingCategory = useCategoryStore((state) => state.editingCategory);
   const setEditingCategory = useCategoryStore((state) => state.setEditingCategory);
@@ -158,42 +156,46 @@ export const CategorySheet = forwardRef<BottomSheetModal>((_, ref) => {
       <BottomSheet
         ref={sheetRef}
         snapPoints={["85%"]}
-        maxDynamicContentSize={maxDynamicContentSize}
+        enableDynamicSizing={false}
         keyboardBehavior="extend"
         onDismiss={() => setEditingCategory(null)}
       >
-        <BottomSheetScrollView className="flex-1 px-4 py-4" keyboardShouldPersistTaps="handled">
-          <View className="flex-row items-center justify-between pt-2 pb-3">
-            <Text variant="h3" className="font-semibold">
-              {editingCategory ? t("edit_category") : t("new_category")}
-            </Text>
-            <View className="flex-row items-center space-x-2">
-              {editingCategory && (
-                <Pressable
-                  onPress={handleDeletePress}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("delete")}
-                  className="p-2.5 rounded-full active:bg-destructive/10 active:scale-[0.95]"
-                >
-                  <Text className="text-destructive">
-                    <Ionicons name="trash-outline" size={24} color="currentColor" />
-                  </Text>
-                </Pressable>
-              )}
+        <View className="flex-row items-center justify-between px-4 pt-2 pb-3">
+          <Text variant="h3" className="font-semibold">
+            {editingCategory ? t("edit_category") : t("new_category")}
+          </Text>
+          <View className="flex-row items-center space-x-2">
+            {editingCategory && (
               <Pressable
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  dismiss();
-                }}
+                onPress={handleDeletePress}
                 accessibilityRole="button"
-                accessibilityLabel="Close"
-                className="p-2.5 rounded-full active:bg-muted active:scale-[0.95]"
+                accessibilityLabel={t("delete")}
+                className="p-2.5 rounded-full active:bg-destructive/10 active:scale-[0.95]"
               >
-                <Ionicons name="close" size={24} color={foregroundColor} />
+                <Text className="text-destructive">
+                  <Ionicons name="trash-outline" size={24} color="currentColor" />
+                </Text>
               </Pressable>
-            </View>
+            )}
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                dismiss();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              className="p-2.5 rounded-full active:bg-muted active:scale-[0.95]"
+            >
+              <Ionicons name="close" size={24} color={foregroundColor} />
+            </Pressable>
           </View>
+        </View>
 
+        <BottomSheetScrollView
+          className="flex-1 px-4 py-4"
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+        >
           {formError ? (
             <View className="p-3 mb-4 border rounded-lg bg-destructive/10 border-destructive/20">
               <Text className="text-sm font-medium text-destructive">{formError}</Text>
@@ -310,17 +312,18 @@ export const CategorySheet = forwardRef<BottomSheetModal>((_, ref) => {
               </View>
             </View>
           </View>
-          <View className="border-t border-border bg-card py-4">
-            <Button
-              size="lg"
-              className="w-full h-14"
-              textClassName="text-lg font-semibold text-primary-foreground"
-              onPress={handleSave}
-            >
-              {editingCategory ? t("update_category") : t("create_category")}
-            </Button>
-          </View>
         </BottomSheetScrollView>
+
+        <View className="p-4 border-t border-border bg-card">
+          <Button
+            size="lg"
+            className="w-full h-14"
+            textClassName="text-lg font-semibold text-primary-foreground"
+            onPress={handleSave}
+          >
+            {editingCategory ? t("update_category") : t("create_category")}
+          </Button>
+        </View>
       </BottomSheet>
 
       <AlertDialog open={deleteAlertOpen} onOpenChange={setDeleteAlertOpen}>

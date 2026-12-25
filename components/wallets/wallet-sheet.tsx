@@ -5,7 +5,7 @@ import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Pressable, useWindowDimensions, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { z } from "zod";
 import {
   AlertDialog,
@@ -57,8 +57,6 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
   const sheetRef = useRef<BottomSheetModal>(null);
   useImperativeHandle(ref, () => sheetRef.current as BottomSheetModal);
   useBottomSheetBackHandler(sheetRef);
-  const { height: windowHeight } = useWindowDimensions();
-  const maxDynamicContentSize = Math.floor(windowHeight * 0.85);
   const editingWallet = useWalletStore((state) => state.editingWallet);
   const setEditingWallet = useWalletStore((state) => state.setEditingWallet);
   const createWallet = useWalletStore((state) => state.createWallet);
@@ -162,47 +160,51 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
         ref={sheetRef}
         keyboardBehavior="extend"
         snapPoints={["85%"]}
-        maxDynamicContentSize={maxDynamicContentSize}
+        enableDynamicSizing={false}
         onDismiss={() => {
           setEditingWallet(null);
           setBalanceText("");
           reset();
         }}
       >
-        <BottomSheetScrollView className="flex-1 px-4 py-4" keyboardShouldPersistTaps="handled">
-          <View className="flex-row items-center justify-between pt-2 pb-3">
-            <Text variant="h3" className="font-semibold">
-              {editingWallet ? t("onboarding_edit_wallet") : t("new_wallet")}
-            </Text>
-            <View className="flex-row items-center space-x-2">
-              {editingWallet && (
-                <Pressable
-                  onPress={() => {
-                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-                    setDeleteAlertOpen(true);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Delete wallet"
-                  className="p-2.5 rounded-full active:bg-destructive/10 active:scale-[0.95]"
-                >
-                  <Text className="text-destructive">
-                    <Ionicons name="trash-outline" size={24} color="currentColor" />
-                  </Text>
-                </Pressable>
-              )}
+        <View className="flex-row items-center justify-between px-4 pt-2 pb-3">
+          <Text variant="h3" className="font-semibold">
+            {editingWallet ? t("onboarding_edit_wallet") : t("new_wallet")}
+          </Text>
+          <View className="flex-row items-center space-x-2">
+            {editingWallet && (
               <Pressable
                 onPress={() => {
-                  Haptics.selectionAsync();
-                  dismiss();
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+                  setDeleteAlertOpen(true);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="Close"
-                className="p-2.5 rounded-full active:bg-muted active:scale-[0.95]"
+                accessibilityLabel="Delete wallet"
+                className="p-2.5 rounded-full active:bg-destructive/10 active:scale-[0.95]"
               >
-                <Ionicons name="close" size={24} color={foregroundColor} />
+                <Text className="text-destructive">
+                  <Ionicons name="trash-outline" size={24} color="currentColor" />
+                </Text>
               </Pressable>
-            </View>
+            )}
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                dismiss();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              className="p-2.5 rounded-full active:bg-muted active:scale-[0.95]"
+            >
+              <Ionicons name="close" size={24} color={foregroundColor} />
+            </Pressable>
           </View>
+        </View>
+        <BottomSheetScrollView
+          className="flex-1 px-4 py-4"
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+        >
           {deleteError ? (
             <View className="p-3 mb-4 border rounded-lg bg-destructive/10 border-destructive/20">
               <Text className="text-sm font-medium text-destructive">{deleteError}</Text>
@@ -327,17 +329,17 @@ export const WalletSheet = forwardRef<BottomSheetModal>((props, ref) => {
               )}
             </View>
           </View>
-          <View className="border-t border-border bg-card py-4">
-            <Button
-              size="lg"
-              className="w-full h-14"
-              textClassName="text-lg font-semibold text-primary-foreground"
-              onPress={handleSubmit(onSubmit)}
-            >
-              {editingWallet ? t("update_wallet") : t("create_wallet")}
-            </Button>
-          </View>
         </BottomSheetScrollView>
+        <View className="p-4 border-t border-border bg-card">
+          <Button
+            size="lg"
+            className="w-full h-14"
+            textClassName="text-lg font-semibold text-primary-foreground"
+            onPress={handleSubmit(onSubmit)}
+          >
+            {editingWallet ? t("update_wallet") : t("create_wallet")}
+          </Button>
+        </View>
       </BottomSheet>
 
       <AlertDialog open={deleteAlertOpen} onOpenChange={setDeleteAlertOpen}>
