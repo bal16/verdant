@@ -9,8 +9,8 @@ import { useCloudSyncStore } from "@/store/useCloudSyncStore";
 /**
  * Identity header for Settings. Shows the signed-in cloud account
  * (Google name/email) when a session exists and falls back to the
- * local-profile presentation otherwise. Sign-in itself lives in
- * CloudSyncCard below — this card only ever displays identity.
+ * local-profile presentation otherwise. Sign-in itself lives on the
+ * Cloud Account page — this card only ever displays identity.
  *
  * `useSession` is a hook from the Better Auth client, so it may only run
  * on a mount that has a configured server: without one this component

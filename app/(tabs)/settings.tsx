@@ -1,15 +1,16 @@
+import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import Constants from "expo-constants";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
+import { BackupRestoreSheet } from "@/components/settings/backup-restore-sheet";
+import { CloudStatusRow } from "@/components/settings/cloud-status-row";
 import { SettingRow } from "@/components/settings/setting-row";
 import { PreferencesSection } from "@/components/settings/preferences-section";
 import { SecuritySection } from "@/components/settings/security-section";
-import { CloudSyncCard } from "@/components/settings/cloud-sync-card";
-import { SyncCard } from "@/components/settings/sync-card";
 import { UserCard } from "@/components/settings/user-card";
 import {
   AlertDialog,
@@ -35,6 +36,7 @@ export default function Settings() {
   const router = useRouter();
   const mutedColor = useThemeColor("--muted-foreground");
   const appVersion = Constants.expoConfig?.version ?? "1.0.0";
+  const backupSheetRef = useRef<BottomSheetModal>(null);
 
   const handleDeleteRecords = () => {
     deleteAllTransactions();
@@ -57,13 +59,12 @@ export default function Settings() {
       >
         <UserCard />
 
-        <CloudSyncCard />
+        {/* Preferences */}
+        <SectionTitle title={t("preferences_name")} />
+        <PreferencesSection />
 
-        {/* Sync Card */}
-        <SyncCard />
-
-        {/* Configuration */}
-        <SectionTitle title={t("configuration")} />
+        {/* Data */}
+        <SectionTitle title={t("data_section")} />
         <View className="mx-4 mb-6 overflow-hidden border rounded-2xl border-border bg-card">
           <SettingRow
             icon="wallet-outline"
@@ -84,15 +85,27 @@ export default function Settings() {
             }}
             trailing={<Ionicons name="chevron-forward" size={16} color={mutedColor} />}
           />
+          <Separator />
+          <SettingRow
+            icon="archive-outline"
+            title={t("backup_restore")}
+            onPress={() => {
+              Haptics.selectionAsync();
+              backupSheetRef.current?.present();
+            }}
+            trailing={<Ionicons name="chevron-forward" size={16} color={mutedColor} />}
+          />
         </View>
-
-        {/* Preferences */}
-        <SectionTitle title={t("preferences_name")} />
-        <PreferencesSection />
 
         {/* Security */}
         <SectionTitle title={t("security")} />
         <SecuritySection />
+
+        {/* Account & sync */}
+        <SectionTitle title={t("account_sync_section")} />
+        <View className="mx-4 mb-6 overflow-hidden border rounded-2xl border-border bg-card">
+          <CloudStatusRow />
+        </View>
 
         {/* Danger Zone */}
         <SectionTitle title={t("danger_zone")} />
@@ -114,12 +127,14 @@ export default function Settings() {
         </Text>
       </ScrollView>
 
+      <BackupRestoreSheet ref={backupSheetRef} />
+
       <AlertDialog open={deleteRecordsOpen} onOpenChange={setDeleteRecordsOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("delete_all_records")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("delete_all_records_message")}</AlertDialogDescription>
           </AlertDialogHeader>
+          <AlertDialogDescription>{t("delete_all_records_message")}</AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel onPress={() => setDeleteRecordsOpen(false)}>
               {t("cancel")}

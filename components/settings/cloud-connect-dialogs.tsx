@@ -40,7 +40,7 @@ export interface CloudConnectDialogsProps {
  * Presentational dialogs for the cloud connect flow (Task 10):
  * first-login adoption, identity switch and its destructive
  * confirmation. All decisions and side effects live in
- * `cloud-sync-card.tsx`; dismissing a dialog is routed to the same
+ * `cloud-account-section.tsx`; dismissing a dialog is routed to the same
  * handler as its explicit cancel button so an Android back press can
  * never leave the flow half-applied.
  */

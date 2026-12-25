@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import Ionicons from "@react-native-vector-icons/ionicons";
 import { Alert, View } from "react-native";
 import { getAuthClient } from "@/lib/auth-client";
 import { parseServerUrl } from "@/lib/cloud-server-url";
 import { resolveConnectStep } from "@/lib/cloud-connect";
+import { useThemeColor } from "@/lib/colors";
 import {
   type CloudUser,
   changeCloudServer,
@@ -24,6 +26,7 @@ import { useCloudSyncStore } from "@/store/useCloudSyncStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 import { Text } from "@/components/ui/text";
 import { CloudConnectDialogs, type ConnectDialogKind } from "./cloud-connect-dialogs";
 
@@ -33,26 +36,23 @@ const SERVER_URL_PLACEHOLDER_DEV = "http://localhost:3000";
 const SERVER_URL_PLACEHOLDER_PROD = "https://your-server.example.com";
 
 /**
- * Cloud account card: server URL setup, Google sign-in state,
- * last-synced status, manual sync, and sign-out. Deliberately
- * separate from SyncCard below it, which now owns only the local file
- * backup section.
- *
- * The server URL is a required runtime setting (no baked-in default),
- * so the session-dependent UI lives in `CloudAccountSection`, mounted
- * only once an origin exists. Hooks stay unconditional: this
+ * Cloud account page body: server URL setup, Google sign-in state,
+ * last-synced status, manual sync, and sign-out, inside one bordered
+ * card. The server URL is a required runtime setting (no baked-in
+ * default), so the session-dependent UI lives in `CloudAccountContent`,
+ * mounted only once an origin exists. Hooks stay unconditional: this
  * component's own hooks all run before the branch, and the session
  * hook runs inside the subcomponent's mount.
  *
- * Connect flow (Task 10): after a successful sign-in, or when a manual
- * sync is parked on an adoption/identity guard, `resolveConnectStep`
- * decides whether to show the adoption dialog (first upload needs
- * explicit consent, spec #14), the identity-switch dialog (local data of
+ * Connect flow: after a successful sign-in, or when a manual sync is
+ * parked on an adoption/identity guard, `resolveConnectStep` decides
+ * whether to show the adoption dialog (first upload needs explicit
+ * consent, spec #14), the identity-switch dialog (local data of
  * another account is never merged, spec #13), or to sync directly.
  * Every transport failure is a generic alert; the persisted identity
  * marker is never cleared on failure.
  */
-export const CloudSyncCard = () => {
+export const CloudAccountSection = () => {
   const { t } = useTranslation();
   const router = useRouter();
   const params = useLocalSearchParams<{ error?: string }>();
@@ -65,8 +65,8 @@ export const CloudSyncCard = () => {
   // Surface it once per value, then clear the param so a remount or
   // navigation does not alert again. Once the param is gone the
   // dedup resets, so a later identical failure alerts again instead
-  // of being swallowed by the stale handled value. Kept at the card
-  // root so it still runs while no server URL is configured.
+  // of being swallowed by the stale handled value. Kept at the root
+  // so it still runs while no server URL is configured.
   useEffect(() => {
     const errorCode = typeof params.error === "string" ? params.error : undefined;
     if (!errorCode) {
@@ -84,13 +84,13 @@ export const CloudSyncCard = () => {
   }, [params.error, router, t]);
 
   return (
-    <View className="flex mx-4 mb-6 overflow-hidden border rounded-2xl border-border bg-card">
+    <View className="mx-4 overflow-hidden border rounded-2xl border-border bg-card">
       {!hasHydrated ? (
         // Neutral placeholder until the persisted origin is rehydrated:
         // rendering the setup form or the session section earlier would
         // flash the wrong state and let input race the rehydration.
         <>
-          <CardHeader subtitle="…" />
+          <IdentityHeader subtitle="…" />
           <View className="p-4">
             <Text variant="small" className="text-muted-foreground">
               …
@@ -100,7 +100,7 @@ export const CloudSyncCard = () => {
       ) : serverUrl ? (
         // Keyed by origin: a server change remounts the session hook
         // with the new client instead of reusing the old server's store.
-        <CloudAccountSection key={serverUrl} serverUrl={serverUrl} />
+        <CloudAccountContent key={serverUrl} serverUrl={serverUrl} />
       ) : (
         <CloudServerSetupSection />
       )}
@@ -108,7 +108,7 @@ export const CloudSyncCard = () => {
   );
 };
 
-const CardHeader = ({ subtitle }: { subtitle: string }) => {
+const IdentityHeader = ({ subtitle }: { subtitle: string }) => {
   const { t } = useTranslation();
   return (
     <View className="flex-row items-center justify-between p-4 border-b border-border/40">
@@ -134,13 +134,16 @@ const CloudServerSetupSection = () => {
 
   return (
     <>
-      <CardHeader subtitle={t("cloud_not_signed_in")} />
+      <IdentityHeader subtitle={t("cloud_not_signed_in")} />
       <View className="p-4">
         <ServerUrlForm
           initialValue=""
           submitLabel={t("cloud_server_verify_save")}
           onVerified={setServerUrl}
         />
+        <Text variant="small" className="mt-3 text-muted-foreground">
+          {t("cloud_data_local_until_signin")}
+        </Text>
       </View>
     </>
   );
@@ -202,7 +205,7 @@ const ServerUrlForm = ({ initialValue, submitLabel, onVerified, onCancel }: Serv
   };
 
   return (
-    <View className="w-full space-y-2 gap-y-2">
+    <View className="w-full gap-y-2">
       <Text variant="small" className="font-medium">
         {t("cloud_server_url_label")}
       </Text>
@@ -248,7 +251,7 @@ const ServerUrlForm = ({ initialValue, submitLabel, onVerified, onCancel }: Serv
  * only when `serverUrl` exists, so `getAuthClient().useSession()` is a
  * stable top-level hook of this component.
  */
-const CloudAccountSection = ({ serverUrl }: { serverUrl: string }) => {
+const CloudAccountContent = ({ serverUrl }: { serverUrl: string }) => {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const { data: session, isPending, refetch } = getAuthClient().useSession();
@@ -266,6 +269,7 @@ const CloudAccountSection = ({ serverUrl }: { serverUrl: string }) => {
   const [pendingUser, setPendingUser] = useState<CloudUser | null>(null);
   const [adoptionCounts, setAdoptionCounts] = useState<LocalDataCounts>(EMPTY_COUNTS);
 
+  const mutedColor = useThemeColor("--muted-foreground");
   const user = session?.user ?? null;
 
   /** `undefined` = transport failure (already alerted), `null` = signed out. */
@@ -539,12 +543,18 @@ const CloudAccountSection = ({ serverUrl }: { serverUrl: string }) => {
 
   return (
     <>
-      <CardHeader subtitle={isPending ? "…" : identityLabel} />
+      <IdentityHeader subtitle={isPending ? "…" : identityLabel} />
 
-      <View className="flex-row items-center justify-between px-4 pt-3">
-        <Text variant="small" className="flex-1 text-muted-foreground">
-          {t("cloud_server_active", { origin: serverUrl })}
-        </Text>
+      <View className="flex-row items-start justify-between gap-2 px-4 pt-3">
+        <View className="mt-0.5">
+          <Ionicons name="cloud-outline" size={20} color={mutedColor} />
+        </View>
+        <View className="flex-1">
+          <Text variant="small" className="text-muted-foreground">
+            {t("cloud_server_active_label")}
+          </Text>
+          <Text className="font-semibold text-foreground">{serverUrl}</Text>
+        </View>
         <Button
           variant="link"
           size="sm"
@@ -567,13 +577,17 @@ const CloudAccountSection = ({ serverUrl }: { serverUrl: string }) => {
         </View>
       ) : null}
 
+      <View className="mt-4">
+        <Separator />
+      </View>
+
       <View className="p-4">
         {isPending ? (
           <Button className="w-full" disabled>
             …
           </Button>
         ) : user ? (
-          <View className="w-full space-y-2 gap-y-2">
+          <View className="w-full gap-y-2">
             <Text variant="small" className="font-medium">
               {user.email}
             </Text>
