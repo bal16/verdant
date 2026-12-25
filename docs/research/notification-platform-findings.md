@@ -48,6 +48,8 @@ Use the SDK 54 local-module flow (`pnpm create expo-module --local`, per Expo do
 | `app/add-transaction.tsx` + `hooks/useTransactionForm.ts` | Accept a draft prefill source (currently no route params; form only reads `editingTransaction` from store) |
 | `services/transaction.service.ts` | Unchanged: Save still uses the existing atomic path |
 
+> **Task 2 update (2026-12-26):** parser location was decided as TypeScript/JS for the spike (`modules/verdant-notification-listener/src/parser.ts`) so rules can be scored offline without a device; mandatory native pre-filtering, no persistence/logging of raw title/text, and crash-reporter redaction apply, or parsing must move to Kotlin before shipping. `TemplateParser.kt` above remains a possible pre-production implementation. See `docs/research/notification-parser-findings.md`.
+
 ## 3. Tap-to-prefilled-form chain (design verified; runtime pending)
 
 1. Synthetic sender posts a notification from an allow-listed package.
