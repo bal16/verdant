@@ -5,8 +5,10 @@ import {
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
 import { forwardRef, useCallback, type ReactNode } from "react";
-import { useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
+import { useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import { useTheme } from "@/components/ui/theme-provider";
 import { useThemeColor } from "@/lib/colors";
+import { cn } from "@/lib/utils";
 
 export interface ScrollableBottomSheetProps
   extends Omit<BottomSheetModalProps, "children" | "ref" | "contentContainerStyle"> {
@@ -35,6 +37,11 @@ export const ScrollableBottomSheet = forwardRef<BottomSheetModal, ScrollableBott
     const cardBackgroundColor = useThemeColor("--card");
     const handleColor = useThemeColor("--muted-foreground");
     const { height: windowHeight } = useWindowDimensions();
+    // The AniUI wrapper scopes the dark CSS variables with a `dark` class on
+    // its content view; without it every semantic token resolves to its light
+    // :root value inside the sheet.
+    const { resolvedTheme } = useTheme();
+    const dark = resolvedTheme === "dark";
 
     const renderBackdrop = useCallback(
       (backdropProps: React.ComponentProps<typeof BottomSheetBackdrop>) => (
@@ -61,13 +68,15 @@ export const ScrollableBottomSheet = forwardRef<BottomSheetModal, ScrollableBott
         keyboardBlurBehavior="restore"
         {...props}
       >
-        <BottomSheetScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={contentContainerStyle}
-          keyboardShouldPersistTaps="handled"
-        >
-          {children}
-        </BottomSheetScrollView>
+        <View className={cn(dark && "dark")} style={{ flex: 1 }}>
+          <BottomSheetScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={contentContainerStyle}
+            keyboardShouldPersistTaps="handled"
+          >
+            {children}
+          </BottomSheetScrollView>
+        </View>
       </BottomSheetModal>
     );
   },
