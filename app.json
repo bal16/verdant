@@ -2,7 +2,7 @@
   "expo": {
     "name": "Verdant",
     "slug": "spendsense",
-    "version": "1.0.0",
+    "version": "0.1.0",
     "description": "Verdant - Personal Finance App",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
