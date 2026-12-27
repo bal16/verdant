@@ -140,13 +140,18 @@ jobs:
 
       # The release/bump commit's body is the curated user-facing summary
       # (highlights, upgrade notes); generated feat/fix/perf changelog follows it.
+      # Resolve it by subject because a tag can be moved onto a later fix commit,
+      # whose body is not meant for users.
       - name: Compose release notes
         env:
           CLIFF_NOTES: ${{ steps.cliff.outputs.content }}
           VERSION: ${{ steps.meta.outputs.version }}
           SIGNED: ${{ steps.apk.outputs.signed }}
         run: |
-          RELEASE_COMMIT="$(git rev-parse "${GITHUB_REF_NAME}^{commit}")"
+          RELEASE_COMMIT="$(git rev-list -n 1 --grep='^chore(release): bump version' "${GITHUB_REF_NAME}")"
+          if [ -z "$RELEASE_COMMIT" ]; then
+            RELEASE_COMMIT="$(git rev-parse "${GITHUB_REF_NAME}^{commit}")"
+          fi
           RELEASE_SUMMARY="$(git log -1 --format=%b "$RELEASE_COMMIT")"
           : > release-notes.md
           if [ -n "${RELEASE_SUMMARY//[[:space:]]/}" ]; then
