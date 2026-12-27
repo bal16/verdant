@@ -16,6 +16,7 @@ jobs:
   release:
     name: Build, verify, and publish Android release
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       EXPO_NO_TELEMETRY: "1"
     steps:
@@ -80,6 +81,9 @@ jobs:
 
       - name: Build signed release APK or fallback debug APK
         id: apk
+        # Cold Gradle + R8 builds land around 15-25 min; fail fast instead of
+        # burning the runner until the job timeout if Gradle hangs.
+        timeout-minutes: 40
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -89,6 +93,9 @@ jobs:
           VERSION="${{ steps.meta.outputs.version }}"
           mkdir -p dist
           chmod +x android/gradlew
+          # x86/x86_64 are emulator-only, so the released APK ships ARM only:
+          # half the native compilation work for the same real-device coverage.
+          ARCHITECTURES="-PreactNativeArchitectures=arm64-v8a,armeabi-v7a"
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
             KEYSTORE_TMP="$(mktemp "$RUNNER_TEMP/verdant-keystore.XXXXXX.jks")"
             trap 'rm -f "$KEYSTORE_TMP"' EXIT
@@ -98,11 +105,11 @@ jobs:
             export VERDANT_KEY_ALIAS="$KEY_ALIAS"
             export VERDANT_KEY_PASSWORD="$KEY_PASSWORD"
             python3 scripts/patch-android-signing.py android/app/build.gradle
-            (cd android && ./gradlew assembleRelease)
+            (cd android && ./gradlew assembleRelease "$ARCHITECTURES")
             cp android/app/build/outputs/apk/release/app-release.apk "dist/verdant-${VERSION}.apk"
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
-            (cd android && ./gradlew assembleDebug)
+            (cd android && ./gradlew assembleDebug "$ARCHITECTURES")
             cp android/app/build/outputs/apk/debug/app-debug.apk "dist/verdant-${VERSION}-debug.apk"
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
