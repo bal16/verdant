@@ -184,3 +184,85 @@ Sources:
 | `./node_modules/.bin/biome check <5 new files>` | clean (after `biome format --write` on the new files only) |
 | `pnpm exec tsx …/score.ts` | `TOTAL FAILURES: 0` (Task 2 regression) |
 | `git status --short` | only 5 new files + this appended doc section alongside pre-existing untracked `draft-store.ts` / `draft-store.test.ts`; no commit made |
+
+## 9. Device verification (standalone spike app, 2026-12-31)
+
+> **Scope / honesty:** this is a **standalone synthetic spike app** (`dev.blly.verdant.notifspike`) + synthetic sender (`id.spike.bankalpha`) built in `/tmp/opencode/notif-spike` (not committed). It is **not** the Verdant Expo integration/module and does **not** prove Verdant AddTransaction prefill, Expo bridge, App Lock overlay in the real Verdant app, or production notification behavior. Real bank/e-wallet notifications were not used (only synthetic sender). `dev.blly.verdant` was not uninstalled/modified/overwritten.
+
+> **Reboot caveat (important):** `adb reboot` was issued once before the follow-up "do not reboot" instruction was received (device is used for USB tethering). The device came back and post-reboot checks were captured. **No further reboot / airplane-mode / tethering / network-disrupting action was taken after that instruction.**
+
+### 9.1 Device / build / install evidence
+
+- Device (adb `-s 27191JEGR12158`): Pixel 6a (`model:Pixel_6a device:bluejay`), Android 17 (release `17`, SDK `37`).
+- Installed packages before/after spike install: `dev.blly.verdant` remained `versionName=1.0.0 versionCode=1` with unchanged install/update times (`firstInstallTime=2026-12-18 17:05:48`, `lastUpdateTime=2026-12-18 17:05:48`). Spike packages added: `dev.blly.verdant.notifspike`, `id.spike.bankalpha`.
+- Build: Gradle 8.11.1 (`~/.gradle/wrapper/dists/gradle-8.11.1-bin/...`), AGP 8.7.3, Kotlin 2.0.21, JDK 17 (`/home/bal/App/android/jdks/jdk-17.0.2`), compile/target SDK 35, minSdk 26, `--offline` build succeeded.
+- APKs: `/tmp/opencode/notif-spike/app/build/outputs/apk/debug/app-debug.apk`, `/tmp/opencode/notif-spike/sender/build/outputs/apk/debug/sender-debug.apk`.
+- Cleanup (spike only): `adb -s 27191JEGR12158 uninstall dev.blly.verdant.notifspike && adb -s 27191JEGR12158 uninstall id.spike.bankalpha` (do **not** touch `dev.blly.verdant`).
+
+### 9.2 What the standalone spike implemented
+
+- Multi-module standalone project (not in repo): `:app` (`dev.blly.verdant.notifspike`) + `:sender` (`id.spike.bankalpha`).
+- `SpikeNotificationListenerService` (`BIND_NOTIFICATION_LISTENER_SERVICE`, exported=false) with **native allowlist before anything else** (`id.spike.bankalpha` only); non-allowlisted packages dropped with no raw text stored/logged.
+- `SpikeDraftStore` (SharedPreferences, app-private, `allowBackup=false`): structured fields + domain-separated FNV-1a-like hashes only (`notificationKeyHash/groupKeyHash/dedupeHash`), no raw title/text/notificationKey/groupKey. TTL 15 min. Ingest supports same-notification-key update in place, repost-window dedupe (10s, same pkg+type+amount+normalized merchant), group-key collapse, group-summary/orphan-summary handling.
+- `OwnNotificationHelper`: channel `quick-insert-drafts-v1` (IMPORTANCE_DEFAULT, sound/vibration off, lockscreenVisibility SECRET, badge off), generic title/body only (`Transaction detected` / `Tap to review and fill the form. Nothing is saved automatically.`), `visibility=SECRET`, autoCancel true, ongoing false, onlyAlertOnce on update, public version generic, contentIntent explicit to `MainActivity` with only `draftId` extra (`FLAG_IMMUTABLE|FLAG_UPDATE_CURRENT`), deleteIntent + Ignore action explicit broadcasts to `QuickInsertActionReceiver` with only `draftId` extra.
+- `MainActivity`: shows listener/POST_NOTIFICATIONS status, opens listener settings, requests POST_NOTIFICATIONS, displays prefill-like draft detail on draftId intent (cold/warm), consume/discard/ignore/dismiss controls, cleanup on start/resume.
+- `QuickInsertActionReceiver`: handles `ACTION_IGNORE` / `ACTION_DISMISS`, deletes draft + cancels own notification.
+
+### 9.3 Observed end-to-end chain (synthetic)
+
+Sender (`id.spike.bankalpha`) posted synthetic debit: title `Bank Alpha`, text `Pembayaran QRIS Rp25.000 di Kopi Sintetis berhasil.`
+
+Logcat (`VerdantNotifSpike`, real device):
+- `dropped_non_allowlisted pkg=com.internet.speed.meter.lite` (and later `com.twitter.android`) observed repeatedly — non-allowlisted packages dropped before parse/store.
+- `dropped_non_allowlisted pkg=dev.blly.verdant.notifspike` observed for own-notification callback (own package not allowlisted; no loop).
+- `own_notification action=post draftId=d-myaqmxk1-1 notificationId=956346451`
+- `draft_created id=d-myaqmxk1-1 type=expense amount=25000 template=synthetic_qris_v1`
+- No raw notification title/text logged.
+
+Stored draft (`run-as dev.blly.verdant.notifspike` SharedPreferences, synthetic only):
+```xml
+<string name="drafts_v1">[{"id":"d-myaqmxk1-1","pkg":"id.spike.bankalpha","postTime":1798671610932,"type":"expense","amount":25000,"merchant":"Kopi Sintetis","transactionDate":1798671610932,"templateId":"synthetic_qris_v1","notificationKeyHash":"6f7b56f2888e9ec4","groupKeyHash":"2bb3ded4aea8c852","dedupeHash":"0a7c0c5776df57d2","createdAt":1798671611233,"updatedAt":1798671611233,"expiresAt":1798672511233}]</string>
+```
+No raw title/text/notificationKey/groupKey fields present. TTL delta = 900000ms.
+
+Own notification (`dumpsys notification --noredact`, filtered to spike package):
+- `NotificationRecord(... pkg=dev.blly.verdant.notifspike ... id=956346451 ... channel=quick-insert-drafts-v1 ... flags=AUTO_CANCEL ... vis=SECRET actions=1 ...)`
+- `contentIntent=PendingIntent{... dev.blly.verdant.notifspike startActivity ...}` (explicit)
+- `deleteIntent=PendingIntent{... dev.blly.verdant.notifspike broadcastIntent ...}` (explicit)
+- action `[0] "Ignore" -> PendingIntent{... broadcastIntent ...}`
+- extras contained only `android.title=String (Transaction detected)`, `android.reduced.images`, `android.text=String (Tap to review and fill the form. Nothing is saved automatically.)`, `android.appInfo`, `android.showWhen`, `draftId=String (d-myaqmxk1-1)` — **no amount/merchant/raw text/source package**.
+- `publicVersion` contained generic title/text only, no draftId.
+
+Warm intent delivery (`am start -f 0x24000000 -n dev.blly.verdant.notifspike/.MainActivity --es draftId d-myaqmxk1-1`, same explicit-intent shape): UI dump showed prefill detail for `d-myaqmxk1-1` (expense/25000/Kopi Sintetis/template/hashes, "No raw notification title/text stored"). MainActivity also showed `listenerEnabled=true postNotificationsGranted=true activeDrafts=1 activeOwnNotifications=1 allowlist=[id.spike.bankalpha]`.
+
+Cold-start simulation (app force-stopped; notification removed by force-stop; draft still in prefs; launched with explicit draftId intent): prefill displayed from SharedPreferences draft (`d-myaqpl8g-2`, same synthetic fields). This proves draft survives process death and can be rendered by explicit draftId intent; it is **not** a real notification shade tap after force-stop because force-stop removed the notification.
+
+### 9.4 Task 1 / Task 3 evidence matrix
+
+| Item | Status | Evidence / caveat |
+|---|---|---|
+| Task 1 Step 2: tap-to-prefilled-form chain | **Partial (standalone spike)** | Synthetic sender -> listener -> allowlist filter -> parse -> draft store -> own notification -> explicit intent to MainActivity with draftId-only extras -> prefill shown (warm + cold-start explicit intent). **Not verified:** real Verdant AddTransaction form prefill, Expo bridge/module, App Lock overlay in real Verdant app, real notification shade tap gesture on device UI. |
+| Task 1 Step 3: permission funnel | **Partial** | `POST_NOTIFICATIONS` granted via `adb shell pm grant ... android.permission.POST_NOTIFICATIONS` (both apps). Listener enabled via `adb shell cmd notification allow_listener dev.blly.verdant.notifspike/dev.blly.verdant.notifspike.SpikeNotificationListenerService 0` then confirmed present in `settings get secure enabled_notification_listeners`. Settings action `android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS` exists in app. `disallow_listener` (without user id) removed component; MainActivity `onResume` detected listener disabled and cleared drafts. **Caveats:** `allow_listener`/`disallow_listener` user-id behavior was inconsistent on this device (user 0 worked for allow in one run but not disallow in one run; no-user-id worked for both in final runs). No system wording transcript captured, no comprehension/usability study, no OEM battery-killer test. |
+| Task 3 Step 1: own notification behavior | **Partial (standalone spike)** | Generic channel/content/visibility/secret/publicVersion/actions/extras/explicit PendingIntents verified in dumpsys. Update in place used same notificationId and gained `ONLY_ALERT_ONCE|AUTO_CANCEL`. **Not verified:** real swipe/Clear All gesture; real bank notification stacking next to actual bank app; lock-screen visual on secure lock screen; Verdant form. |
+| Task 3 Step 2: dedupe & expiry | **Partial** | Same notification key update in place: same draftId `d-myaqs7a0-3` updated amount 25000 -> 30000 (`action=update`, same notificationId 1756257687, expiresAt extended). Repost dedupe: different notification key, same structured content within 10s => `draft_deduped reason=repost_window` and only 1 draft stored. Group collapse: `draft_deduped reason=group_key` observed, but a quick sequence produced two same-group drafts due to spike implementation limitation when representative's notificationKeyHash was rewritten (recorded limitation, not production claim). TTL expiry: expired draft (`expiresAt=1000`) was cleaned on next app start after process restart. Orphan cleanup: draft survived force-stop while notification was removed; app start cleaned orphan (`orphan_draft_cleaned draftId=d-myaqpl8g-2` / post-reboot `d-myaqyu73-3`). Reboot: own notification did not survive reboot, draft did survive in SharedPreferences, app launch cleaned orphan. |
+| Task 3 Step 3: wallet mapping stub | **Done (offline, earlier)** | See §8; no device test needed. |
+
+### 9.5 Additional checks
+
+- **Non-allowlisted shell post test:** not run as a separate command; non-allowlisted real packages (`com.internet.speed.meter.lite`, `com.twitter.android`) were observed being dropped by the listener. A `cmd notification post` would come from shell/system package and would also be non-allowlisted by design.
+- **Ignore action:** `QuickInsertActionReceiver` received `ACTION_IGNORE` for shown draft, draft removed, own notification canceled (log: `receiver action=...IGNORE ... existed=true`, prefs became empty).
+- **Dismiss/deleteIntent simulation:** `ACTION_DISMISS` delivered via in-app simulated broadcast to receiver removed draft and canceled notification. Real swipe/Clear All gesture not automated; deleteIntent wiring confirmed by dumpsys.
+- **Listener revoke race observation:** after `disallow_listener`, `onListenerDisconnected` logged `enabled=true` / `listener_disconnected_temporary_no_clear` (timing/race reading settings). MainActivity `onResume` then detected disabled listener and cleared drafts (`drafts_v1=[]`). Cleanup is effective on app resume but disconnect-callback revocation detection is racy in this spike implementation.
+- **Auto-cancel/click safety:** service ignores `REASON_CLICK` removals to avoid deleting draft before prefill is shown; content-intent autoCancel does not trigger deleteIntent by design.
+
+### 9.6 Not verified / blocked / follow-up
+
+- Real Verdant app integration (Expo module bridge, AddTransaction prefill route/store wiring, App Lock overlay with real form, backup exclusion in Verdant manifest).
+- Real notification shade tap gesture capture (we used explicit intent equivalent).
+- Real swipe/Clear All gesture and post-OEM-clear-all behavior.
+- `deleteIntent` delivery after reboot (reboot removed notification before manual dismissal).
+- OEM battery killer / background restrictions / aggressive OEM profile.
+- System permission wording transcript / comprehension-usability study.
+- Group-collapse implementation bug: representative update rewrote notificationKeyHash, allowing a re-delivered original group member to be recreated in a quick sequence; needs fix before production.
+- `onListenerDisconnected` revocation check race (settings read showed enabled during disconnect) — rely on onResume/explicit settings check; harden before production.
+- No reboot will be repeated (USB tethering constraint from user instruction).
