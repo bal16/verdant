@@ -23,9 +23,6 @@ internal object OwnNotificationHelper {
   private const val TITLE = "Transaction detected"
   private const val BODY = "Tap to review and fill the form. Nothing is saved automatically."
 
-  private const val TARGET_PACKAGE = "dev.blly.verdant"
-  private const val TARGET_ACTIVITY = "dev.blly.verdant.MainActivity"
-
   fun ensureChannel(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -144,8 +141,10 @@ internal object OwnNotificationHelper {
   }
 
   private fun contentPendingIntent(context: Context, draftId: String): PendingIntent {
+    val component = context.packageManager.getLaunchIntentForPackage(context.packageName)?.component
+      ?: ComponentName(context.packageName, "dev.blly.verdant.MainActivity")
     val intent = Intent(ACTION_OPEN).apply {
-      component = ComponentName(TARGET_PACKAGE, TARGET_ACTIVITY)
+      setComponent(component)
       putExtra(EXTRA_DRAFT_ID, draftId)
       // Explicit component only; no amount/merchant/raw text.
       flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
