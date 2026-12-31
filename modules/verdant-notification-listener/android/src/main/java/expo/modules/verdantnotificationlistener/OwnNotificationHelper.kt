@@ -14,7 +14,6 @@ internal object OwnNotificationHelper {
   private const val CHANNEL_NAME = "Transaction drafts"
   private const val CHANNEL_DESC = "Quiet reminders to review a detected transaction. No details are shown."
 
-  const val ACTION_OPEN = "dev.blly.verdant.quickinsert.action.OPEN"
   const val ACTION_IGNORE = "dev.blly.verdant.quickinsert.action.IGNORE"
   const val ACTION_DISMISS = "dev.blly.verdant.quickinsert.action.DISMISS"
   const val EXTRA_DRAFT_ID = "draftId"
@@ -143,10 +142,11 @@ internal object OwnNotificationHelper {
   private fun contentPendingIntent(context: Context, draftId: String): PendingIntent {
     val component = context.packageManager.getLaunchIntentForPackage(context.packageName)?.component
       ?: ComponentName(context.packageName, "dev.blly.verdant.MainActivity")
-    val intent = Intent(ACTION_OPEN).apply {
+    val data = android.net.Uri.parse("verdant://add-transaction?draftId=${android.net.Uri.encode(draftId)}")
+    val intent = Intent(Intent.ACTION_VIEW, data).apply {
       setComponent(component)
       putExtra(EXTRA_DRAFT_ID, draftId)
-      // Explicit component only; no amount/merchant/raw text.
+      // Explicit component only; deep link and extras carry only the draft ID.
       flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }
     return PendingIntent.getActivity(
