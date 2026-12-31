@@ -100,6 +100,18 @@ function AppLockGate({ children }: { children: React.ReactNode }) {
     };
   }, [hasHydrated, isEnabled, setIsAppLockEnabled]);
 
+  // Fallback: never leave the gate unresolved forever (e.g. settings hydration
+  // stalls). Mirrors the RootLayout splash fallback; after this the previous
+  // visible-app behavior applies instead of a permanent blank screen.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (!coldStartCheckedRef.current) {
+        setIsLockResolved(true);
+      }
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, []);
+
   // Background → active locks again if enabled + has PIN (ignores inactive → active from OS biometric dialogs)
   useEffect(() => {
     if (Platform.OS === "web") return;
@@ -122,15 +134,20 @@ function AppLockGate({ children }: { children: React.ReactNode }) {
           // so the mirror effect would not rerun to restore it).
           setIsAppLockResolved(true);
         } else {
+          // Lock synchronously before the async PIN recheck so the main UI
+          // never flashes on resume; the recheck below only unlocks again on
+          // the no-PIN edge (cold start already disables lock in that case).
+          setIsLocked(true);
           try {
             const exists = await hasPin();
-            if (exists) setIsLocked(true);
+            if (!exists) setIsLocked(false);
             // Direct store write on every settle path: on the
             // no-PIN path local state does not change, so the
             // mirror effect alone would leave resolved=false.
             setIsAppLockResolved(true);
           } catch (err) {
             appLockLogger.warn("Failed to check PIN on app active", { err, cause: err });
+            setIsLocked(false);
             setIsAppLockResolved(true);
           }
         }
@@ -145,7 +162,9 @@ function AppLockGate({ children }: { children: React.ReactNode }) {
 
   return (
     <View style={{ flex: 1 }}>
-      {children}
+      {/* Hold children until the cold-start lock check resolves, otherwise the
+          main UI flashes before AppLockScreen overlays it. */}
+      {isLockResolved ? children : <View style={{ flex: 1 }} />}
       {isLocked && <AppLockScreen onUnlock={handleUnlock} />}
     </View>
   );
