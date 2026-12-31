@@ -47,12 +47,11 @@ const NEGATIVE_GUARDS: readonly { reason: RejectReason; pattern: RegExp }[] = [
   {
     reason: "login_security",
     pattern:
-      /\b(?:login|sign[- ]?in|security alert|notifikasi keamanan|peringatan|bukan (?:anda|you)|not you|reset your password|amankan akun|password|perangkat baru|new device|batas transfer harian|diubah)\b/i,
+      /\b(?:login|sign[- ]?in|security alert|notifikasi keamanan|peringatan keamanan|bukan (?:anda|you)|not you|reset your password|amankan akun|password|perangkat baru|new device|batas transfer harian|diubah)\b/i,
   },
   {
     reason: "promo",
-    pattern:
-      /\b(?:promo|promosi|cashback|voucher|diskon|rewards|selamat|penawaran|offer|earn \d+%)\b/i,
+    pattern: /\b(?:promo|promosi|cashback|voucher|diskon|penawaran|offer|earn \d+%)\b/i,
   },
   // Must precede success detection: "berhasil dibuat, namun ... GAGAL" is a failure.
   {
@@ -65,13 +64,13 @@ const NEGATIVE_GUARDS: readonly { reason: RejectReason; pattern: RegExp }[] = [
   {
     reason: "request_money",
     pattern:
-      /\b(?:permintaan uang|minta uang|payment request|money request|asks for|approve to pay|approve|persetujuan anda|setujui)\b/i,
+      /\b(?:permintaan uang|minta uang|payment request|money request|asks for|approve to pay|persetujuan anda|setujui)\b/i,
   },
   // Bill/autopay reminders are scheduled future debits, not settled transactions.
   {
     reason: "bill_reminder",
     pattern:
-      /\b(?:pengingat tagihan|jatuh tempo|autodebit|autopay|scheduled|tagihan|langganan|subscription|bill reminder|upcoming bill)\b/i,
+      /\b(?:pengingat tagihan|jatuh tempo|autodebit|autopay|scheduled|bill reminder|upcoming bill)\b/i,
   },
   {
     reason: "pending",
@@ -81,7 +80,7 @@ const NEGATIVE_GUARDS: readonly { reason: RejectReason; pattern: RegExp }[] = [
   {
     reason: "balance_reminder",
     pattern:
-      /\b(?:saldo[^.!?]*saat ini|jaga saldo|saldo minimal|saldo anda|low balance|account balance|top up|balance alert|balance reminder)\b/i,
+      /\b(?:saldo[^.!?]*saat ini|jaga saldo|saldo minimal|low balance|account balance|balance alert|balance reminder)\b/i,
   },
   {
     reason: "summary_or_group",
@@ -112,7 +111,7 @@ const LIMIT_CONTEXT = /\b(?:batas|limit)\b/i;
 const INCOME_MARKER =
   /\b(?:dana masuk|transfer masuk|uang masuk|transfer dari|transfer from|masuk(?!\s+ke\s+(?:saldo|rekening))|diterima|terima|refund|deposit|credit(?:ed)?|received?|kredit|incoming|penerimaan)\b/gi;
 const EXPENSE_MARKER =
-  /\b(?:pembayaran|bayar|terbayar|payment|paid|debit(?:ed)?|kirim|terkirim|qris|purchase(?:d)?|spend|withdrawn|withdrawal|pengeluaran|belanja|outgoing|transfer\b(?!\s+(?:masuk|dari|from)))/gi;
+  /\b(?:pembayaran|bayar|terbayar|payment|paid|debit(?:ed)?|kirim|terkirim|qris|purchase(?:d)?|spend|withdrawn|withdrawal|pengeluaran|belanja|outgoing|top[- ]?up|transfer\b(?!\s+(?:masuk|dari|from)))/gi;
 
 const MERCHANT_MARKER = /\b(?:di|ke|dari|at|from|to)\s+/gi;
 

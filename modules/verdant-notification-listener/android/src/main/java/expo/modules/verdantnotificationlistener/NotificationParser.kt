@@ -43,7 +43,7 @@ internal object NotificationParser {
   private val balanceContext = Regex("""\b(?:sisa saldo|available balance|new balance|saldo|balance|total(?!\s+debit)|sisa)\b""", RegexOption.IGNORE_CASE)
   private val limitContext = Regex("""\b(?:batas|limit)\b""", RegexOption.IGNORE_CASE)
   private val incomeMarker = Regex("""\b(?:dana masuk|transfer masuk|uang masuk|transfer dari|transfer from|masuk(?!\s+ke\s+(?:saldo|rekening))|diterima|terima|refund|deposit|credit(?:ed)?|received?|kredit|incoming|penerimaan)\b""", RegexOption.IGNORE_CASE)
-  private val expenseMarker = Regex("""\b(?:pembayaran|bayar|terbayar|payment|paid|debit(?:ed)?|kirim|terkirim|qris|purchase(?:d)?|spend|withdrawn|withdrawal|pengeluaran|belanja|outgoing|transfer\b(?!\s+(?:masuk|dari|from)))\b""", RegexOption.IGNORE_CASE)
+  private val expenseMarker = Regex("""\b(?:pembayaran|bayar|terbayar|payment|paid|debit(?:ed)?|kirim|terkirim|qris|purchase(?:d)?|spend|withdrawn|withdrawal|pengeluaran|belanja|outgoing|top[- ]?up|transfer\b(?!\s+(?:masuk|dari|from)))\b""", RegexOption.IGNORE_CASE)
   private val merchantMarker = Regex("""\b(?:di|ke|dari|at|from|to)\s+""", RegexOption.IGNORE_CASE)
   private val merchantStop = Regex("""\b(?:berhasil|gagal|diterima|diproses|dikirim|terbayar|terima kasih|telah|sudah|masuk|sukses|pada|dan|atau|dengan|untuk|yang|ke|dari|di|saldo|biaya|total|successful|succeeded|completed|processed|paid|credited|debited|received|was|were|has|have|on|in|at|from|to|for|including|termasuk|reference|ref|no|nomor)\b""", RegexOption.IGNORE_CASE)
   private val merchantPunct = Regex("""[.:;!?|(),\[\]]""")
@@ -55,13 +55,13 @@ internal object NotificationParser {
 
   private val negativeGuards = listOf(
     "otp" to Regex("""\b(?:otp|verification code|kode verifikasi|kode otentikasi|one[- ]time (?:code|password)|jangan bagikan kode|berlaku selama \d+ menit|valid for \d+ minutes)\b""", RegexOption.IGNORE_CASE),
-    "login_security" to Regex("""\b(?:login|sign[- ]?in|security alert|notifikasi keamanan|peringatan|bukan (?:anda|you)|not you|reset your password|amankan akun|password|perangkat baru|new device|batas transfer harian|diubah)\b""", RegexOption.IGNORE_CASE),
-    "promo" to Regex("""\b(?:promo|promosi|cashback|voucher|diskon|rewards|selamat|penawaran|offer|earn \d+%)\b""", RegexOption.IGNORE_CASE),
+    "login_security" to Regex("""\b(?:login|sign[- ]?in|security alert|notifikasi keamanan|peringatan keamanan|bukan (?:anda|you)|not you|reset your password|amankan akun|password|perangkat baru|new device|batas transfer harian|diubah)\b""", RegexOption.IGNORE_CASE),
+    "promo" to Regex("""\b(?:promo|promosi|cashback|voucher|diskon|penawaran|offer|earn \d+%)\b""", RegexOption.IGNORE_CASE),
     "failed" to Regex("""\b(?:gagal|failed|failure|declined|rejected|tidak berhasil|unsuccessful|dibatalkan|cancell?ed|no funds were debited)\b""", RegexOption.IGNORE_CASE),
-    "request_money" to Regex("""\b(?:permintaan uang|minta uang|payment request|money request|asks for|approve to pay|approve|persetujuan anda|setujui)\b""", RegexOption.IGNORE_CASE),
-    "bill_reminder" to Regex("""\b(?:pengingat tagihan|jatuh tempo|autodebit|autopay|scheduled|tagihan|langganan|subscription|bill reminder|upcoming bill)\b""", RegexOption.IGNORE_CASE),
+    "request_money" to Regex("""\b(?:permintaan uang|minta uang|payment request|money request|asks for|approve to pay|persetujuan anda|setujui)\b""", RegexOption.IGNORE_CASE),
+    "bill_reminder" to Regex("""\b(?:pengingat tagihan|jatuh tempo|autodebit|autopay|scheduled|bill reminder|upcoming bill)\b""", RegexOption.IGNORE_CASE),
     "pending" to Regex("""\b(?:sedang diproses|menunggu konfirmasi|menunggu persetujuan|pending|in progress|awaiting|tertunda|belum selesai)\b""", RegexOption.IGNORE_CASE),
-    "balance_reminder" to Regex("""\b(?:saldo[^.!?]*saat ini|jaga saldo|saldo minimal|saldo anda|low balance|account balance|top up|balance alert|balance reminder)\b""", RegexOption.IGNORE_CASE),
+    "balance_reminder" to Regex("""\b(?:saldo[^.!?]*saat ini|jaga saldo|saldo minimal|low balance|account balance|balance alert|balance reminder)\b""", RegexOption.IGNORE_CASE),
     "summary_or_group" to Regex("""\b(?:ringkasan|daily summary|total pengeluaran|total debits|total credits|notifikasi baru|buka aplikasi|ketuk untuk lihat|\d+\s+notifikasi|\d+\s+transactions?)\b""", RegexOption.IGNORE_CASE),
   )
 

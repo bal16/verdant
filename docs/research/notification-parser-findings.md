@@ -130,3 +130,17 @@ Command: `pnpm exec tsx modules/verdant-notification-listener/src/score.ts` (exi
 - **Date policy:** `transactionDate` is set to `postTime` (epoch ms); in-message date/time strings are ignored. Timezone/DST correctness against real settlement timestamps is not evaluated by this corpus.
 - **No device runtime yet:** no Android listener, bridge, permission flow, or UI was built or tested in this task. All numbers above are from offline execution of the TypeScript parser; nothing here claims on-device behavior, latency, or bridge safety.
 - **Spike-only scope:** no production database schema, UI, draft lifecycle, or concurrency behavior was changed. If this feature proceeds to production, the privacy controls in §1 — especially native allowlist filtering and guaranteed raw-payload redaction, or moving parsing into Kotlin — are prerequisites.
+
+## 6. Hardening pass: tighter negative guards + synthetic regression suite (2026-12-31)
+
+Frozen corpus v1.0 was **not modified**; its score remains 100% (44/44 positives exact, 0/36 negative false positives, `TOTAL FAILURES: 0`).
+
+- **Guard tightening (TS + Kotlin parser parity):** removed overly broad bare tokens that false-reject genuine success notifications while keeping genuine reminder/security/request/promo rejections:
+  - `login_security`: bare `peringatan` replaced with `peringatan keamanan`.
+  - `promo`: bare `selamat`, `rewards` removed (voucher/diskon/cashback/earn still reject).
+  - `request_money`: bare `approve` removed; `approve to pay`, `payment request`, etc. remain.
+  - `bill_reminder`: bare `tagihan`, `langganan`, `subscription` removed; reminder phrases (`pengingat tagihan`, `jatuh tempo`, `autodebit`, `autopay`, `scheduled`) remain.
+  - `balance_reminder`: bare `top up`, `saldo anda` removed; low-balance/balance-alert/`saldo ... saat ini` remain.
+  - Direction: added `top[- ]?up` as an expense marker so successful top-up notifications can produce an expense draft.
+- **New synthetic regression suite:** `modules/verdant-notification-listener/src/parser-hardening.test.ts` (7 tests) covers successful payment with `Peringatan:` prefix, subscription payments ID/EN, bill payment containing `tagihan`, top-up expense, and continues to reject bill/balance reminders, money requests, security alerts, and promos. All 7 pass.
+- **Honest limits:** this is a synthetic regression suite derived during hardening, not a real-bank held-out corpus; real sender samples, language variation, and device validation of the Kotlin parser still need a separate held-out pass before production. Device was not re-tested in this non-device pass; Kotlin compilation is verified by the Android build.
