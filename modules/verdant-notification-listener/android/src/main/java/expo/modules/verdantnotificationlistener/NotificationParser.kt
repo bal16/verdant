@@ -70,7 +70,7 @@ internal object NotificationParser {
     val safePkg = pkg.trim()
     if (safePkg.isEmpty()) return ParseResult.Reject("unsupported_format")
     if (postTime < 0L) return ParseResult.Reject("unsupported_format")
-    val combined = "$title\n$text".trim()
+    val combined = "$title. $text".trim()
     if (combined.isEmpty()) return ParseResult.Reject("missing_amount")
 
     if (pipeFormat.containsMatchIn(combined) || abbreviatedAmount.containsMatchIn(combined)) {

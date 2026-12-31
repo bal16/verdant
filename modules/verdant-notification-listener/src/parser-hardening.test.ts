@@ -164,6 +164,33 @@ describe("parser hardening synthetic regressions", () => {
     assert.equal(result.merchant, "Pengirim Sintetis");
   });
 
+  it("parses a ShopeePay incoming balance notification with the sender as merchant", () => {
+    // Synthetic generalized version of a "Saldo ShopeePay Diterima" push pattern.
+    const result = parseNotification(
+      "com.shopeepay.id",
+      "Saldo ShopeePay Diterima",
+      "Rp25.000 telah diterima dari Pengirim Sintetis. Klik untuk cek rinciannya.",
+      POST_TIME,
+    );
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.type, "income");
+    assert.equal(result.amount, 25_000);
+    assert.equal(result.merchant, "Pengirim Sintetis");
+  });
+
+  it("abstains on a generic ShopeePay payment that repeats the amount in title and body", () => {
+    // Identical title/body amounts are one amount (not ambiguous); no merchant follows.
+    const result = parseNotification(
+      "com.shopeepay.id",
+      "Pembayaran sebesar Rp48.500 berhasil",
+      "Pembayaran sebesar Rp48.500 dengan ShopeePay telah berhasil.",
+      POST_TIME,
+    );
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.equal(result.reason, "missing_merchant");
+  });
+
   it("still rejects genuine bill and balance reminders", () => {
     const bill = parseNotification(
       "id.spike.ewalletgamma",

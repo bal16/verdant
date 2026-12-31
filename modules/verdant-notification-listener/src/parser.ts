@@ -367,7 +367,11 @@ export function parseNotification(
   if (primaries.length === 0) {
     return reject("missing_amount");
   }
-  if (primaries.length > 1 || primaries.some((a) => a.fraction !== 0 || a.value <= 0)) {
+  // Identical amounts repeated in title+body (e.g. ShopeePay) are one amount.
+  const distinctPrimaries = [
+    ...new Map(primaries.map((a) => [`${a.value}/${a.fraction}`, a])).values(),
+  ];
+  if (distinctPrimaries.length > 1 || primaries.some((a) => a.fraction !== 0 || a.value <= 0)) {
     return reject("ambiguous_amount");
   }
   const primary = primaries[0];
