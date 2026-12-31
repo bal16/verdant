@@ -112,7 +112,7 @@ const DEDUCTION_CONTEXT = /\b(?:terpotong|dipotong|potongan|debit)\b/i;
 // Credit and debit direction evidence. "Transfer masuk/dari/from" is credit,
 // not debit; "masuk ke saldo/rekening" is a destination phrase, not credit.
 const INCOME_MARKER =
-  /\b(?:dana masuk|transfer masuk|uang masuk|money in|transfer dari|transfer from|masuk(?!\s+ke\s+(?:saldo|rekening))|diterima|terima|refund|deposit|credit(?:ed)?|received?|kredit|incoming|penerimaan)\b/gi;
+  /\b(?:dana masuk|transfer masuk|uang masuk|money in|transfer dari|transfer from|masuk(?!\s+ke\s+saldo\b)|diterima|terima|refund|deposit|credit(?:ed)?|received?|kredit|incoming|penerimaan)\b/gi;
 const EXPENSE_MARKER =
   /\b(?:pembayaran|bayar|terbayar|dibayar|membayar|payment|paid|debit(?:ed)?|kirim|terkirim|terpotong|dipotong|keluar|pembelian|charges?|qris|purchase(?:d)?|spend|withdrawn|withdrawal|pengeluaran|belanja|outgoing|top[- ]?up|(?<!incoming\s)transfer\b(?!\s+(?:masuk|dari|from)))/gi;
 
@@ -294,6 +294,7 @@ function extractMerchant(title: string, text: string): MerchantCandidate | null 
       if (
         name.length < 2 ||
         /^\d/.test(name) ||
+        /\d{8,}/.test(name) ||
         /\d{1,2}:\d{2}/.test(name) ||
         NON_MERCHANT_PHRASES.has(name.toLowerCase())
       ) {

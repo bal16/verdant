@@ -81,6 +81,27 @@ describe("parser hardening synthetic regressions", () => {
     assert.equal(result.merchant, "Dompet Gamma");
   });
 
+  it("abstains on BRImo account debit/credit notifications without a merchant", () => {
+    // Synthetic redacted version of a real BRImo push pattern (account/phone changed).
+    const debit = parseNotification(
+      "id.co.bri.brimo",
+      "BRImo",
+      "Sobat BRI! Dana Rp1.500 keluar dari rekening 348500000000001 pada 25/07/2026 06:40:48 KET.628500000000(2SMS) 19/07/2026-20/07/2026",
+      POST_TIME,
+    );
+    assert.equal(debit.ok, false);
+    if (!debit.ok) assert.equal(debit.reason, "missing_merchant");
+
+    const credit = parseNotification(
+      "id.co.bri.brimo",
+      "BRImo",
+      "Sobat BRI! Dana Rp10.130 masuk ke rekening 348500000000001 pada 19/07/2023 16:16:19 KET.:NBMB",
+      POST_TIME,
+    );
+    assert.equal(credit.ok, false);
+    if (!credit.ok) assert.equal(credit.reason, "missing_merchant");
+  });
+
   it("still rejects genuine bill and balance reminders", () => {
     const bill = parseNotification(
       "id.spike.ewalletgamma",

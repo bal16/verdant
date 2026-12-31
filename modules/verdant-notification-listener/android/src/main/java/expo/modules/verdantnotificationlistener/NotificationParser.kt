@@ -43,7 +43,7 @@ internal object NotificationParser {
   private val balanceContext = Regex("""\b(?:sisa saldo|available balance|new balance|saldo|balance|total(?!\s+debit)|sisa)\b""", RegexOption.IGNORE_CASE)
   private val deductionContext = Regex("""\b(?:terpotong|dipotong|potongan|debit)\b""", RegexOption.IGNORE_CASE)
   private val limitContext = Regex("""\b(?:batas|limit)\b""", RegexOption.IGNORE_CASE)
-  private val incomeMarker = Regex("""\b(?:dana masuk|transfer masuk|uang masuk|money in|transfer dari|transfer from|masuk(?!\s+ke\s+(?:saldo|rekening))|diterima|terima|refund|deposit|credit(?:ed)?|received?|kredit|incoming|penerimaan)\b""", RegexOption.IGNORE_CASE)
+  private val incomeMarker = Regex("""\b(?:dana masuk|transfer masuk|uang masuk|money in|transfer dari|transfer from|masuk(?!\s+ke\s+saldo\b)|diterima|terima|refund|deposit|credit(?:ed)?|received?|kredit|incoming|penerimaan)\b""", RegexOption.IGNORE_CASE)
   private val expenseMarker = Regex("""\b(?:pembayaran|bayar|terbayar|dibayar|membayar|payment|paid|debit(?:ed)?|kirim|terkirim|terpotong|dipotong|keluar|pembelian|charges?|qris|purchase(?:d)?|spend|withdrawn|withdrawal|pengeluaran|belanja|outgoing|top[- ]?up|(?<!incoming\s)transfer\b(?!\s+(?:masuk|dari|from)))\b""", RegexOption.IGNORE_CASE)
   private val merchantMarker = Regex("""\b(?:di|ke|dari|kepada|untuk|at|from|to|for)\s+""", RegexOption.IGNORE_CASE)
   private val merchantStop = Regex("""\b(?:berhasil|gagal|diterima|diproses|dikirim|terbayar|terima kasih|telah|sudah|masuk|sukses|selesai|pada|dan|atau|dengan|untuk|yang|ke|dari|di|saldo|biaya|total|successful|succeeded|completed|processed|paid|credited|debited|received|was|were|has|have|on|in|at|from|to|for|including|termasuk|reference|ref|no|nomor)\b""", RegexOption.IGNORE_CASE)
@@ -242,6 +242,7 @@ internal object NotificationParser {
       val name = trimMerchant(rest) ?: continue
       val normalized = name.trim().lowercase().replace(Regex("""\s+"""), " ")
       if (normalized.isEmpty()) continue
+      if (Regex("""\d{8,}""").containsMatchIn(normalized)) continue
       if (normalized in nonMerchantPhrases) continue
       if (normalized == "transfer" || normalized == "payment") continue
       return MerchantCandidate(name = name.trim(), marker = marker, source = source)
