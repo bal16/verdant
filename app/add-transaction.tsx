@@ -1,5 +1,5 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
@@ -41,6 +41,7 @@ interface TypeChipOption {
 export default function AddTransactionScreen() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ draftId?: string }>();
+  const router = useRouter();
   const draftId = typeof params.draftId === "string" ? params.draftId : undefined;
   const pendingDraft = useNotificationDraftStore((s) => s.pendingDraft);
   const prefillDraft = useMemo(() => {
@@ -332,7 +333,18 @@ export default function AddTransactionScreen() {
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-col items-stretch gap-2">
             <AlertDialogCancel
-              onPress={() => actions.setDuplicateAlertOpen(false)}
+              onPress={() => {
+                actions.setDuplicateAlertOpen(false);
+                if (firstDuplicate) {
+                  router.push({
+                    pathname: "/(tabs)/transactions",
+                    params: {
+                      reviewQuery: firstDuplicate.notes?.trim() ?? "",
+                      reviewDate: String(new Date(firstDuplicate.transactionDate).getTime()),
+                    },
+                  });
+                }
+              }}
               className="w-full"
             >
               {t("quick_insert_duplicate_review")}
