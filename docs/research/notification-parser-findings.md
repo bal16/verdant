@@ -144,3 +144,12 @@ Frozen corpus v1.0 was **not modified**; its score remains 100% (44/44 positives
   - Direction: added `top[- ]?up` as an expense marker so successful top-up notifications can produce an expense draft.
 - **New synthetic regression suite:** `modules/verdant-notification-listener/src/parser-hardening.test.ts` (7 tests) covers successful payment with `Peringatan:` prefix, subscription payments ID/EN, bill payment containing `tagihan`, top-up expense, and continues to reject bill/balance reminders, money requests, security alerts, and promos. All 7 pass.
 - **Honest limits:** this is a synthetic regression suite derived during hardening, not a real-bank held-out corpus; real sender samples, language variation, and device validation of the Kotlin parser still need a separate held-out pass before production. Device was not re-tested in this non-device pass; Kotlin compilation is verified by the Android build.
+
+### 6.1 Kotlin parser offline parity tests (2026-12-31)
+
+- Added `modules/verdant-notification-listener/android/src/test/java/expo/modules/verdantnotificationlistener/NotificationParserTest.kt` with two JUnit tests:
+  - representative slice of frozen synthetic corpus v1.0: 8 positives (2 per fictional family) + 14 negatives (one per reject reason);
+  - the synthetic hardening regressions (peringatan prefix, langganan/subscription, tagihan, top up, bill/balance/request rejections).
+- Added `testImplementation "junit:junit:4.13.2"` to the module `build.gradle`; runs offline with `./gradlew :verdant-notification-listener:testDebugUnitTest --offline` and passes (2 tests, 0 failures).
+- The JVM test caught a real Kotlin/TS parity bug: `trimMerchant` checked `merchantStop` on every growing character prefix, so a merchant starting with "Toko" was cut at prefix "To" (matching `to`) and rejected as `missing_merchant`. Fixed by applying punctuation/currency boundary scanning first and `merchantStop` once on the completed segment, matching the TS implementation.
+- Not yet ported: all remaining frozen corpus cases on JVM (representative slice only), real/redacted bank corpus, and device re-verification of the Kotlin parser changes.

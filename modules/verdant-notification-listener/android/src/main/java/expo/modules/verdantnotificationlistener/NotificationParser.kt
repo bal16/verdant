@@ -248,31 +248,30 @@ internal object NotificationParser {
   }
 
   private fun trimMerchant(raw: String): String? {
-    val sb = StringBuilder()
+    var end = raw.length
     var i = 0
     while (i < raw.length) {
       val ch = raw[i]
       val tail = raw.substring(i)
-      if (merchantPunct.containsMatchIn(ch.toString())) break
+      if (merchantPunct.containsMatchIn(ch.toString())) {
+        end = i
+        break
+      }
       if (merchantTimeOrCurrency.containsMatchIn(tail.take(4)) && (tail.startsWith("Rp", true) || tail.startsWith("IDR", true) || ch.isDigit())) {
         // stop at currency/time markers
         val t = tail.takeWhile { !it.isWhitespace() }
-        if (Regex("""^(?:Rp|IDR)\b""", RegexOption.IGNORE_CASE).containsMatchIn(t) || Regex("""^\d{1,2}[/:]\d{1,2}""").containsMatchIn(t)) break
-      }
-      sb.append(ch)
-      val current = sb.toString()
-      val stopMatch = merchantStop.find(current)
-      if (stopMatch != null) {
-        val cut = current.substring(0, stopMatch.range.first).trim()
-        return cut.ifEmpty { null }
+        if (Regex("""^(?:Rp|IDR)\b""", RegexOption.IGNORE_CASE).containsMatchIn(t) || Regex("""^\d{1,2}[/:]\d{1,2}""").containsMatchIn(t)) {
+          end = i
+          break
+        }
       }
       i++
     }
-    val cleaned = sb.toString().trim().trimEnd('.', ',', '!', ':', ';')
-    val cutByStop = merchantStop.find(cleaned)?.let { cleaned.substring(0, it.range.first).trim() } ?: cleaned
-    if (cutByStop.isBlank()) return null
-    // Avoid overly long captures
-    val finalValue = cutByStop.trim()
+    val segment = raw.substring(0, end).trim().trimEnd('.', ',', '!', ':', ';')
+    if (segment.isBlank()) return null
+    val stopMatch = merchantStop.find(segment)
+    val finalValue = (if (stopMatch != null) segment.substring(0, stopMatch.range.first) else segment).trim()
+    if (finalValue.isBlank()) return null
     if (finalValue.length > 60) return null
     if (finalValue.all { !it.isLetterOrDigit() }) return null
     return finalValue
