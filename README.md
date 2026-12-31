@@ -12,6 +12,15 @@
 
 Offline-first personal finance tracker for Android and iOS. Wallets, transactions, budgets, and categories live in a local SQLite database on the device. There is no account requirement and no network dependency for core tracking; backup and restore use a local JSON sync file that the user controls.
 
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522dev.blly.verdant%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fbal16%252Fverdant%2522%252C%2522author%2522%253A%2522bal16%2522%252C%2522name%2522%253A%2522Verdant%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522%255Everdant-%255B0-9%255D%252B%255C%255C%255C%255C.%255B0-9%255D%252B%255C%255C%255C%255C.%255B0-9%255D%252B%2528-rc%255C%255C%255C%255C.%255B0-9%255D%252B%2529%253F%255C%255C%255C%255C.apk%2524%255C%2522%257D%2522%257D"><img src="./docs/assets/obtainium-badge.png" alt="Get it on Obtainium" width="161" /></a>
+
+## Download & updates
+
+Verdant for Android is distributed as a sideloaded APK from GitHub Releases (there is no Play Store listing yet).
+
+- **GitHub Releases (manual):** download `verdant-<version>.apk` from the [latest release](https://github.com/bal16/verdant/releases/latest), optionally verify it with `sha256sum -c SHA256SUMS`, then install it (your browser or file manager needs install permission). Repeat manually for every update.
+- **Obtainium (automatic updates):** tap the badge above to open Obtainium with Verdant pre-filled — including a filter that only accepts signed release APKs, never debug builds. Confirm once, and Obtainium tracks new releases for you. [Obtainium](https://github.com/ImranR98/Obtainium) must be installed first; without it, the redirect page offers a download link.
+
 ## How it works
 
 Three design choices shape most of the codebase, and they are worth knowing before reading the code:

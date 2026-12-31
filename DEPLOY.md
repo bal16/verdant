@@ -167,3 +167,30 @@ mv build-<timestamp>.apk builds/verdant-prod.apk    # production profile
 - Cache: `/` `110G 97G 7G 94%` — perlu cleanup berkala (`~/.gradle 9.7G`, `~/.cache 6.5G`) jika Avail <5G
 
 Hapus `*.tar.gz`/`*.zip` di `~/App/android` (`326M`) dan APK lama di `builds/` yang sudah tidak dipakai untuk reclaim space.
+
+## Distribusi end-user: Obtainium
+
+Badge di README (`docs/assets/obtainium-badge.png`, disalin dari repo Obtainium `assets/graphics/badge_obtainium.png` — jangan hotlink) mengarah ke redirect resmi Obtainium:
+
+```text
+https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/<url-encoded JSON>
+```
+
+Config JSON yang di-prefill (di-encode penuh di URL pada badge README):
+
+```json
+{
+  "id": "dev.blly.verdant",
+  "url": "https://github.com/bal16/verdant",
+  "author": "bal16",
+  "name": "Verdant",
+  "additionalSettings": "{\"apkFilterRegEx\":\"^verdant-[0-9]+\\\\.[0-9]+\\\\.[0-9]+(-rc\\\\.[0-9]+)?\\\\.apk$\"}"
+}
+```
+
+Catatan:
+
+- Regex hanya menerima `verdant-<version>.apk` / `verdant-<version>-rc.N.apk` (signed release) dan menolak fallback `*-debug.apk`.
+- Klik badge membuka dialog konfirmasi Add App di Obtainium — bukan install otomatis penuh. Setelah user konfirmasi sekali, update berikutnya bisa otomatis dari Obtainium.
+- Prerelease (`-rc`) tetap perlu toggle include prereleases di pengaturan aplikasi Obtainium milik user; default-nya Obtainium hanya melacak rilis stabil.
+- Self-badge tidak perlu listing di direktori Obtainium. Redirect page pihak Obtainium membawa analytics/ad script — pilihan sadar untuk kemudahan link dari GitHub.
