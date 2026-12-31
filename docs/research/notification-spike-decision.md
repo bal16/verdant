@@ -1,8 +1,9 @@
 # Notification Quick-Insert — Spike Decision (Task 5)
 
 > **Date:** 2026-12-31 (desk synthesis; no new device tests).  
-> **Status:** Spike evidence synthesis complete. **Production gate: NOT MET.** No production feature committed.  
-> **Scope:** Android-only notification quick-insert spike (`dev.blly.verdant.notifspike` standalone + synthetic sender), evaluated against [spec §8 gate](../superpowers/specs/2026-12-16-notification-quick-insert-research-design.md#8-gerbang-keputusan-go--no-go).  
+> **Status:** Spike evidence synthesis complete. **Production gate: NOT MET.** No production feature committed. **Owner decision (2026-12-31): Android-only accepted; conditional prototype continuation approved (limited Android opt-in, subset of senders, current GitHub Releases sideload channel); production GO still not granted.**
+
+> **Scope:** Android-only notification quick-insert spike (`dev.blly.verdant.notifspike` standalone + synthetic sender), evaluated against [spec §8 gate](../superpowers/specs/2026-12-16-notification-quick-insert-research-design.md#8-gerbang-keputusan-go--no-go).
 > **Evidence inputs (repo):** [notification-distribution-findings.md](./notification-distribution-findings.md) (Task 0), [notification-platform-findings.md](./notification-platform-findings.md) §8–§9 (Task 1/3), [notification-parser-findings.md](./notification-parser-findings.md) (Task 2), [notification-ux-results.md](./notification-ux-results.md) (Task 4), [notification-corpus.md](./notification-corpus.md), [plan](../superpowers/plans/2026-12-16-notification-spike-research.md).
 
 ## 1. Executive summary & recommendation
@@ -14,6 +15,13 @@
 **Why not STOP:** deterministic offline parser scored 0 false positives / 0 field mismatches on the frozen negative+positive synthetic corpus; standalone device proof shows native allowlist drop before parse/store, private draft storage with structured fields/hashes only (no raw text), TTL/cleanup controls, draftId-only notification extras/PendingIntent, generic/secret/silent own notification, real shade tap delivered prefill on Pixel 6a (~165ms tap→prefill), and a duplicate-warning guard prototype behaved as designed. The core chain is technically plausible; the missing evidence is product/policy/integration/human validation.
 
 **Conditional path (only if owner explicitly opts in):** continue as Android opt-in prototype for a *small subset of proven sender templates* (allowlisted packages), local-only, manual-entry fallback preserved, with the prerequisites in §6 completed before any production go/no-go review.
+
+### 1.1 Owner decision recorded (2026-12-31)
+
+- Owner explicitly accepted the **Android-only** limitation ("untuk issue kalau fitur ini android only saya tidak masalah") and directed work to continue along the conditional prototype path.
+- Distribution remains the current **GitHub Releases sideload APK** channel; Play Store remains undecided and is not assumed.
+- This satisfies only the Android-only acceptance gate item. **Production GO is still NOT granted**: the remaining gate items in §6 (real sender corpus/held-out evaluation, Verdant integration end-to-end, human small-n study, privacy/backup/redaction verification, bug fixes) are still required before re-evaluating production.
+- Conditional workstreams were filed as GitHub issues (#3–#6) on 2026-12-31; they are prototype prerequisites, not a production commitment.
 
 ## 2. Evidence against spec §8 gate
 
