@@ -172,16 +172,28 @@ function RootStack() {
       <Stack.Screen
         name="wallets"
         options={{
-          presentation: "modal",
-          animation: "slide_from_bottom",
+          animation: "slide_from_right",
           gestureEnabled: true,
         }}
       />
       <Stack.Screen
         name="categories"
         options={{
-          presentation: "modal",
-          animation: "slide_from_bottom",
+          animation: "slide_from_right",
+          gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen
+        name="quick-insert"
+        options={{
+          animation: "slide_from_right",
+          gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen
+        name="backup-restore"
+        options={{
+          animation: "slide_from_right",
           gestureEnabled: true,
         }}
       />

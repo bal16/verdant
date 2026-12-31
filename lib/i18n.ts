@@ -156,6 +156,7 @@ const resources = {
       data_section: "Data",
       account_sync_section: "Account & sync",
       quick_insert_section: "Quick Insert (Android)",
+      quick_insert_settings_subtitle: "Notification access, allowed apps & privacy",
       quick_insert_listener_access: "Notification access",
       quick_insert_enabled: "Verdant can read notifications from selected apps",
       quick_insert_disabled: "Notification access is off",
@@ -182,6 +183,9 @@ const resources = {
         "No apps allowed yet. Quick Insert will not parse notifications until you add a package.",
       quick_insert_allowlist_invalid:
         "Package name was not accepted. Use a valid Android package name.",
+      quick_insert_wallet_mapping: "Wallet suggestion for this app",
+      quick_insert_wallet_default: "Default wallet",
+      quick_insert_wallet_empty: "Add a wallet in Manage Wallets to map one here.",
       quick_insert_disclosure_title: "Privacy & disclosure",
       quick_insert_disclosure_body:
         "Turn on Notification Quick Insert (Android only, optional). Verdant reads notifications only from bank/e-wallet apps you select to prefill a transaction draft. Verdant never auto-saves transactions. Notification text is not uploaded and is not stored; only the draft fields (amount, type, merchant, time) are kept temporarily on your device and deleted after you save, ignore, dismiss, or after a short timeout. Android’s Notification Access permission is powerful—other notifications may be technically visible to the service before filtering—so enable this only if you trust Verdant. You can turn it off anytime in Android Settings.",
@@ -517,6 +521,7 @@ const resources = {
       data_section: "Data",
       account_sync_section: "Akun & sinkronisasi",
       quick_insert_section: "Quick Insert (Android)",
+      quick_insert_settings_subtitle: "Akses notifikasi, aplikasi diizinkan & privasi",
       quick_insert_listener_access: "Akses notifikasi",
       quick_insert_enabled: "Verdant dapat membaca notifikasi dari aplikasi yang dipilih",
       quick_insert_disabled: "Akses notifikasi mati",
@@ -544,6 +549,9 @@ const resources = {
         "Belum ada aplikasi yang diizinkan. Quick Insert tidak akan memproses notifikasi sampai Anda menambah package.",
       quick_insert_allowlist_invalid:
         "Nama package tidak diterima. Gunakan nama package Android yang valid.",
+      quick_insert_wallet_mapping: "Saran dompet untuk aplikasi ini",
+      quick_insert_wallet_default: "Dompet default",
+      quick_insert_wallet_empty: "Tambahkan dompet di Kelola Dompet untuk memetakan di sini.",
       quick_insert_disclosure_title: "Privasi & disclosure",
       quick_insert_disclosure_body:
         "Aktifkan Quick Insert dari notifikasi (khusus Android, opsional). Verdant membaca notifikasi hanya dari aplikasi bank/e-wallet yang Anda pilih untuk mengisi draf transaksi. Verdant tidak pernah menyimpan transaksi otomatis. Teks notifikasi tidak dikirim ke server dan tidak disimpan; hanya field draf (nominal, jenis, merchant, waktu) disimpan sementara di perangkat Anda lalu dihapus setelah disimpan, diabaikan, ditutup, atau kedaluwarsa. Izin Akses Notifikasi Android bersifat sensitif—secara teknis notifikasi lain bisa terlihat oleh layanan sebelum disaring—jadi aktifkan hanya jika Anda percaya Verdant. Anda bisa mematikan kapan saja di Pengaturan Android.",

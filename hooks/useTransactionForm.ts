@@ -15,6 +15,7 @@ import { findPossibleDuplicateTransactions } from "@/services/transaction.servic
 import type { PossibleDuplicateTransaction } from "@/services/transaction.service";
 import { useCategoryStore } from "@/store/useCategoryStore";
 import { useNotificationDraftStore } from "@/store/useNotificationDraftStore";
+import { useNotificationWalletMapStore } from "@/store/useNotificationWalletMapStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
@@ -59,6 +60,7 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
   const displayCurrency = useSettingsStore((state) => state.displayCurrency);
   const exchangeRate = useSettingsStore((state) => state.exchangeRate);
   const clearPendingDraft = useNotificationDraftStore((state) => state.clearPendingDraft);
+  const walletMap = useNotificationWalletMapStore((state) => state.mapping);
 
   // --- Form state ---
   const [amount, setAmount] = useState("0");
@@ -88,16 +90,20 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
 
   const draftBaseline = useMemo(() => {
     if (!prefillDraft) return null;
+    const mappedWalletId = walletMap[prefillDraft.pkg];
+    const suggestedWalletId = wallets.some((wallet) => wallet.id === mappedWalletId)
+      ? mappedWalletId
+      : (wallets[0]?.id ?? "");
     return {
       amount: convertIdrToDisplay(prefillDraft.amount, displayCurrency, exchangeRate).toString(),
       notes: prefillDraft.merchant ?? "",
       transactionType: prefillDraft.type as TransactionType,
       selectedCategory: "",
-      selectedWalletId: wallets[0]?.id ?? "",
+      selectedWalletId: suggestedWalletId,
       targetWalletId: "",
       transactionDate: new Date(prefillDraft.transactionDate).getTime(),
     };
-  }, [prefillDraft, displayCurrency, exchangeRate, wallets]);
+  }, [prefillDraft, displayCurrency, exchangeRate, walletMap, wallets]);
 
   // Closing the screen throws away everything typed, so compare against the
   // values the screen opened with instead of "is the amount non-zero".
@@ -151,7 +157,12 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
       setAmount(displayAmount.toString());
       setTransactionType(prefillDraft.type);
       setSelectedCategory("");
-      setSelectedWalletId(wallets[0]?.id ?? "");
+      const mappedWalletId = walletMap[prefillDraft.pkg];
+      setSelectedWalletId(
+        wallets.some((wallet) => wallet.id === mappedWalletId)
+          ? mappedWalletId
+          : (wallets[0]?.id ?? ""),
+      );
       setTargetWalletId("");
       setNotes(prefillDraft.merchant || "");
       setTransactionDate(new Date(prefillDraft.transactionDate));
@@ -171,7 +182,15 @@ export function useTransactionForm(options: UseTransactionFormOptions = {}) {
     setTransactionType("expense");
     setTransactionDate(new Date());
     setAppliedDraftId(null);
-  }, [initialTransaction, prefillDraft, wallets, displayCurrency, exchangeRate, appliedDraftId]);
+  }, [
+    initialTransaction,
+    prefillDraft,
+    walletMap,
+    wallets,
+    displayCurrency,
+    exchangeRate,
+    appliedDraftId,
+  ]);
 
   // If draft arrives before wallets are loaded, fill default wallet once available.
   useEffect(() => {

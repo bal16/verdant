@@ -293,3 +293,9 @@ Cold-start simulation (app force-stopped; notification removed by force-stop; dr
 - **Real swipe dismiss (`deleteIntent`):** posted a synthetic debit, expanded the notification shade, swiped the `Transaction detected` notification away. Logcat showed `own_notification action=cancel` and `draft_removed_by_action action=dev.blly.verdant.quickinsert.action.DISMISS existed=true`; native draft store became `drafts_v1=[]`.
 - **Real Clear All (`deleteIntent`):** posted a new synthetic debit, expanded the shade, tapped **Clear all**. Logcat showed the same `ACTION_DISMISS` receiver path and `draft_removed_by_action ... existed=true`; draft store was empty afterward.
 - **Device state after tests:** variant still installed, listener enabled, allowlist `id.spike.bankalpha`, App Lock enabled on the variant with test PIN 1234, draft store empty. `dev.blly.verdant` remained v1.0.0 unchanged. Reboot/OEM clear-all behavior remains untested (reboot not performed due USB tethering constraint).
+
+### 11.1 Quick Insert screen & wallet mapping (2026-12-31)
+
+- Quick Insert settings moved out of the main Settings list into its own modal screen `app/quick-insert.tsx`, opened from a Settings row (`Platform.OS === "android"` only). The screen hosts the existing status/allowlist/disclosure section unchanged.
+- Added user-configurable package→wallet mapping on the Quick Insert screen: each allowlisted package shows a horizontal wallet selector (`Default wallet` or any existing wallet name). Mapping is stored locally via Zustand persist (`notification-wallet-map-storage`) as package→walletId; no raw notification text is stored. On draft prefill, `useTransactionForm` selects the mapped wallet when it still exists, otherwise falls back to the first wallet; user can still change it in the form.
+- Unit/quality checks remained green (78 tests, tsc, biome lint/format, lint 0 errors).
