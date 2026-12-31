@@ -278,8 +278,9 @@ internal object DraftStore {
 
   private fun load(context: Context): List<DraftRecord> {
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    val raw = prefs.getString(KEY_DRAFTS, null) ?: return emptyList()
+    val stored = prefs.getString(KEY_DRAFTS, null) ?: return emptyList()
     return try {
+      val raw = DraftCrypto.decrypt(stored)
       val arr = JSONArray(raw)
       (0 until arr.length()).mapNotNull { i ->
         val o = arr.optJSONObject(i) ?: return@mapNotNull null
@@ -293,9 +294,15 @@ internal object DraftStore {
   private fun save(context: Context, drafts: List<DraftRecord>) {
     val arr = JSONArray()
     drafts.forEach { arr.put(toJson(it)) }
+    val payload = try {
+      DraftCrypto.encrypt(arr.toString())
+    } catch (_: Throwable) {
+      SafeLog.w("draft_store_encrypt_failed")
+      return
+    }
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
       .edit()
-      .putString(KEY_DRAFTS, arr.toString())
+      .putString(KEY_DRAFTS, payload)
       .apply()
   }
 
