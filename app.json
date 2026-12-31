@@ -66,6 +66,7 @@
         }
       ],
       "expo-secure-store",
+      "./plugins/with-quick-insert-backup",
       "./plugins/with-r8"
     ],
     "experiments": {

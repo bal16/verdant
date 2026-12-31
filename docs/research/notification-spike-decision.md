@@ -120,6 +120,13 @@ Spec §8 (design): "akurasi nominal exact sangat tinggi pada corpus positif, nol
 11. **OEM/battery/reliability untested:** battery killer, work profile, low-RAM, aggressive OEMs, real background delivery (`platform §5, §9.6`).
 12. **Real shade gesture / UX on actual notifications untested at scale:** only one verified real tap proof in spike; no burst/grouped/banked-app-real-notification matrix.
 
+### 5.1 Prototype progress since decision (2026-12-31)
+
+- Integrated prototype wiring landed on the spike branch (variant `dev.blly.verdant.spike`): Expo native listener module, prefill route/form, real duplicate warning (Review existing / Save anyway / Discard), settings allowlist/status/disclosure UI; real-device smoke verified save, duplicate override, discard, and allowlist removal (§10 platform findings).
+- Draft SharedPreferences backup/device-transfer exclusion implemented via config plugin and APK-verified (`plugins/with-quick-insert-backup.js`; `@xml/verdant_backup_rules` / `@xml/verdant_data_extraction_rules`); see platform findings §11.
+- Prototype encryption-at-rest decision recorded: accept app-private unencrypted short-TTL draft prefs for prototype; Keystore-backed encryption or SQLCipher required before production. Crash-reporter audit: no crash/analytics SDK is currently installed; native logs use metadata-only `SafeLog`; if a reporter is added it must redact raw payloads and be re-verified.
+- Production gate still **NOT MET**: remaining blockers include real/redacted held-out bank corpus, human small-n comprehension/timing study, encryption/redaction implementation verification, wallet mapping UI, Review-existing navigation, App Lock device pass, and OEM behavior.
+
 ## 6. Recommendation & required next gate
 
 **Decision now:** **Defer production go/no-go. Conditional prototype continuation only.**
