@@ -52,12 +52,15 @@ export function ThemeProvider({
   const resolvedTheme: "light" | "dark" =
     effectiveTheme === "system" ? (systemScheme ?? "light") : effectiveTheme;
 
-  const applyTheme = useCallback((resolved: "light" | "dark") => {
+  const applyTheme = useCallback((resolved: "light" | "dark", followSystem = false) => {
     if (uniwindSetTheme) {
-      uniwindSetTheme(resolved);
+      uniwindSetTheme(followSystem ? "system" : resolved);
     } else {
       try {
-        Appearance.setColorScheme(resolved);
+        // Appearance.setColorScheme(x) overrides the OS scheme until reset:
+        // passing null restores following the system. Without this, picking an
+        // explicit theme makes useColorScheme() return that override forever.
+        Appearance.setColorScheme(followSystem ? null : resolved);
       } catch {}
     }
   }, []);
@@ -66,7 +69,7 @@ export function ThemeProvider({
     (newTheme: Theme) => {
       setThemeInStore(newTheme);
       const resolved = newTheme === "system" ? (systemScheme ?? "light") : newTheme;
-      applyTheme(resolved);
+      applyTheme(resolved, newTheme === "system");
     },
     [setThemeInStore, systemScheme, applyTheme],
   );
@@ -80,8 +83,8 @@ export function ThemeProvider({
 
   // Apply theme whenever resolvedTheme changes (including after AsyncStorage rehydration)
   useEffect(() => {
-    applyTheme(resolvedTheme);
-  }, [resolvedTheme, applyTheme]);
+    applyTheme(resolvedTheme, effectiveTheme === "system");
+  }, [resolvedTheme, effectiveTheme, applyTheme]);
 
   let isNavigationReady = false;
   try {
