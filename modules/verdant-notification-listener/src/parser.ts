@@ -112,7 +112,7 @@ const DEDUCTION_CONTEXT = /\b(?:terpotong|dipotong|potongan|debit)\b/i;
 // Credit and debit direction evidence. "Transfer masuk/dari/from" is credit,
 // not debit; "masuk ke saldo/rekening" is a destination phrase, not credit.
 const INCOME_MARKER =
-  /\b(?:dana masuk|transfer masuk|uang masuk|money in|transfer dari|transfer from|masuk(?!\s+ke\s+saldo\b)|diterima|terima|refund|deposit|credit(?:ed)?|received?|kredit|incoming|penerimaan)\b/gi;
+  /\b(?:dana masuk|transfer masuk|uang masuk|money in|ke kamu|transfer dari|transfer from|masuk(?!\s+ke\s+saldo\b)|diterima|terima|refund|deposit|credit(?:ed)?|received?|kredit|incoming|penerimaan)\b/gi;
 const EXPENSE_MARKER =
   /\b(?:pembayaran|bayar|terbayar|dibayar|membayar|payment|paid|debit(?:ed)?|kirim|terkirim|terpotong|dipotong|keluar|pembelian|charges?|qris|purchase(?:d)?|spend|withdrawn|withdrawal|pengeluaran|belanja|outgoing|top[- ]?up|(?<!incoming\s)transfer\b(?!\s+(?:masuk|dari|from)))/gi;
 
@@ -136,6 +136,7 @@ const NON_MERCHANT_PHRASES = new Set([
   "wallet",
   "anda",
   "saya",
+  "kamu",
 ]);
 
 /**
@@ -301,6 +302,17 @@ function extractMerchant(title: string, text: string): MerchantCandidate | null 
         continue;
       }
       return { name, marker: match[0].trim().toLowerCase(), source };
+    }
+  }
+  // Sender-subject fallback for incoming transfers ("<NAME> telah mengirim
+  // Rp... ke kamu"), where the counterparty is the grammatical subject.
+  const sender = text.match(
+    /^\s*([A-Za-z][A-Za-z .'-]{1,50}?)\s+telah\s+(?:mengirim|mentransfer)\b/i,
+  );
+  if (sender) {
+    const name = sender[1].replace(/\s+/g, " ").trim();
+    if (name.length >= 2 && !/\d{8,}/.test(name) && !NON_MERCHANT_PHRASES.has(name.toLowerCase())) {
+      return { name, marker: "subject", source: "body" };
     }
   }
   return null;

@@ -149,6 +149,21 @@ describe("parser hardening synthetic regressions", () => {
     if (!productBuy.ok) assert.equal(productBuy.reason, "missing_amount");
   });
 
+  it("parses a Jago incoming transfer with the sender as merchant", () => {
+    // Synthetic redacted version of a Jago incoming push pattern (name changed).
+    const result = parseNotification(
+      "com.jago.digitalBanking",
+      "Jago",
+      "Pengirim Sintetis telah mengirim Rp15.717 ke kamu. Butuh bantuan? Silakan Tanya Jago di 1500 746.",
+      POST_TIME,
+    );
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.type, "income");
+    assert.equal(result.amount, 15_717);
+    assert.equal(result.merchant, "Pengirim Sintetis");
+  });
+
   it("still rejects genuine bill and balance reminders", () => {
     const bill = parseNotification(
       "id.spike.ewalletgamma",
