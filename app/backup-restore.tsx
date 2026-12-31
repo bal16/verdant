@@ -1,26 +1,23 @@
-import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import Ionicons from "@react-native-vector-icons/ionicons";
+import { router } from "expo-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, View } from "react-native";
+import { Alert, Pressable, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SettingRow } from "@/components/settings/setting-row";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Separator } from "@/components/ui/separator";
 import { Text } from "@/components/ui/text";
-import { useBottomSheetBackHandler } from "@/hooks/useBottomSheetBackHandler";
+import { useThemeColor } from "@/lib/colors";
 import {
   exportSyncDataJSON,
   exportTransactionsCSV,
   importSyncDataJSON,
 } from "@/services/sync-file.adapter";
 
-// Backup actions live behind one row in Settings > Data. The handlers are
-// the former SyncCard ones, unchanged: export opens the system share sheet,
-// import opens the document picker, and failures surface their alerts.
-export const BackupRestoreSheet = forwardRef<BottomSheetModal>((_, ref) => {
+export default function BackupRestoreScreen() {
   const { t } = useTranslation();
-  const sheetRef = useRef<BottomSheetModal>(null);
-  useImperativeHandle(ref, () => sheetRef.current as BottomSheetModal);
-  useBottomSheetBackHandler(sheetRef);
+  const insets = useSafeAreaInsets();
+  const foregroundColor = useThemeColor("--foreground");
   const [isBusy, setIsBusy] = useState(false);
 
   const handleExportJSON = async () => {
@@ -51,8 +48,9 @@ export const BackupRestoreSheet = forwardRef<BottomSheetModal>((_, ref) => {
   const handleExportCSV = async () => {
     try {
       await exportTransactionsCSV();
-    } catch (error: any) {
-      Alert.alert(t("export_failed"), error.message || t("export_csv_failed_message"));
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : t("export_csv_failed_message");
+      Alert.alert(t("export_failed"), message);
     }
   };
 
@@ -60,13 +58,27 @@ export const BackupRestoreSheet = forwardRef<BottomSheetModal>((_, ref) => {
     isBusy ? undefined : () => void handler();
 
   return (
-    <BottomSheet ref={sheetRef} snapPoints={["60%"]}>
-      <View className="pb-4">
-        <Text variant="h3" className="mb-1 text-center">
+    <View className="flex-1 bg-background pt-2">
+      <View className="flex-row items-center gap-3 px-4 py-3 border-b border-border">
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          className="p-2.5 -ml-2.5 rounded-full active:bg-muted"
+        >
+          <Ionicons name="arrow-back" size={24} color={foregroundColor} />
+        </Pressable>
+        <Text variant="h3" className="font-bold">
           {t("backup_restore")}
         </Text>
+      </View>
 
-        <Text variant="small" className="mt-4 mb-2 font-semibold text-muted-foreground">
+      <ScrollView
+        className="flex-1 px-4 pt-4"
+        contentContainerStyle={{ paddingBottom: 24 + insets.bottom }}
+        showsVerticalScrollIndicator={false}
+      >
+        <Text variant="small" className="mt-1 mb-2 font-semibold text-muted-foreground">
           {t("backup_export_label")}
         </Text>
         <View className="overflow-hidden rounded-2xl border border-border bg-card">
@@ -99,9 +111,7 @@ export const BackupRestoreSheet = forwardRef<BottomSheetModal>((_, ref) => {
             accessibilityLabel={t("import_json")}
           />
         </View>
-      </View>
-    </BottomSheet>
+      </ScrollView>
+    </View>
   );
-});
-
-BackupRestoreSheet.displayName = "BackupRestoreSheet";
+}

@@ -21,6 +21,7 @@ import { hasPin } from "@/services/secure-pin.service";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import migrations from "@/drizzle/migrations";
 import "@/global.css";
+import { QuickInsertBridge } from "@/components/notification/quick-insert-bridge";
 import {
   PlusJakartaSans_400Regular,
   PlusJakartaSans_500Medium,
@@ -162,6 +163,7 @@ function AppLockGate({ children }: { children: React.ReactNode }) {
 
   return (
     <View style={{ flex: 1 }}>
+      <QuickInsertBridge />
       {/* Hold children until the cold-start lock check resolves, otherwise the
           main UI flashes before AppLockScreen overlays it. */}
       {isLockResolved ? children : <View style={{ flex: 1 }} />}
@@ -189,16 +191,28 @@ function RootStack() {
       <Stack.Screen
         name="wallets"
         options={{
-          presentation: "modal",
-          animation: "slide_from_bottom",
+          animation: "slide_from_right",
           gestureEnabled: true,
         }}
       />
       <Stack.Screen
         name="categories"
         options={{
-          presentation: "modal",
-          animation: "slide_from_bottom",
+          animation: "slide_from_right",
+          gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen
+        name="quick-insert"
+        options={{
+          animation: "slide_from_right",
+          gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen
+        name="backup-restore"
+        options={{
+          animation: "slide_from_right",
           gestureEnabled: true,
         }}
       />

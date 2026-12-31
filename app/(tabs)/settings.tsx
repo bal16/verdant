@@ -1,12 +1,10 @@
-import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import Constants from "expo-constants";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
-import { BackupRestoreSheet } from "@/components/settings/backup-restore-sheet";
+import { Platform, ScrollView, View } from "react-native";
 import { CloudStatusRow } from "@/components/settings/cloud-status-row";
 import { SettingRow } from "@/components/settings/setting-row";
 import { PreferencesSection } from "@/components/settings/preferences-section";
@@ -36,7 +34,6 @@ export default function Settings() {
   const router = useRouter();
   const mutedColor = useThemeColor("--muted-foreground");
   const appVersion = Constants.expoConfig?.version ?? "1.0.0";
-  const backupSheetRef = useRef<BottomSheetModal>(null);
 
   const handleDeleteRecords = () => {
     deleteAllTransactions();
@@ -91,10 +88,25 @@ export default function Settings() {
             title={t("backup_restore")}
             onPress={() => {
               Haptics.selectionAsync();
-              backupSheetRef.current?.present();
+              router.push("/backup-restore");
             }}
             trailing={<Ionicons name="chevron-forward" size={16} color={mutedColor} />}
           />
+          {Platform.OS === "android" ? (
+            <>
+              <Separator />
+              <SettingRow
+                icon="notifications-outline"
+                title={t("quick_insert_section")}
+                subtitle={t("quick_insert_settings_subtitle")}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  router.push("/quick-insert");
+                }}
+                trailing={<Ionicons name="chevron-forward" size={16} color={mutedColor} />}
+              />
+            </>
+          ) : null}
         </View>
 
         {/* Security */}
@@ -126,8 +138,6 @@ export default function Settings() {
           {t("app_version", { version: appVersion })}
         </Text>
       </ScrollView>
-
-      <BackupRestoreSheet ref={backupSheetRef} />
 
       <AlertDialog open={deleteRecordsOpen} onOpenChange={setDeleteRecordsOpen}>
         <AlertDialogContent>

@@ -1,4 +1,6 @@
 import Ionicons, { type IoniconsIconName } from "@react-native-vector-icons/ionicons";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,7 +23,11 @@ import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { type TransactionType, useTransactionForm } from "@/hooks/useTransactionForm";
 import { useThemeColor } from "@/lib/colors";
+import { convertIdrToDisplay, getLocale } from "@/lib/currency-utils";
 import { getLayoutScale } from "@/lib/layout-scale";
+import { getDraft } from "@/modules/verdant-notification-listener";
+import { useNotificationDraftStore } from "@/store/useNotificationDraftStore";
+import { useSettingsStore } from "@/store/useSettingsStore";
 import { cn } from "@/lib/utils";
 
 interface TypeChipOption {
@@ -34,11 +40,49 @@ interface TypeChipOption {
 
 export default function AddTransactionScreen() {
   const { t } = useTranslation();
-  const { state, actions } = useTransactionForm();
+  const params = useLocalSearchParams<{ draftId?: string }>();
+  const router = useRouter();
+  const draftId = typeof params.draftId === "string" ? params.draftId : undefined;
+  const pendingDraft = useNotificationDraftStore((s) => s.pendingDraft);
+  const prefillDraft = useMemo(() => {
+    if (!draftId) return null;
+    if (pendingDraft?.id === draftId) return pendingDraft;
+    try {
+      return getDraft(draftId);
+    } catch {
+      return null;
+    }
+  }, [draftId, pendingDraft]);
+  const missingDraft = !!draftId && !prefillDraft;
+  const { state, actions } = useTransactionForm({ prefillDraft });
+  const exchangeRate = useSettingsStore((s) => s.exchangeRate);
   const insets = useSafeAreaInsets();
   const layoutScale = getLayoutScale();
   const mutedColor = useThemeColor("--muted-foreground");
   const destructiveColor = useThemeColor("--destructive");
+
+  const firstDuplicate = state.duplicateMatches[0];
+  const duplicateSummary = firstDuplicate
+    ? (() => {
+        const displayAmount = convertIdrToDisplay(
+          firstDuplicate.amount,
+          state.displayCurrency,
+          exchangeRate,
+        );
+        const locale = getLocale(state.displayCurrency);
+        const formattedAmount = new Intl.NumberFormat(locale, {
+          maximumFractionDigits: 2,
+        }).format(displayAmount);
+        const date = new Date(firstDuplicate.transactionDate).toLocaleDateString();
+        const merchant = firstDuplicate.notes?.trim() || t("untitled_transaction");
+        return t("quick_insert_duplicate_summary", {
+          type: t(firstDuplicate.type),
+          amount: `${state.currencySymbol}${formattedAmount}`,
+          date,
+          merchant,
+        });
+      })()
+    : "";
   // IDR amounts are whole rupiah, other currencies need a decimal key instead of 00.
   const numpadKeysForCurrency =
     state.displayCurrency === "IDR"
@@ -159,6 +203,14 @@ export default function AddTransactionScreen() {
           })}
         </View>
 
+        {missingDraft ? (
+          <View className="mx-4 mt-2 rounded-xl border border-border bg-muted/40 px-3 py-2">
+            <Text className="text-[13px] text-muted-foreground">
+              {t("quick_insert_draft_missing")}
+            </Text>
+          </View>
+        ) : null}
+
         <AmountDisplay
           transactionType={state.transactionType}
           currencySymbol={state.currencySymbol}
@@ -243,7 +295,7 @@ export default function AddTransactionScreen() {
             <AlertDialogCancel onPress={() => actions.setDiscardAlertOpen(false)}>
               {t("cancel")}
             </AlertDialogCancel>
-            <AlertDialogAction onPress={actions.dismiss} className="bg-destructive">
+            <AlertDialogAction onPress={() => actions.dismiss()} className="bg-destructive">
               <Text className="font-medium text-destructive-foreground">{t("discard")}</Text>
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -262,6 +314,53 @@ export default function AddTransactionScreen() {
             </AlertDialogCancel>
             <AlertDialogAction onPress={actions.handleDelete} className="bg-destructive">
               <Text className="font-medium text-destructive-foreground">{t("delete")}</Text>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={state.duplicateAlertOpen} onOpenChange={actions.setDuplicateAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("quick_insert_duplicate_title")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("quick_insert_duplicate_message")}
+              {duplicateSummary ? `\n\n${duplicateSummary}` : ""}
+              {state.duplicateMatches.length > 1
+                ? `\n${t("quick_insert_duplicate_more", { count: state.duplicateMatches.length - 1 })}`
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col items-stretch gap-2">
+            <AlertDialogCancel
+              onPress={() => {
+                actions.setDuplicateAlertOpen(false);
+                if (firstDuplicate) {
+                  router.push({
+                    pathname: "/(tabs)/transactions",
+                    params: {
+                      reviewQuery: firstDuplicate.notes?.trim() ?? "",
+                      reviewDate: String(new Date(firstDuplicate.transactionDate).getTime()),
+                    },
+                  });
+                }
+              }}
+              className="w-full"
+            >
+              {t("quick_insert_duplicate_review")}
+            </AlertDialogCancel>
+            <AlertDialogAction onPress={actions.confirmSaveAnyway} className="w-full">
+              <Text className="font-medium text-primary-foreground">
+                {t("quick_insert_duplicate_save_anyway")}
+              </Text>
+            </AlertDialogAction>
+            <AlertDialogAction
+              onPress={actions.discardDuplicateDraft}
+              className="w-full bg-destructive"
+            >
+              <Text className="font-medium text-destructive-foreground">
+                {t("quick_insert_duplicate_discard_draft")}
+              </Text>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

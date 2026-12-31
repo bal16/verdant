@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createTransactionSchema } from "@/db/validation";
 import {
   type Currency,
@@ -8,12 +8,21 @@ import {
   getLocale,
   getSymbol,
 } from "@/lib/currency-utils";
+import { createLogger } from "@/lib/logger";
+import type { PendingDraft } from "@/modules/verdant-notification-listener";
+import { consumeDraft, ignoreDraft } from "@/modules/verdant-notification-listener";
+import { findPossibleDuplicateTransactions } from "@/services/transaction.service";
+import type { PossibleDuplicateTransaction } from "@/services/transaction.service";
 import { useCategoryStore } from "@/store/useCategoryStore";
+import { useNotificationDraftStore } from "@/store/useNotificationDraftStore";
+import { useNotificationWalletMapStore } from "@/store/useNotificationWalletMapStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import { useTransactionStore } from "@/store/useTransactionStore";
 import { useWalletStore } from "@/store/useWalletStore";
 
 export type TransactionType = "expense" | "income" | "transfer";
+
+const logger = createLogger("TransactionForm");
 
 const formatTypedAmount = (raw: string, currency: Currency): string => {
   const locale = getLocale(currency);
@@ -27,7 +36,12 @@ const formatTypedAmount = (raw: string, currency: Currency): string => {
   return `${formattedInt}.${fracPartRaw}`;
 };
 
-export function useTransactionForm() {
+type UseTransactionFormOptions = {
+  prefillDraft?: PendingDraft | null;
+};
+
+export function useTransactionForm(options: UseTransactionFormOptions = {}) {
+  const { prefillDraft = null } = options;
   const router = useRouter();
 
   // --- Store selectors ---
@@ -45,6 +59,8 @@ export function useTransactionForm() {
 
   const displayCurrency = useSettingsStore((state) => state.displayCurrency);
   const exchangeRate = useSettingsStore((state) => state.exchangeRate);
+  const clearPendingDraft = useNotificationDraftStore((state) => state.clearPendingDraft);
+  const walletMap = useNotificationWalletMapStore((state) => state.mapping);
 
   // --- Form state ---
   const [amount, setAmount] = useState("0");
@@ -55,10 +71,14 @@ export function useTransactionForm() {
   const [notes, setNotes] = useState("");
   const [transactionDate, setTransactionDate] = useState(new Date());
 
-  // --- Validation ---
+  // --- Validation / dialogs ---
   const [validationError, setValidationError] = useState<string | null>(null);
   const [deleteAlertOpen, setDeleteAlertOpen] = useState(false);
   const [discardAlertOpen, setDiscardAlertOpen] = useState(false);
+  const [duplicateAlertOpen, setDuplicateAlertOpen] = useState(false);
+  const [duplicateMatches, setDuplicateMatches] = useState<PossibleDuplicateTransaction[]>([]);
+  const [duplicateOverride, setDuplicateOverride] = useState(false);
+  const [appliedDraftId, setAppliedDraftId] = useState<string | null>(null);
 
   const parsedAmount = Number(amount);
   const isValid =
@@ -68,21 +88,48 @@ export function useTransactionForm() {
       ? !!selectedWalletId && !!targetWalletId && selectedWalletId !== targetWalletId
       : !!selectedCategory && !!selectedWalletId);
 
+  const draftBaseline = useMemo(() => {
+    if (!prefillDraft) return null;
+    const mappedWalletId = walletMap[prefillDraft.pkg];
+    const suggestedWalletId = wallets.some((wallet) => wallet.id === mappedWalletId)
+      ? mappedWalletId
+      : (wallets[0]?.id ?? "");
+    return {
+      amount: convertIdrToDisplay(prefillDraft.amount, displayCurrency, exchangeRate).toString(),
+      notes: prefillDraft.merchant ?? "",
+      transactionType: prefillDraft.type as TransactionType,
+      selectedCategory: "",
+      selectedWalletId: suggestedWalletId,
+      targetWalletId: "",
+      transactionDate: new Date(prefillDraft.transactionDate).getTime(),
+    };
+  }, [prefillDraft, displayCurrency, exchangeRate, walletMap, wallets]);
+
   // Closing the screen throws away everything typed, so compare against the
   // values the screen opened with instead of "is the amount non-zero".
   const initialAmount = initialTransaction
     ? convertIdrToDisplay(initialTransaction.amount, displayCurrency, exchangeRate).toString()
-    : "0";
-  const initialWalletId = initialTransaction ? initialTransaction.walletId : (wallets[0]?.id ?? "");
+    : (draftBaseline?.amount ?? "0");
+  const initialWalletId = initialTransaction
+    ? initialTransaction.walletId
+    : (draftBaseline?.selectedWalletId ?? wallets[0]?.id ?? "");
+  const initialNotes = initialTransaction?.notes?.trim() ?? draftBaseline?.notes.trim() ?? "";
+  const initialType = initialTransaction?.type ?? draftBaseline?.transactionType ?? "expense";
+  const initialCategory = initialTransaction?.categoryId ?? draftBaseline?.selectedCategory ?? "";
+  const initialTargetWallet =
+    initialTransaction?.targetWalletId ?? draftBaseline?.targetWalletId ?? "";
+  const initialDateTime = initialTransaction?.transactionDate
+    ? initialTransaction.transactionDate.getTime()
+    : (draftBaseline?.transactionDate ?? transactionDate.getTime());
+
   const isDirty =
     amount !== initialAmount ||
-    notes.trim() !== (initialTransaction?.notes?.trim() ?? "") ||
-    transactionType !== (initialTransaction?.type ?? "expense") ||
-    selectedCategory !== (initialTransaction?.categoryId ?? "") ||
+    notes.trim() !== initialNotes ||
+    transactionType !== initialType ||
+    selectedCategory !== initialCategory ||
     selectedWalletId !== initialWalletId ||
-    targetWalletId !== (initialTransaction?.targetWalletId ?? "") ||
-    transactionDate.getTime() !==
-      (initialTransaction?.transactionDate ?? transactionDate).getTime();
+    targetWalletId !== initialTargetWallet ||
+    transactionDate.getTime() !== initialDateTime;
 
   // --- Lifecycle ---
   useEffect(() => {
@@ -99,16 +146,59 @@ export function useTransactionForm() {
       setTargetWalletId(initialTransaction.targetWalletId ?? "");
       setNotes(initialTransaction.notes || "");
       setTransactionDate(initialTransaction.transactionDate ?? new Date());
-    } else {
-      setAmount("0");
-      setSelectedCategory("");
-      setSelectedWalletId(wallets[0]?.id ?? "");
-      setTargetWalletId("");
-      setNotes("");
-      setTransactionType("expense");
-      setTransactionDate(new Date());
+      setAppliedDraftId(null);
+      return;
     }
-  }, [initialTransaction, wallets, displayCurrency, exchangeRate]);
+
+    if (prefillDraft) {
+      // Apply draft only once per draft id so user edits are not overwritten.
+      if (appliedDraftId === prefillDraft.id) return;
+      const displayAmount = convertIdrToDisplay(prefillDraft.amount, displayCurrency, exchangeRate);
+      setAmount(displayAmount.toString());
+      setTransactionType(prefillDraft.type);
+      setSelectedCategory("");
+      const mappedWalletId = walletMap[prefillDraft.pkg];
+      setSelectedWalletId(
+        wallets.some((wallet) => wallet.id === mappedWalletId)
+          ? mappedWalletId
+          : (wallets[0]?.id ?? ""),
+      );
+      setTargetWalletId("");
+      setNotes(prefillDraft.merchant || "");
+      setTransactionDate(new Date(prefillDraft.transactionDate));
+      setValidationError(null);
+      setDuplicateOverride(false);
+      setDuplicateMatches([]);
+      setDuplicateAlertOpen(false);
+      setAppliedDraftId(prefillDraft.id);
+      return;
+    }
+
+    setAmount("0");
+    setSelectedCategory("");
+    setSelectedWalletId(wallets[0]?.id ?? "");
+    setTargetWalletId("");
+    setNotes("");
+    setTransactionType("expense");
+    setTransactionDate(new Date());
+    setAppliedDraftId(null);
+  }, [
+    initialTransaction,
+    prefillDraft,
+    walletMap,
+    wallets,
+    displayCurrency,
+    exchangeRate,
+    appliedDraftId,
+  ]);
+
+  // If draft arrives before wallets are loaded, fill default wallet once available.
+  useEffect(() => {
+    if (initialTransaction || !prefillDraft) return;
+    if (!selectedWalletId && wallets[0]?.id) {
+      setSelectedWalletId(wallets[0].id);
+    }
+  }, [initialTransaction, prefillDraft, selectedWalletId, wallets]);
 
   useEffect(() => {
     fetchCategories();
@@ -146,9 +236,30 @@ export function useTransactionForm() {
     setSelectedCategory("");
   };
 
-  const dismiss = () => {
+  const clearDraftState = () => {
+    clearPendingDraft();
+  };
+
+  const dismiss = (options?: { draftConsumed?: boolean }) => {
+    if (prefillDraft?.id && !initialTransaction && !options?.draftConsumed) {
+      try {
+        ignoreDraft(prefillDraft.id);
+      } catch (err) {
+        logger.warn("Failed to ignore notification draft on dismiss", {
+          err,
+          cause: err,
+          draftId: prefillDraft.id,
+        });
+      }
+    }
     setEditingTransaction(null);
+    clearDraftState();
     router.back();
+  };
+
+  const discardDraftAndDismiss = () => {
+    setDuplicateAlertOpen(false);
+    dismiss();
   };
 
   const handleDismiss = () => {
@@ -159,7 +270,7 @@ export function useTransactionForm() {
     dismiss();
   };
 
-  const handleSave = () => {
+  const commitSave = (options?: { overrideDuplicate?: boolean }) => {
     let amountInIdr: number;
     try {
       amountInIdr = convertDisplayToIdr(Number(amount), displayCurrency, exchangeRate);
@@ -185,6 +296,34 @@ export function useTransactionForm() {
       return;
     }
 
+    const shouldCheckDuplicate =
+      !!prefillDraft?.id &&
+      !initialTransaction &&
+      !options?.overrideDuplicate &&
+      !duplicateOverride;
+    if (shouldCheckDuplicate) {
+      try {
+        const matches = findPossibleDuplicateTransactions({
+          type: result.data.type,
+          amount: result.data.amount,
+          merchant: result.data.notes ?? "",
+          transactionDate: result.data.transactionDate ?? transactionDate,
+        });
+        if (matches.length > 0) {
+          setDuplicateMatches(matches);
+          setDuplicateAlertOpen(true);
+          return;
+        }
+      } catch (err) {
+        // Do not block save on duplicate-check failure; log and continue.
+        logger.warn("Duplicate check failed; continuing with save", {
+          err,
+          cause: err,
+          draftId: prefillDraft?.id,
+        });
+      }
+    }
+
     setValidationError(null);
     if (initialTransaction) {
       updateTransaction(initialTransaction.id, result.data);
@@ -192,7 +331,35 @@ export function useTransactionForm() {
       addTransaction(result.data);
     }
 
-    dismiss();
+    let draftConsumed = false;
+    if (prefillDraft?.id && !initialTransaction) {
+      try {
+        consumeDraft(prefillDraft.id);
+        draftConsumed = true;
+      } catch (err) {
+        logger.warn("Failed to consume notification draft after save", {
+          err,
+          cause: err,
+          draftId: prefillDraft.id,
+        });
+      }
+    }
+
+    dismiss({ draftConsumed });
+  };
+
+  const handleSave = () => {
+    commitSave();
+  };
+
+  const confirmSaveAnyway = () => {
+    setDuplicateAlertOpen(false);
+    setDuplicateOverride(true);
+    commitSave({ overrideDuplicate: true });
+  };
+
+  const discardDuplicateDraft = () => {
+    discardDraftAndDismiss();
   };
 
   const handleDelete = () => {
@@ -220,12 +387,15 @@ export function useTransactionForm() {
       validationError,
       deleteAlertOpen,
       discardAlertOpen,
+      duplicateAlertOpen,
+      duplicateMatches,
       isValid,
       isDirty,
       formattedNumber,
       currencySymbol,
       displayCurrency,
       initialTransaction,
+      prefillDraft,
       categories,
       wallets,
     },
@@ -238,10 +408,13 @@ export function useTransactionForm() {
       setTargetWalletId,
       setDeleteAlertOpen,
       setDiscardAlertOpen,
+      setDuplicateAlertOpen,
       handleNumpadPress,
       handleBackSpaceHold,
       handleTypeChange,
       handleSave,
+      confirmSaveAnyway,
+      discardDuplicateDraft,
       handleDelete,
       handleDismiss,
       dismiss,

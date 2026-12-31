@@ -1,6 +1,6 @@
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, ScrollView, SectionList, View } from "react-native";
@@ -85,6 +85,29 @@ export default function Transactions() {
 
   const language = useSettingsStore((s) => s.language);
   const [searchQuery, setSearchQuery] = useState("");
+  const reviewParams = useLocalSearchParams<{ reviewQuery?: string; reviewDate?: string }>();
+  const appliedReviewRef = useRef<string | null>(null);
+
+  // Navigate here from the quick-insert duplicate warning: scope the list to the
+  // matched transaction's month and prefill the search query for its merchant.
+  useEffect(() => {
+    const query =
+      typeof reviewParams.reviewQuery === "string" ? reviewParams.reviewQuery.trim() : "";
+    const rawDate =
+      typeof reviewParams.reviewDate === "string" ? Number(reviewParams.reviewDate) : NaN;
+    if (!query && !Number.isFinite(rawDate)) return;
+    const key = `${query}:${String(rawDate)}`;
+    if (appliedReviewRef.current === key) return;
+    appliedReviewRef.current = key;
+    if (query) setSearchQuery(query);
+    setFilters({});
+    if (Number.isFinite(rawDate)) {
+      const matchedDate = new Date(rawDate);
+      if (!Number.isNaN(matchedDate.getTime())) {
+        setMonth(new Date(matchedDate.getFullYear(), matchedDate.getMonth(), 1));
+      }
+    }
+  }, [reviewParams.reviewQuery, reviewParams.reviewDate, setFilters, setMonth]);
   const walletNamesById = useMemo(
     () => new Map(wallets.map((wallet) => [wallet.id, wallet.name])),
     [wallets],
