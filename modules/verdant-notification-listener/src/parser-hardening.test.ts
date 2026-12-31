@@ -102,6 +102,18 @@ describe("parser hardening synthetic regressions", () => {
     if (!credit.ok) assert.equal(credit.reason, "missing_merchant");
   });
 
+  it("abstains on a ShopeePay seller transfer notification without an amount", () => {
+    // Synthetic redacted version of a seller-side "Transfer Dana" push pattern.
+    const result = parseNotification(
+      "com.shopee.id",
+      "Transfer Dana",
+      "Kami telah mentransfer dana untuk pesanan 20081C000AB12",
+      POST_TIME,
+    );
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.equal(result.reason, "missing_amount");
+  });
+
   it("still rejects genuine bill and balance reminders", () => {
     const bill = parseNotification(
       "id.spike.ewalletgamma",

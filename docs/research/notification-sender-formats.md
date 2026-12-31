@@ -6,7 +6,7 @@
 
 | App | Transaction notification channels | Outgoing (money out) example | Incoming (money in) example | Merchant in text? | Confidence |
 |---|---|---|---|---|---|
-| ShopeePay | Push (Shopee app), merchant app push, email | `Pembayaran Rp45.000 ke WARUNG BU SRI berhasil` | Not found verbatim; top-up/transfer-in push exists (sound-effect searches reference "saldo masuk" alerts) | Yes for payments (uppercase merchant) | Illustrative (Moni) + official help |
+| ShopeePay | Push (Shopee app), merchant app push, email | `Pembayaran Rp45.000 ke WARUNG BU SRI berhasil` (buyer illustrative); seller-side: `Kami telah mentransfer dana untuk pesanan ****` (no amount) | Not found verbatim; top-up/transfer-in push exists (sound-effect searches reference "saldo masuk" alerts) | Yes for buyer payments (uppercase merchant); seller transfer: order code only, no amount/merchant | Illustrative (Moni) + official help + user-provided seller screenshot (redacted) |
 | Shopee (buyer) | Push in-app notifications tab | `Pembayaran pesanan Rp128.500 berhasil` | Seller side different (order paid / earnings release); not verbatim | No (order only) | Illustrative (Moni) + official help |
 | Tokopedia (buyer) | Push, email, SMS (configurable channels) | `Pembayaran pesanan Rp128.500 berhasil`; email: `Pesananmu Rp128.500 sudah dibayar` | Seller: payment completion → earnings balance after settlement period; push copy not found verbatim | No (order only) | Illustrative (Moni) + official help |
 | BRImo | Push popup in app; **WhatsApp/SMS real-time** transaction notifications | `Sobat BRI! Dana Rp1.500 keluar dari rekening ****… pada [datetime] KET.…(2SMS) [period]` (user-provided push screenshot, redacted) | `Sobat BRI! Dana Rp10.130 masuk ke rekening ****… pada [datetime] KET.:NBMB` (user-provided push screenshot, redacted) | No merchant; account + datetime + KET reference | Verbatim push pattern (user-provided, redacted) + WA screenshots |
@@ -18,7 +18,8 @@
 ### ShopeePay
 - Official Shopee help (`[Notifikasi] Bagaimana saya tahu jika pembayaran …`, help.shopee.co.id article 72389): if payment processed successfully, user receives a notification via the Shopee app; checked in the Notifications tab. Merchant-side article (72520): successful ShopeePay transactions notify the Shopee Merchant app and appear at the top of transaction history.
 - Moni illustrative example (moni.id/catat-otomatis/shopeepay): notification text `Pembayaran Rp45.000 ke WARUNG BU SRI berhasil` → recorded merchant `Warung Bu Sri`, wallet ShopeePay. Treat wording as Moni-normalized illustration, not a verified verbatim push screenshot.
-- Parser fit: fits current rules (`pembayaran` + `ke` + merchant). QRIS merchant names often ALL-CAPS in examples.
+- Seller-side example (user-provided Shopee push screenshot, 2026-12-31; order code redacted here): title `Transfer Dana`, body `Kami telah mentransfer dana untuk pesanan ****`. This is Shopee releasing escrow funds to the seller for an order — notably the push carries **no amount and no merchant**, only an order code. Amount/earnings must be checked in payout history, so quick-insert must abstain here.
+- Parser fit (buyer payments): fits current rules (`pembayaran` + `ke` + merchant). QRIS merchant names often ALL-CAPS in examples. Seller transfer notifications abstain `missing_amount` (correct).
 
 ### Shopee (buyer)
 - Official help (same article 72389): payment-success notifications are delivered in-app (Notifications tab).
@@ -60,7 +61,8 @@
 
 - **Marketplace buyer notifications (Shopee/Tokopedia)** typically carry amount + order wording but **no merchant** → quick-insert must abstain or use a deliberate generic merchant (“Pesanan Shopee/Tokopedia”); do not silently invent a merchant.
 - **BRImo push/WA/SMS** carries account + amount + datetime (no merchant; small `(nSMS)` fee debits included) → abstain unless notes contain a counterparty. The same template arrives as a BRImo app push, so BRImo allowlisting would surface these; WhatsApp delivery itself stays out of scope.
-- **ShopeePay/QRIS payments** are the best fit for the current parser (amount + `ke/di` + merchant, often ALL-CAPS).
+- **ShopeePay/QRIS payments** are the best fit for the current parser (amount + `ke/di` + merchant, often ALL-CAPS). Seller-side “Transfer Dana” pushes (order code only, no amount) correctly abstain `missing_amount`.
+- **Marketplace seller payouts (Shopee/Tokopedia/Flip/Jago)** are earnings releases, not purchases: amount is often absent from the push or only in payout history/email. Treat seller notifications as out of scope for quick-insert drafts until payout-specific templates are verified.
 - **Flip/Jago push copy** is not verified verbatim; keep them out of the allowlist until real (synthetic/test-account) notification samples are captured with consent, redacted, and added as held-out cases. Do not add real customer notification text to the repo.
 
 ## Sources (accessed 2026-12-31)
