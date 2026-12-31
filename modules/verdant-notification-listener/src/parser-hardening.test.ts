@@ -114,6 +114,20 @@ describe("parser hardening synthetic regressions", () => {
     if (!result.ok) assert.equal(result.reason, "missing_amount");
   });
 
+  it("abstains on a ShopeePay top-up notification with a balance statement", () => {
+    // Synthetic version of a top-up success push pattern (amounts changed).
+    // Current safe behavior: balance statement guard abstains; representing
+    // own-wallet top-ups as drafts is an open product decision.
+    const result = parseNotification(
+      "com.shopeepay.id",
+      "Isi Saldo Berhasil",
+      "Pengisian saldo sebesar Rp50.000 telah ditambahkan ke ShopeePay-mu. Saldo saat ini sebesar Rp53.250.",
+      POST_TIME,
+    );
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.equal(result.reason, "balance_reminder");
+  });
+
   it("still rejects genuine bill and balance reminders", () => {
     const bill = parseNotification(
       "id.spike.ewalletgamma",
