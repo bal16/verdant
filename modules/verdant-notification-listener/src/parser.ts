@@ -75,7 +75,7 @@ const NEGATIVE_GUARDS: readonly { reason: RejectReason; pattern: RegExp }[] = [
   {
     reason: "pending",
     pattern:
-      /\b(?:sedang diproses|menunggu konfirmasi|menunggu persetujuan|pending|in progress|awaiting|tertunda|belum selesai)\b/i,
+      /\b(?:sedang diproses|masih dalam proses|dalam proses|dalam antrian|menunggu konfirmasi|menunggu persetujuan|pending|in progress|awaiting|tertunda|belum selesai)\b/i,
   },
   {
     reason: "balance_reminder",
@@ -105,19 +105,22 @@ const FEE_CONTEXT = /\b(?:biaya(?:\s+admin)?|admin\s+fee|fee|biaya layanan|servi
 const BALANCE_CONTEXT =
   /\b(?:sisa saldo|available balance|new balance|saldo|balance|total(?!\s+debit)|sisa)\b/i;
 const LIMIT_CONTEXT = /\b(?:batas|limit)\b/i;
+// A deduction verb in the amount clause (e.g. "Saldo terpotong Rp...") means the
+// amount is the deducted transaction itself, not a balance statement.
+const DEDUCTION_CONTEXT = /\b(?:terpotong|dipotong|potongan|debit)\b/i;
 
 // Credit and debit direction evidence. "Transfer masuk/dari/from" is credit,
 // not debit; "masuk ke saldo/rekening" is a destination phrase, not credit.
 const INCOME_MARKER =
-  /\b(?:dana masuk|transfer masuk|uang masuk|transfer dari|transfer from|masuk(?!\s+ke\s+(?:saldo|rekening))|diterima|terima|refund|deposit|credit(?:ed)?|received?|kredit|incoming|penerimaan)\b/gi;
+  /\b(?:dana masuk|transfer masuk|uang masuk|money in|transfer dari|transfer from|masuk(?!\s+ke\s+(?:saldo|rekening))|diterima|terima|refund|deposit|credit(?:ed)?|received?|kredit|incoming|penerimaan)\b/gi;
 const EXPENSE_MARKER =
-  /\b(?:pembayaran|bayar|terbayar|payment|paid|debit(?:ed)?|kirim|terkirim|qris|purchase(?:d)?|spend|withdrawn|withdrawal|pengeluaran|belanja|outgoing|top[- ]?up|transfer\b(?!\s+(?:masuk|dari|from)))/gi;
+  /\b(?:pembayaran|bayar|terbayar|dibayar|membayar|payment|paid|debit(?:ed)?|kirim|terkirim|terpotong|dipotong|keluar|pembelian|charges?|qris|purchase(?:d)?|spend|withdrawn|withdrawal|pengeluaran|belanja|outgoing|top[- ]?up|(?<!incoming\s)transfer\b(?!\s+(?:masuk|dari|from)))/gi;
 
-const MERCHANT_MARKER = /\b(?:di|ke|dari|at|from|to)\s+/gi;
+const MERCHANT_MARKER = /\b(?:di|ke|dari|kepada|untuk|at|from|to|for)\s+/gi;
 
 // Words that end a counterparty phrase in either language.
 const MERCHANT_STOP =
-  /\b(?:berhasil|gagal|diterima|diproses|dikirim|terbayar|terima kasih|telah|sudah|masuk|sukses|pada|dan|atau|dengan|untuk|yang|ke|dari|di|saldo|biaya|total|successful|succeeded|completed|processed|paid|credited|debited|received|was|were|has|have|on|in|at|from|to|for|including|termasuk|reference|ref|no|nomor)\b/;
+  /\b(?:berhasil|gagal|diterima|diproses|dikirim|terbayar|terima kasih|telah|sudah|masuk|sukses|selesai|pada|dan|atau|dengan|untuk|yang|ke|dari|di|saldo|biaya|total|successful|succeeded|completed|processed|paid|credited|debited|received|was|were|has|have|on|in|at|from|to|for|including|termasuk|reference|ref|no|nomor)\b/;
 const MERCHANT_PUNCTUATION = /[.:;!?|(),\[\]]/;
 const MERCHANT_TIME_OR_CURRENCY = /(?:\b\d{1,2}[/:]\d{1,2}|\b(?:Rp|IDR)\b)/;
 
@@ -206,11 +209,13 @@ function extractAmounts(combined: string): { amounts: AmountMatch[]; malformed: 
     const context = prefix.slice(boundary + 1).trim();
     const role: AmountMatch["role"] = FEE_CONTEXT.test(context)
       ? "fee"
-      : BALANCE_CONTEXT.test(context)
-        ? "balance"
-        : LIMIT_CONTEXT.test(context)
-          ? "limit"
-          : "primary";
+      : DEDUCTION_CONTEXT.test(context)
+        ? "primary"
+        : BALANCE_CONTEXT.test(context)
+          ? "balance"
+          : LIMIT_CONTEXT.test(context)
+            ? "limit"
+            : "primary";
     amounts.push({
       value: parsed.value,
       fraction: parsed.fraction,

@@ -41,11 +41,12 @@ internal object NotificationParser {
   private val amountToken = Regex("""\b(?:Rp|IDR)\s*([0-9][0-9.,]*)""", RegexOption.IGNORE_CASE)
   private val feeContext = Regex("""\b(?:biaya(?:\s+admin)?|admin\s+fee|fee|biaya layanan|service charge)\b""", RegexOption.IGNORE_CASE)
   private val balanceContext = Regex("""\b(?:sisa saldo|available balance|new balance|saldo|balance|total(?!\s+debit)|sisa)\b""", RegexOption.IGNORE_CASE)
+  private val deductionContext = Regex("""\b(?:terpotong|dipotong|potongan|debit)\b""", RegexOption.IGNORE_CASE)
   private val limitContext = Regex("""\b(?:batas|limit)\b""", RegexOption.IGNORE_CASE)
-  private val incomeMarker = Regex("""\b(?:dana masuk|transfer masuk|uang masuk|transfer dari|transfer from|masuk(?!\s+ke\s+(?:saldo|rekening))|diterima|terima|refund|deposit|credit(?:ed)?|received?|kredit|incoming|penerimaan)\b""", RegexOption.IGNORE_CASE)
-  private val expenseMarker = Regex("""\b(?:pembayaran|bayar|terbayar|payment|paid|debit(?:ed)?|kirim|terkirim|qris|purchase(?:d)?|spend|withdrawn|withdrawal|pengeluaran|belanja|outgoing|top[- ]?up|transfer\b(?!\s+(?:masuk|dari|from)))\b""", RegexOption.IGNORE_CASE)
-  private val merchantMarker = Regex("""\b(?:di|ke|dari|at|from|to)\s+""", RegexOption.IGNORE_CASE)
-  private val merchantStop = Regex("""\b(?:berhasil|gagal|diterima|diproses|dikirim|terbayar|terima kasih|telah|sudah|masuk|sukses|pada|dan|atau|dengan|untuk|yang|ke|dari|di|saldo|biaya|total|successful|succeeded|completed|processed|paid|credited|debited|received|was|were|has|have|on|in|at|from|to|for|including|termasuk|reference|ref|no|nomor)\b""", RegexOption.IGNORE_CASE)
+  private val incomeMarker = Regex("""\b(?:dana masuk|transfer masuk|uang masuk|money in|transfer dari|transfer from|masuk(?!\s+ke\s+(?:saldo|rekening))|diterima|terima|refund|deposit|credit(?:ed)?|received?|kredit|incoming|penerimaan)\b""", RegexOption.IGNORE_CASE)
+  private val expenseMarker = Regex("""\b(?:pembayaran|bayar|terbayar|dibayar|membayar|payment|paid|debit(?:ed)?|kirim|terkirim|terpotong|dipotong|keluar|pembelian|charges?|qris|purchase(?:d)?|spend|withdrawn|withdrawal|pengeluaran|belanja|outgoing|top[- ]?up|(?<!incoming\s)transfer\b(?!\s+(?:masuk|dari|from)))\b""", RegexOption.IGNORE_CASE)
+  private val merchantMarker = Regex("""\b(?:di|ke|dari|kepada|untuk|at|from|to|for)\s+""", RegexOption.IGNORE_CASE)
+  private val merchantStop = Regex("""\b(?:berhasil|gagal|diterima|diproses|dikirim|terbayar|terima kasih|telah|sudah|masuk|sukses|selesai|pada|dan|atau|dengan|untuk|yang|ke|dari|di|saldo|biaya|total|successful|succeeded|completed|processed|paid|credited|debited|received|was|were|has|have|on|in|at|from|to|for|including|termasuk|reference|ref|no|nomor)\b""", RegexOption.IGNORE_CASE)
   private val merchantPunct = Regex("""[.:;!?|(),\[\]]""")
   private val merchantTimeOrCurrency = Regex("""(?:\b\d{1,2}[/:]\d{1,2}|\b(?:Rp|IDR)\b)""", RegexOption.IGNORE_CASE)
   private val nonMerchantPhrases = setOf(
@@ -60,7 +61,7 @@ internal object NotificationParser {
     "failed" to Regex("""\b(?:gagal|failed|failure|declined|rejected|tidak berhasil|unsuccessful|dibatalkan|cancell?ed|no funds were debited)\b""", RegexOption.IGNORE_CASE),
     "request_money" to Regex("""\b(?:permintaan uang|minta uang|payment request|money request|asks for|approve to pay|persetujuan anda|setujui)\b""", RegexOption.IGNORE_CASE),
     "bill_reminder" to Regex("""\b(?:pengingat tagihan|jatuh tempo|autodebit|autopay|scheduled|bill reminder|upcoming bill)\b""", RegexOption.IGNORE_CASE),
-    "pending" to Regex("""\b(?:sedang diproses|menunggu konfirmasi|menunggu persetujuan|pending|in progress|awaiting|tertunda|belum selesai)\b""", RegexOption.IGNORE_CASE),
+    "pending" to Regex("""\b(?:sedang diproses|masih dalam proses|dalam proses|dalam antrian|menunggu konfirmasi|menunggu persetujuan|pending|in progress|awaiting|tertunda|belum selesai)\b""", RegexOption.IGNORE_CASE),
     "balance_reminder" to Regex("""\b(?:saldo[^.!?]*saat ini|jaga saldo|saldo minimal|low balance|account balance|balance alert|balance reminder)\b""", RegexOption.IGNORE_CASE),
     "summary_or_group" to Regex("""\b(?:ringkasan|daily summary|total pengeluaran|total debits|total credits|notifikasi baru|buka aplikasi|ketuk untuk lihat|\d+\s+notifikasi|\d+\s+transactions?)\b""", RegexOption.IGNORE_CASE),
   )
@@ -140,6 +141,7 @@ internal object NotificationParser {
       val context = prefix.substring(boundary + 1).trim()
       val role = when {
         feeContext.containsMatchIn(context) -> Role.FEE
+        deductionContext.containsMatchIn(context) -> Role.PRIMARY
         balanceContext.containsMatchIn(context) -> Role.BALANCE
         limitContext.containsMatchIn(context) -> Role.LIMIT
         else -> Role.PRIMARY
