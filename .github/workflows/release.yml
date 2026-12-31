@@ -106,6 +106,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           VERSION="${{ steps.meta.outputs.version }}"
+          node scripts/set-android-version-code.mjs "$VERSION"
           mkdir -p dist
           chmod +x android/gradlew
           # x86/x86_64 are emulator-only, so the released APK ships ARM only:

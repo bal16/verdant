@@ -15,7 +15,7 @@
     },
     "android": {
       "package": "dev.blly.verdant",
-      "versionCode": 2,
+      "versionCode": 20062,
       "adaptiveIcon": {
         "backgroundColor": "#09090B",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

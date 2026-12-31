@@ -194,3 +194,18 @@ Catatan:
 - Klik badge membuka dialog konfirmasi Add App di Obtainium — bukan install otomatis penuh. Setelah user konfirmasi sekali, update berikutnya bisa otomatis dari Obtainium.
 - Prerelease (`-rc`) tetap perlu toggle include prereleases di pengaturan aplikasi Obtainium milik user; default-nya Obtainium hanya melacak rilis stabil.
 - Self-badge tidak perlu listing di direktori Obtainium. Redirect page pihak Obtainium membawa analytics/ad script — pilihan sadar untuk kemudahan link dari GitHub.
+
+## Konvensi versionCode
+
+Android memutuskan update/downgrade dari integer `versionCode`, bukan dari string `version`. Karena itu `versionCode` **tidak di-increment manual berurutan** (angka urut manual rawan tabrakan saat dua branch/release berjalan paralel), melainkan **diturunkan deterministik dari versionName**:
+
+```text
+versionCode = major*1_000_000 + minor*10_000 + patch*100 + stage
+stage: alpha.N = N (1-29), beta.N = 30+N, rc.N = 60+N, final = 90
+```
+
+Contoh: `0.2.0-rc.1` → `20061`, `0.2.0-rc.2` → `20062`, `0.2.0` → `20090`, `0.2.1-alpha.1` → `20101`.
+
+- Script: `scripts/set-android-version-code.mjs` — jalankan setelah bump `version` di `app.json`/`package.json` untuk menyinkronkan `app.json`. Workflow rilis menjalankannya lagi setelah `expo prebuild`, jadi APK yang terbit selalu memakai nilai turunan.
+- Jangan edit `versionCode` manual. Mengubah semver saja cukup; urutan code dijamin monoton selama versi tidak pernah turun.
+- Riwayat: rilis awal sampai `0.2.0-rc.2` memakai code manual kecil (`1`, lalu `2`). Nilai turunan (`>= 10090`) jauh di atasnya, jadi jalur upgrade tetap monoton.
