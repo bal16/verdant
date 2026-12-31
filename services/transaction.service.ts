@@ -4,6 +4,11 @@ import { db } from "@/db/client";
 import { Categories, Tombstones, Transactions, Wallets } from "@/db/schema";
 import type { CreateTransactionInput } from "@/db/validation";
 import { createLogger } from "@/lib/logger";
+import {
+  type DuplicateCandidate,
+  type DuplicateMatch,
+  findPossibleDuplicateTransactions as matchPossibleDuplicateTransactions,
+} from "@/lib/notification-duplicate";
 import type { Category } from "./category.service";
 import {
   applyLedgerMovement,
@@ -306,6 +311,75 @@ export const getTransactionsByMonth = (month: Date, walletId?: string): Transact
   } catch (error) {
     logger.error("Failed to fetch transactions by month", { err: error, cause: error });
     throw new Error("Failed to fetch transactions by month", { cause: error });
+  }
+};
+
+export type PossibleDuplicateTransaction = Pick<
+  Transaction,
+  "id" | "type" | "amount" | "notes" | "transactionDate"
+> & { duplicateMatch: DuplicateMatch };
+
+export const findPossibleDuplicateTransactions = (
+  candidate: DuplicateCandidate,
+): PossibleDuplicateTransaction[] => {
+  try {
+    const candidateDate =
+      candidate.transactionDate instanceof Date
+        ? candidate.transactionDate
+        : new Date(candidate.transactionDate);
+
+    const windowStart = new Date(
+      candidateDate.getFullYear(),
+      candidateDate.getMonth(),
+      candidateDate.getDate() - 1,
+      0,
+      0,
+      0,
+      0,
+    );
+    const windowEnd = new Date(
+      candidateDate.getFullYear(),
+      candidateDate.getMonth(),
+      candidateDate.getDate() + 1,
+      23,
+      59,
+      59,
+      999,
+    );
+
+    const rows = db
+      .select({
+        id: Transactions.id,
+        type: Transactions.type,
+        amount: Transactions.amount,
+        notes: Transactions.notes,
+        transactionDate: Transactions.transactionDate,
+      })
+      .from(Transactions)
+      .where(
+        and(
+          eq(Transactions.type, candidate.type),
+          eq(Transactions.amount, candidate.amount),
+          gte(Transactions.transactionDate, windowStart),
+          lte(Transactions.transactionDate, windowEnd),
+        ),
+      )
+      .all();
+
+    const matches = matchPossibleDuplicateTransactions(candidate, rows);
+    const byId = new Map(rows.map((row) => [row.id, row]));
+
+    return matches.flatMap((match) => {
+      const row = byId.get(match.id);
+      if (!row) return [];
+      return [{ ...row, duplicateMatch: match }];
+    });
+  } catch (error) {
+    logger.error("Failed to find possible duplicate transactions", {
+      err: error,
+      cause: error,
+    });
+    throw new Error("Failed to find possible duplicate transactions", { cause: error });
   }
 };
 

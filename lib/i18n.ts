@@ -155,6 +155,36 @@ const resources = {
       cloud_data_local_until_signin: "Your data stays on this device until you sign in.",
       data_section: "Data",
       account_sync_section: "Account & sync",
+      quick_insert_section: "Quick Insert (Android)",
+      quick_insert_listener_access: "Notification access",
+      quick_insert_enabled: "Verdant can read notifications from selected apps",
+      quick_insert_disabled: "Notification access is off",
+      quick_insert_post_notifications: "Notifications permission",
+      quick_insert_permission_granted: "Verdant can show review notifications",
+      quick_insert_permission_not_granted: "Allow notifications to see draft review prompts",
+      quick_insert_on: "On",
+      quick_insert_off: "Off",
+      quick_insert_intro:
+        "Optional. Verdant can suggest a transaction draft from notifications of apps you select. You always review and save manually.",
+      quick_insert_privacy_warning_title: "Sensitive Android permission",
+      quick_insert_privacy_warning:
+        "Android Notification Access is powerful. Before filtering, the service may technically receive other notifications. Verdant drops non-allowlisted apps natively and does not store or upload raw notification text. Only draft fields (amount, type, merchant, time) are kept temporarily on-device and deleted after save, ignore, dismiss, or a short timeout.",
+      quick_insert_request_notifications: "Allow notifications",
+      quick_insert_open_access_settings: "Open access settings",
+      quick_insert_refresh_status: "Refresh status",
+      quick_insert_allowlist_title: "Allowed apps (package names)",
+      quick_insert_allowlist_help:
+        "Only packages you add are parsed. All other notifications are dropped natively before parsing/storage. Default is empty. Example for testing: id.spike.bankalpha",
+      quick_insert_package_placeholder: "e.g. id.spike.bankalpha",
+      quick_insert_add_package: "Add",
+      quick_insert_remove_package: "Remove package",
+      quick_insert_allowlist_empty:
+        "No apps allowed yet. Quick Insert will not parse notifications until you add a package.",
+      quick_insert_allowlist_invalid:
+        "Package name was not accepted. Use a valid Android package name.",
+      quick_insert_disclosure_title: "Privacy & disclosure",
+      quick_insert_disclosure_body:
+        "Turn on Notification Quick Insert (Android only, optional). Verdant reads notifications only from bank/e-wallet apps you select to prefill a transaction draft. Verdant never auto-saves transactions. Notification text is not uploaded and is not stored; only the draft fields (amount, type, merchant, time) are kept temporarily on your device and deleted after you save, ignore, dismiss, or after a short timeout. Android’s Notification Access permission is powerful—other notifications may be technically visible to the service before filtering—so enable this only if you trust Verdant. You can turn it off anytime in Android Settings.",
       backup_restore: "Backup & restore",
       backup_export_label: "Export",
       backup_restore_label: "Restore",
@@ -211,6 +241,16 @@ const resources = {
       discard_changes_title: "Discard changes?",
       discard_changes_message: "The amount and notes you entered will be lost.",
       discard: "Discard",
+      quick_insert_draft_missing:
+        "This quick-insert draft is no longer available. You can still enter the transaction manually.",
+      quick_insert_duplicate_title: "Possible duplicate",
+      quick_insert_duplicate_message:
+        "A similar transaction was already recorded. Review it before saving this draft.",
+      quick_insert_duplicate_summary: "{{type}} · {{amount}} · {{date}} · {{merchant}}",
+      quick_insert_duplicate_more: "+{{count}} more similar transaction(s)",
+      quick_insert_duplicate_review: "Review existing",
+      quick_insert_duplicate_save_anyway: "Save anyway",
+      quick_insert_duplicate_discard_draft: "Discard draft",
       wallet: "Wallet",
       from_wallet: "From Wallet",
       to_wallet: "To Wallet",
@@ -476,6 +516,37 @@ const resources = {
       cloud_data_local_until_signin: "Data Anda tetap di perangkat ini sampai Anda masuk.",
       data_section: "Data",
       account_sync_section: "Akun & sinkronisasi",
+      quick_insert_section: "Quick Insert (Android)",
+      quick_insert_listener_access: "Akses notifikasi",
+      quick_insert_enabled: "Verdant dapat membaca notifikasi dari aplikasi yang dipilih",
+      quick_insert_disabled: "Akses notifikasi mati",
+      quick_insert_post_notifications: "Izin notifikasi",
+      quick_insert_permission_granted: "Verdant dapat menampilkan notifikasi review",
+      quick_insert_permission_not_granted:
+        "Izinkan notifikasi untuk melihat permintaan review draf",
+      quick_insert_on: "Aktif",
+      quick_insert_off: "Mati",
+      quick_insert_intro:
+        "Opsional. Verdant dapat menyarankan draf transaksi dari notifikasi aplikasi yang Anda pilih. Anda selalu memeriksa dan menyimpan secara manual.",
+      quick_insert_privacy_warning_title: "Izin Android yang sensitif",
+      quick_insert_privacy_warning:
+        "Akses Notifikasi Android bersifat sensitif. Sebelum disaring, layanan secara teknis bisa menerima notifikasi lain. Verdant membuang aplikasi yang tidak ada di daftar izinkan secara native dan tidak menyimpan atau mengunggah teks notifikasi mentah. Hanya field draf (nominal, jenis, merchant, waktu) yang disimpan sementara di perangkat dan dihapus setelah disimpan, diabaikan, ditutup, atau setelah batas waktu singkat.",
+      quick_insert_request_notifications: "Izinkan notifikasi",
+      quick_insert_open_access_settings: "Buka pengaturan akses",
+      quick_insert_refresh_status: "Muat ulang status",
+      quick_insert_allowlist_title: "Aplikasi yang diizinkan (nama package)",
+      quick_insert_allowlist_help:
+        "Hanya package yang Anda tambahkan yang diparse. Semua notifikasi lain dibuang secara native sebelum parsing/penyimpanan. Default kosong. Contoh untuk tes: id.spike.bankalpha",
+      quick_insert_package_placeholder: "mis. id.spike.bankalpha",
+      quick_insert_add_package: "Tambah",
+      quick_insert_remove_package: "Hapus package",
+      quick_insert_allowlist_empty:
+        "Belum ada aplikasi yang diizinkan. Quick Insert tidak akan memproses notifikasi sampai Anda menambah package.",
+      quick_insert_allowlist_invalid:
+        "Nama package tidak diterima. Gunakan nama package Android yang valid.",
+      quick_insert_disclosure_title: "Privasi & disclosure",
+      quick_insert_disclosure_body:
+        "Aktifkan Quick Insert dari notifikasi (khusus Android, opsional). Verdant membaca notifikasi hanya dari aplikasi bank/e-wallet yang Anda pilih untuk mengisi draf transaksi. Verdant tidak pernah menyimpan transaksi otomatis. Teks notifikasi tidak dikirim ke server dan tidak disimpan; hanya field draf (nominal, jenis, merchant, waktu) disimpan sementara di perangkat Anda lalu dihapus setelah disimpan, diabaikan, ditutup, atau kedaluwarsa. Izin Akses Notifikasi Android bersifat sensitif—secara teknis notifikasi lain bisa terlihat oleh layanan sebelum disaring—jadi aktifkan hanya jika Anda percaya Verdant. Anda bisa mematikan kapan saja di Pengaturan Android.",
       backup_restore: "Backup & restore",
       backup_export_label: "Ekspor",
       backup_restore_label: "Pulihkan",
@@ -532,6 +603,16 @@ const resources = {
       discard_changes_title: "Buang perubahan?",
       discard_changes_message: "Nominal dan catatan yang sudah Anda isi akan hilang.",
       discard: "Buang",
+      quick_insert_draft_missing:
+        "Draf quick-insert ini tidak tersedia lagi. Anda masih bisa memasukkan transaksi secara manual.",
+      quick_insert_duplicate_title: "Kemungkinan duplikat",
+      quick_insert_duplicate_message:
+        "Transaksi serupa sudah tercatat. Periksa dulu sebelum menyimpan draf ini.",
+      quick_insert_duplicate_summary: "{{type}} · {{amount}} · {{date}} · {{merchant}}",
+      quick_insert_duplicate_more: "+{{count}} transaksi serupa lainnya",
+      quick_insert_duplicate_review: "Periksa yang ada",
+      quick_insert_duplicate_save_anyway: "Tetap simpan",
+      quick_insert_duplicate_discard_draft: "Buang draf",
       wallet: "Dompet",
       from_wallet: "Dari Dompet",
       to_wallet: "Ke Dompet",

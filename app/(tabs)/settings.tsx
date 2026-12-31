@@ -10,6 +10,7 @@ import { BackupRestoreSheet } from "@/components/settings/backup-restore-sheet";
 import { CloudStatusRow } from "@/components/settings/cloud-status-row";
 import { SettingRow } from "@/components/settings/setting-row";
 import { PreferencesSection } from "@/components/settings/preferences-section";
+import { QuickInsertSection } from "@/components/settings/quick-insert-section";
 import { SecuritySection } from "@/components/settings/security-section";
 import { UserCard } from "@/components/settings/user-card";
 import {
@@ -96,6 +97,8 @@ export default function Settings() {
             trailing={<Ionicons name="chevron-forward" size={16} color={mutedColor} />}
           />
         </View>
+
+        <QuickInsertSection />
 
         {/* Security */}
         <SectionTitle title={t("security")} />

@@ -21,6 +21,7 @@ import { hasPin } from "@/services/secure-pin.service";
 import { useSettingsStore } from "@/store/useSettingsStore";
 import migrations from "@/drizzle/migrations";
 import "@/global.css";
+import { QuickInsertBridge } from "@/components/notification/quick-insert-bridge";
 import {
   PlusJakartaSans_400Regular,
   PlusJakartaSans_500Medium,
@@ -145,6 +146,7 @@ function AppLockGate({ children }: { children: React.ReactNode }) {
 
   return (
     <View style={{ flex: 1 }}>
+      <QuickInsertBridge />
       {children}
       {isLocked && <AppLockScreen onUnlock={handleUnlock} />}
     </View>
