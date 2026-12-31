@@ -96,6 +96,8 @@ out += `  }
     assertAccepted("com.jago.digitalBanking", "Jago", "Pengirim Sintetis telah mengirim Rp15.717 ke kamu. Butuh bantuan? Silakan Tanya Jago di 1500 746.", "income", 15_717L, "Pengirim Sintetis")
     assertAccepted("com.shopeepay.id", "Saldo ShopeePay Diterima", "Rp25.000 telah diterima dari Pengirim Sintetis. Klik untuk cek rinciannya.", "income", 25_000L, "Pengirim Sintetis")
     assertRejected("com.shopeepay.id", "Pembayaran sebesar Rp48.500 berhasil", "Pembayaran sebesar Rp48.500 dengan ShopeePay telah berhasil.", "missing_merchant")
+    assertRejected("com.jago.digitalBanking", "Jago", "Rp25.000 telah dipindahkan dari Kantong Kantong Utama ke Kantong Contoh.", "missing_direction")
+    assertRejected("com.jago.digitalBanking", "Jago", "Kamu menarik Rp25.000 dari Kantong Contoh. Butuh bantuan? Silakan Tanya Jago di 1500 746.", "missing_direction")
     assertRejected("id.spike.ewalletgamma", "E-Wallet Gamma", "Pengingat tagihan langganan AwanCampur Rp89.000 jatuh tempo pada 20/12/2026.", "bill_reminder")
     assertRejected("id.spike.bankbeta", "Beta Bank", "Low balance alert: balance IDR 42,500.00. Top up to avoid disruptions.", "balance_reminder")
     assertRejected("id.spike.bankbeta", "Beta Bank", "Payment request: Kedai Kopi Luma asks for IDR 45,000.00. Approve to pay.", "request_money")

@@ -191,6 +191,27 @@ describe("parser hardening synthetic regressions", () => {
     if (!result.ok) assert.equal(result.reason, "missing_merchant");
   });
 
+  it("abstains on Jago internal pocket transfers and withdrawals", () => {
+    // Synthetic generalized versions of own-pocket movement pushes.
+    const moved = parseNotification(
+      "com.jago.digitalBanking",
+      "Jago",
+      "Rp25.000 telah dipindahkan dari Kantong Kantong Utama ke Kantong Contoh.",
+      POST_TIME,
+    );
+    assert.equal(moved.ok, false);
+    if (!moved.ok) assert.equal(moved.reason, "missing_direction");
+
+    const withdrawn = parseNotification(
+      "com.jago.digitalBanking",
+      "Jago",
+      "Kamu menarik Rp25.000 dari Kantong Contoh. Butuh bantuan? Silakan Tanya Jago di 1500 746.",
+      POST_TIME,
+    );
+    assert.equal(withdrawn.ok, false);
+    if (!withdrawn.ok) assert.equal(withdrawn.reason, "missing_direction");
+  });
+
   it("still rejects genuine bill and balance reminders", () => {
     const bill = parseNotification(
       "id.spike.ewalletgamma",
