@@ -210,3 +210,82 @@ Plan asks for: "user already recorded the transaction manually before tapping th
 3. Validate real shade tap path (not explicit intent) with stable UI automation or manual stopwatch.
 4. Implement and test duplicate-warning guard in Verdant prefill path (design in §7.3).
 5. Capture permission system warning wording on a device where uiautomator/accessibility dump works, or via manual screenshot/redaction.
+
+## 11. Follow-up closure pass (2026-12-31, continued) — real shade tap, duplicate guard prototype, permission/funnel edges
+
+This pass closes the remaining Task 4 spike gaps that are feasible in the standalone spike. It does **not** claim Verdant/Expo integration, real bank notifications, or human usability validation.
+
+### 11.1 Real notification shade tap path (investigated + verified)
+
+**Question:** why did the earlier exploratory shade tap produce no `prefill_opened` and `orphan_draft_cleaned`?
+
+**Evidence from investigation (code + device):**
+- `OwnNotificationHelper.contentPendingIntent` builds an explicit `Intent(MainActivity)` with action `dev.blly.verdant.notifspike.action.OPEN`, extra `draftId`, and flags `FLAG_ACTIVITY_SINGLE_TOP|FLAG_ACTIVITY_CLEAR_TOP`. `MainActivity` is `singleTop` and handles `onNewIntent`/`onCreate` by calling `handleIntent()` before `refreshAndCleanup()`. The PendingIntent carries the draftId (confirmed by `dumpsys notification --noredact`: contentIntent exists for draft `d-myata9zr-2`, extras include `draftId=String (d-myata9zr-2)`).
+- The earlier failure signature (`orphan_draft_cleaned` and no `prefill_opened`) means MainActivity resumed with an intent that did **not** contain the draftId. That is consistent with tapping the wrong shade row / not delivering the notification content PendingIntent (the shade also contained synthetic sender notifications `id.spike.bankalpha` 1001/1002/1003). The spike code path itself was not the cause.
+- Real spike bug found and fixed in `/tmp/opencode/notif-spike`: `refreshAndCleanup()` aggressively deleted drafts when the own notification was no longer active. This was unsafe because a content-intent tap auto-cancels the notification (`autoCancel=true`, REASON_CLICK) while the draft must survive for prefill review; it could also wipe a draft when MainActivity resumed without the draftId. **Fix:** removed orphan-draft deletion based on missing active own notification; TTL + explicit consume/ignore/dismiss/discard/revoke are the cleanup backstops. Added diagnostic logs: `handle_intent action=... draftId=... autoConsume=...` and `refresh_cleanup openedDraftId=... activeDrafts=... activeOwnNotifs=... expired=...`.
+
+**Rebuild/install (offline):**
+- `JAVA_HOME=/home/bal/App/android/jdks/jdk-17.0.2 ANDROID_HOME=/home/bal/App/android/Sdk /home/bal/.gradle/wrapper/dists/gradle-8.11.1-bin/bpt9gzteqjrbo1mjrsomdt32c/gradle-8.11.1/bin/gradle :app:assembleDebug --offline` (BUILD SUCCESSFUL)
+- `adb -s 27191JEGR12158 install -r /tmp/opencode/notif-spike/app/build/outputs/apk/debug/app-debug.apk` (Success)
+
+**Real shade tap proof (device UI, adb-controlled):**
+1. Posted synthetic debit via sender: `adb -s 27191JEGR12158 shell am start -n id.spike.bankalpha/.SendActivity --es mode debit`.
+2. Observed draft creation: `draft_created id=d-myatsa6i-1 type=expense amount=25000 template=synthetic_qris_v1` at `1798676899.730` (device epoch logcat), T0 command=`1798676899307` ms, post->draft=423ms. Own notification posted (`notificationId=1026143540`).
+3. Expanded shade and located actual spike row via UI dump: `cmd statusbar collapse` / `cmd statusbar expand-notifications` / `uiautomator dump /sdcard/spike_uidump2.xml` (worked in this state). UI dump showed `Transaction detected` / `Tap to review and fill the form. Nothing is saved automatically.` bounds `[231,715][996,765]` and `[231,786][996,889]` in `com.android.systemui`; tapped content area `input tap 500 800` (above actions container starting at y=889, not the Ignore action).
+4. Result logs (epoch):
+   - `TAP_T0=1798676940357`
+   - `handle_intent action=dev.blly.verdant.notifspike.action.OPEN draftId=d-myatsa6i-1 autoConsume=false` at `1798676940.513` (+156ms)
+   - `prefill_opened draftId=d-myatsa6i-1 type=expense amount=25000 template=synthetic_qris_v1` at `1798676940.522` (+165ms)
+   - `refresh_cleanup openedDraftId=d-myatsa6i-1 activeDrafts=1 activeOwnNotifs=0 expired=0` at `1798676940.522/0.525` (draft survived despite auto-cancelled notification)
+   - `own_notification_clicked_keep_draft draftId=d-myatsa6i-1 reason=1` at `1798676940.533` (+176ms, REASON_CLICK)
+
+**Additional real shade tap proof (before fix build, stale draft):** with existing draft `d-myata9zr-2` visible in shade, `TAP_T0=1798676516611`, `prefill_opened draftId=d-myata9zr-2 ...` at `1798676516.709` (+98ms), `own_notification_clicked_keep_draft reason=1` at `1798676516.724`. This confirms the PendingIntent delivery path worked on-device; the earlier exploratory failure was a wrong-target tap / procedure issue.
+
+**Interpretation:** real shade tap -> PendingIntent -> MainActivity prefill works on Pixel 6a/API 37 for the spike notification. The previous miss was not a PendingIntent/content-intent bug. The orphan-cleanup race/over-deletion was a real spike bug and is fixed in spike source.
+
+### 11.2 Duplicate-entry guard prototype (standalone spike only)
+
+**Implementation (spike-only, not Verdant):**
+- Added `SpikeTxStore.kt` (SharedPreferences `spike_quick_insert_txs`, structured records only: `type, amount, merchantNormalized, merchantDisplay, transactionDate, savedAt, sourceDraftId`; no raw notification text/title).
+- On prefill open, spike checks for possible duplicate: same `type` + same `amount` + same normalized merchant + same local day or ±1 calendar day.
+- On Save (`Consume shown draft (simulate Save)` / `ACTION_SAVE`), if duplicates exist the save is blocked and warning is shown (non-blocking choice, no auto-save).
+- Warning UI: visible "⚠ Possible duplicate: similar transaction already recorded (...)" plus actions **Review existing** / **Save anyway (duplicate override)** / **Discard draft**. `Save anyway` records tx and removes draft; `Discard` removes draft without tx record.
+- Added automation actions for deterministic evidence: `ACTION_SAVE`, `ACTION_SAVE_ANYWAY`, `ACTION_DISCARD`, `ACTION_CONSUME` (now also records tx).
+
+**Probe sequence (real device, synthetic):**
+1. Posted debit (`id.spike.bankalpha` mode `debit`, Kopi Sintetis Rp25.000) -> `draft_created id=d-myau0u40-1 type=expense amount=25000 template=synthetic_qris_v1` (1798677298.811).
+2. Saved draft D1 via CONSUME action -> `draft_consumed_simulated_save draftId=d-myau0u40-1 existed=true auto=true txId=tx-myau0z5c-1` (1798677305.331).
+3. Posted same synthetic debit again -> new draft `d-myau13mq-2` created (1798677311.147). (No repost-window dedupe because D1 was removed after save; this models "user already recorded / re-detected" case.)
+4. Opened D2 (explicit intent, same prefill path) -> `duplicate_warning action=prefill_open draftId=d-myau13mq-2 matches=1 firstReason=same_day_same_type_amount_merchant` and `prefill_opened ...` (1798677318.890).
+5. Tried normal Save (`ACTION_SAVE`) -> blocked: `duplicate_warning action=save_blocked draftId=d-myau13mq-2 matches=1 firstReason=same_day_same_type_amount_merchant` (1798677325.390); draft remained (`activeDrafts=1`).
+6. Chose Save anyway (`ACTION_SAVE_ANYWAY`) -> `draft_consumed_simulated_save draftId=d-myau13mq-2 existed=true override=true txId=tx-myau1jea-2` (1798677331.572).
+7. Posted same debit again -> draft `d-myau1ojt-3` (1798677338.252).
+8. Opened D3 -> `duplicate_warning action=prefill_open draftId=d-myau1ojt-3 matches=2 firstReason=same_day_same_type_amount_merchant` (1798677344.707).
+9. Discarded D3 (`ACTION_DISCARD`) -> `draft_discarded_simulated_cancel draftId=d-myau1ojt-3 existed=true` (1798677350.838); no tx record added.
+10. Confirmed tx store contains exactly 2 records (the two saves) and no record for discarded D3.
+
+**Result:** duplicate warning/blocking/override/discard flow works in standalone spike prototype. This is design evidence only; Verdant integration would need a real transaction DB query, UI in AddTransaction prefill, and category/wallet-aware duplicate presentation.
+
+### 11.3 Permission wording / funnel edge checks
+
+**System notification-access wording (captured partially):**
+- Opened `android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS` on device and captured screenshot `/tmp/opencode/nl_settings.png` (OCR via `tesseract`): settings page title "Notification read, reply and c..." with "Verdant Notif Spike" listed.
+- Tapped Verdant Notif Spike row (uiautomator dump unavailable: `ERROR: null root node returned by UiTestAutomationBridge`; used screenshot+OCR bounding box to locate row) and captured `/tmp/opencode/nl_warning.png`. OCR (garbled but readable) showed the per-app access screen: "Verdant Notif Spike / Verdant Quick Insert Spike / Allow notification access" and capability descriptions including "Real-time" ("Ongoing communication from apps in use, navigation, phone calls and more"), "Conversations" ("SMS, text messages and other communications"), "Notifications" ("May ring or vibrate..." / "Silent" / "Notifications that never make sound or vibrations"), and "See all apps / Change settings for each app that sends notifications". Exact pixel-perfect wording is in the screenshot; OCR was used only as local text extraction aid.
+- Listener remained enabled after opening/back (`settings get secure enabled_notification_listeners` still contained `dev.blly.verdant.notifspike`).
+
+**POST_NOTIFICATIONS denied edge (spike app only):**
+- `adb -s 27191JEGR12158 shell pm revoke dev.blly.verdant.notifspike android.permission.POST_NOTIFICATIONS` (confirmed `granted=false`).
+- Triggered synthetic `credit` sender notification. Logs: `own_notification action=post draftId=d-myau4dzd-4 notificationId=781027231` and `draft_created id=d-myau4dzd-4 type=income amount=150000 template=synthetic_transfer_in_v1` (1798677464.530/531). No crash.
+- `cmd notification list` showed no visible `dev.blly.verdant.notifspike` notification (`NO_SPIKE_NOTIF_VISIBLE`) — OS suppressed posting without POST_NOTIFICATIONS, but spike did not crash and draft was still created in store.
+- Restored: `adb -s 27191JEGR12158 shell pm grant dev.blly.verdant.notifspike android.permission.POST_NOTIFICATIONS` (confirmed granted). Test draft discarded.
+
+**Revocation/cleanup confirmation:** existing evidence (Task 1/3/4 earlier) showed `cmd notification disallow_listener` + onResume clears drafts. During this pass, toggling listener off/on also triggered `listener_disconnected enabled=false` / `listener_disconnected_revoked_cleared_drafts` (observed during debugging) — confirming drafts are cleared when access is revoked/disabled. (Listener toggle was restored to enabled.)
+
+### 11.4 Updated limitations / next steps
+
+- **Still not measured:** human shade-find/read/verify/edit timing, comprehension/trust, real Verdant AddTransaction category/wallet/DB/App Lock flow, real bank notification templates on-device.
+- **Real shade tap now verified** for the spike's own notification (content PendingIntent delivered draftId; prefill opened). Earlier miss was procedure/targeting, not PendingIntent wiring.
+- **Duplicate guard is spike-only prototype.** It uses an in-spike synthetic tx log, not Verdant DB. It proves UX/logic shape (warn, review, save anyway, discard) but not production integration.
+- **Uiautomator dump is unreliable on this device/session** (`null root node` most of the time); shade/notification inspection worked once when shade was expanded. Screenshots + dumpsys notification/logcat used as evidence.
+- **No secrets/raw notification text logged or stored.** Only structured fields/hashes/ids.
+- **Device left clean:** `dev.blly.verdant.notifspike` listener enabled, POST_NOTIFICATIONS granted; `dev.blly.verdant` untouched (versionName 1.0.0). No reboot, no airplane mode, no tethering changes.
