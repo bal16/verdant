@@ -93,7 +93,7 @@ out += `  }
     assertAccepted("id.spike.ewalletgamma", "E-Wallet Gamma", "Pembayaran langganan Rp55.000 di AwanCampur berhasil.", "expense", 55_000L, "AwanCampur")
     assertAccepted("id.spike.bankalpha", "Bank Alpha", "Pembayaran tagihan listrik Rp250.000 di PLN berhasil.", "expense", 250_000L, "PLN")
     assertAccepted("id.spike.ewalletdelta", "E-Wallet Delta", "Top up Rp100.000 di Dompet Gamma berhasil.", "expense", 100_000L, "Dompet Gamma")
-    assertAccepted("com.jago.digitalBanking", "Jago", "Pengirim Sintetis telah mengirim Rp15.717 ke kamu. Butuh bantuan? Silakan Tanya Jago di 1500 746.", "income", 15_717L, "Pengirim Sintetis")
+    assertAccepted("com.jago.digitalBanking", "Jago", "Pengirim Sintetis Uji telah mengirim Rp15.717 ke kamu. Butuh bantuan? Silakan Tanya Jago di 1500 746.", "income", 15_717L, "Pengirim Sintetis Uji")
     assertAccepted("com.shopeepay.id", "Saldo ShopeePay Diterima", "Rp25.000 telah diterima dari Pengirim Sintetis. Klik untuk cek rinciannya.", "income", 25_000L, "Pengirim Sintetis")
     assertRejected("com.shopeepay.id", "Pembayaran sebesar Rp48.500 berhasil", "Pembayaran sebesar Rp48.500 dengan ShopeePay telah berhasil.", "missing_merchant")
     assertRejected("com.jago.digitalBanking", "Jago", "Rp25.000 telah dipindahkan dari Kantong Kantong Utama ke Kantong Contoh.", "missing_direction")

@@ -95,7 +95,7 @@ describe("parser hardening synthetic regressions", () => {
     const credit = parseNotification(
       "id.co.bri.brimo",
       "BRImo",
-      "Sobat BRI! Dana Rp10.130 masuk ke rekening 348500000000001 pada 19/07/2023 16:16:19 KET.:NBMB",
+      "Sobat BRI! Dana Rp25.000 masuk ke rekening 348500000000001 pada 31/12/2026 13:07:14 KET.:200001012_OB_1000000000000001",
       POST_TIME,
     );
     assert.equal(credit.ok, false);
@@ -154,14 +154,14 @@ describe("parser hardening synthetic regressions", () => {
     const result = parseNotification(
       "com.jago.digitalBanking",
       "Jago",
-      "Pengirim Sintetis telah mengirim Rp15.717 ke kamu. Butuh bantuan? Silakan Tanya Jago di 1500 746.",
+      "Pengirim Sintetis Uji telah mengirim Rp15.717 ke kamu. Butuh bantuan? Silakan Tanya Jago di 1500 746.",
       POST_TIME,
     );
     assert.equal(result.ok, true);
     if (!result.ok) return;
     assert.equal(result.type, "income");
     assert.equal(result.amount, 15_717);
-    assert.equal(result.merchant, "Pengirim Sintetis");
+    assert.equal(result.merchant, "Pengirim Sintetis Uji");
   });
 
   it("parses a ShopeePay incoming balance notification with the sender as merchant", () => {
