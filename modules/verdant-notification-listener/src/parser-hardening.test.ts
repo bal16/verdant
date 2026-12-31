@@ -128,6 +128,27 @@ describe("parser hardening synthetic regressions", () => {
     if (!result.ok) assert.equal(result.reason, "balance_reminder");
   });
 
+  it("abstains on Flip transfer notifications without an amount", () => {
+    // Synthetic redacted versions of Flip outgoing push patterns.
+    const bankTransfer = parseNotification(
+      "id.flip",
+      "Transaksi #FT00000001 berhasil",
+      "Transaksi ke BCA dengan tujuan PENGGUNA SINTETIS telah selesai diproses",
+      POST_TIME,
+    );
+    assert.equal(bankTransfer.ok, false);
+    if (!bankTransfer.ok) assert.equal(bankTransfer.reason, "missing_amount");
+
+    const productBuy = parseNotification(
+      "id.flip",
+      "Transaksi #DPP00000001 berhasil",
+      "Transaksi Listrik Prabayar (PLN 200.000) sudah selesai diproses",
+      POST_TIME,
+    );
+    assert.equal(productBuy.ok, false);
+    if (!productBuy.ok) assert.equal(productBuy.reason, "missing_amount");
+  });
+
   it("still rejects genuine bill and balance reminders", () => {
     const bill = parseNotification(
       "id.spike.ewalletgamma",

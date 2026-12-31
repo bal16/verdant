@@ -11,7 +11,7 @@
 | Tokopedia (buyer) | Push, email, SMS (configurable channels) | `Pembayaran pesanan Rp128.500 berhasil`; email: `Pesananmu Rp128.500 sudah dibayar` | Seller: payment completion → earnings balance after settlement period; push copy not found verbatim | No (order only) | Illustrative (Moni) + official help |
 | BRImo | Push popup in app; **WhatsApp/SMS real-time** transaction notifications | `Sobat BRI! Dana Rp1.500 keluar dari rekening ****… pada [datetime] KET.…(2SMS) [period]` (user-provided push screenshot, redacted) | `Sobat BRI! Dana Rp10.130 masuk ke rekening ****… pada [datetime] KET.:NBMB` (user-provided push screenshot, redacted) | No merchant; account + datetime + KET reference | Verbatim push pattern (user-provided, redacted) + WA screenshots |
 | Bank Jago | Push in app; **email** notification to Maker per transaction | Push wording hint: “notifikasi uang berhasil dikirim” (Jago pay page) | Moni illustrative QRIS example (same normalized pattern as BRImo/ShopeePay) | Claimed yes for payments (illustrative) | Mixed: official KB/email + illustrative |
-| Flip | Push + email receipt; in-app status screens | In-app receipt: `Transaksi Berhasil` / `Transaction Successfully Processed`; email bukti transfer | Top-up incoming exists (“Transaksi Incoming” in Flip terms); push copy not found verbatim | Receipt shows destination; push copy unknown | Official help (status/email), push copy unknown |
+| Flip | Push + email receipt; in-app status screens | Push (user-provided, generalized): `Transaksi #FT<id> berhasil` / `Transaksi ke <BANK> dengan tujuan <NAME> telah selesai diproses` — **no amount** (except product buys like `(PLN 200.000)`) | Top-up incoming exists (“Transaksi Incoming” in Flip terms); push copy not observed | Destination bank + recipient name/VA code; amount usually absent | Official help (status/email) + user-provided push screenshot (redacted/generalized) |
 
 ## Per-app details
 
@@ -53,10 +53,11 @@
 
 ### Flip
 - Official Flip Help (article 7382, “Apa arti status transaksi”): status `Berhasil` means the sent money reached the destination account; on success the user receives an email transfer receipt. Refund guide (25706): user gets a notification once refund succeeds and can view the receipt in-app.
-- In-app receipt screens in public help screenshots read `Transaksi Berhasil`, `Transaction Successfully Processed`, `Transaksi berhasil diproses` with amount, destination bank/account, and fees — these are **in-app/email receipts**, not verified push copy.
+- In-app receipt screens in public help screenshots read `Transaksi Berhasil`, `Transaction Successfully Processed`, `Transaksi berhasil diproses` with amount, destination bank/account, and fees — these are **in-app/email receipts**, not push copy.
+- Outgoing push example (user-provided Flip push screenshot, 2026-12-31; recipient names and transaction IDs generalized/redacted here): title `Transaksi #FT<digits> berhasil`, body `Transaksi ke <BANK> dengan tujuan <RECIPIENT NAME> telah selesai diproses`. Variants observed in the same stack: `Transaksi ke BRI dengan tujuan BRIVA <code> …` (virtual-account destination) and a bill/product purchase `Transaksi #DPP<digits> berhasil` / `Transaksi Listrik Prabayar (PLN 200.000) sudah selesai diproses`. Critically, the bank-transfer pushes carry **no amount** (only the PLN product example embeds an amount, without a currency token). Many such pushes can stack with different transaction IDs.
 - Flip transfers to its pooling accounts historically generate bank SMS such as `Transfer Berhasil … Ke FLIP TECH LENTERA Rp…` (visible in a help.flip.id screenshot) — that is the **originating bank’s** SMS, not a Flip push.
-- Moni has no Flip page (404 at moni.id/catat-otomatis/flip), and no verbatim Flip push text was found in this pass. Incoming Flip-to-Flip/top-up push copy remains **unknown**.
-- Parser fit: if Flip push follows the receipt wording (`Transaksi berhasil … Rp… ke [bank/tujuan]`), current rules likely parse amount/direction; merchant extraction from bank names would need dedicated cases before allowlisting Flip.
+- Moni has no Flip page (404 at moni.id/catat-otomatis/flip). Incoming Flip-to-Flip/top-up push copy remains **unknown** (not observed).
+- Parser fit: Flip outgoing pushes currently abstain `missing_amount` (no `Rp/IDR` amount token), which is the safe outcome — amount/destination-bank-only drafts would be wrong. Viable Flip quick-insert would need the amount from email/in-app receipts, a different channel than push. Do not allowlist Flip for amount extraction from push text alone.
 
 ## Parser implications
 
