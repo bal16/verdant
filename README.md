@@ -27,7 +27,7 @@ Three design choices shape most of the codebase, and they are worth knowing befo
 
 1. **IDR integers are the storage format.** Every amount, balance, and budget limit is stored as a whole IDR integer, never as a float, so ledger arithmetic cannot accumulate rounding error. Display currencies (IDR, USD, EUR) are virtual: the UI converts amounts for presentation and form input, then converts back to IDR integers on save.
 2. **Balance changes are atomic.** Creating, editing, or deleting a transaction moves the affected wallet balances inside one SQLite transaction (see `services/ledger.service.ts`). A transfer updates both wallets or neither.
-3. **Local sync is explicit.** JSON export/import uses last-write-wins merging with tombstones for deletions, applied in foreign-key-safe order (`categories` → `wallets` → `budgets` → `transactions`), followed by a full wallet balance recalculation. Cloud sync is planned for v1.1 (see `docs/PRD.md`).
+3. **Local sync is explicit.** JSON export/import uses last-write-wins merging with tombstones for deletions, applied in foreign-key-safe order (`categories` → `wallets` → `budgets` → `transactions`), followed by a full wallet balance recalculation. Optional cloud sync (v1.1) is implemented locally in `web/` and the mobile client, with deployment deferred (see `docs/PRD.md`); local JSON sync remains the offline path.
 
 ## Features
 
@@ -37,6 +37,8 @@ Three design choices shape most of the codebase, and they are worth knowing befo
 - **Budgets:** per-category limits for daily, weekly, or monthly periods with a 10-segment progress meter and an uncapped spent percentage. Analytics lists the budgets overlapping the viewed month.
 - **Analytics:** 8-week income/expense trend, expense donut with synchronized legend selection and drill-down, weekday spending totals, and a cashflow summary with month-over-month comparison.
 - **App Lock:** biometrics-first unlock with a hashed 4-digit PIN stored in the device secure store, persisted cooldown after failed attempts, and re-lock when returning from the background.
+- **Notification Quick Insert (Android, optional):** reads notifications only from user-selected bank/e-wallet apps to prefill a transaction draft on-device; it never auto-saves, and draft fields are deleted after save, ignore, dismiss, or a short timeout.
+- **Cloud sync and web dashboard (v1.1, implemented locally; deployment deferred):** Google sign-in gated by an invite allowlist, batch last-write-wins push/pull, a web dashboard with read-only finance pages and account/admin panels, plus API tokens and an MCP endpoint in `web/`.
 - **Localization and themes:** English and Indonesian UI strings, Light/Dark/System themes, and virtual display currency conversion for the countries and currencies above.
 
 ## Tech stack
@@ -50,6 +52,7 @@ Three design choices shape most of the codebase, and they are worth knowing befo
 | State | Zustand stores, persisted preferences via AsyncStorage | 5 |
 | Styling | NativeWind (Tailwind classes) with an Obsidian/Emerald theme | NativeWind 4, Tailwind 3 |
 | Security | expo-local-authentication, expo-secure-store, expo-crypto | SDK 54 releases (~17 / ~15 / ~15) |
+| Cloud sync (optional) | Better Auth (Google + invite allowlist), TanStack Start dashboard in `web/` | better-auth 1.7, TanStack Start 1.169 |
 | Motion and sheets | Reanimated, Gesture Handler, Gorhom bottom sheet | Reanimated 4 |
 | Localization | i18next + react-i18next (`en`, `id`) | i18next 26 |
 | Base UI primitives | AniUI component set, installed per component and owned by this repo | see `components/ui/` |
@@ -106,12 +109,14 @@ pnpm exec tsc --noEmit
 | --- | --- |
 | `app/` | Expo Router routes and layouts only. A route segment is a file name. |
 | `components/ui/` | AniUI primitives (the base design system). New primitives are installed with the AniUI CLI (`pnpm dlx @aniui/cli add <component>`), not hand-written. |
-| `components/<feature>/` | Feature UI: `dashboard`, `transactions`, `analytics`, `budgets`, `wallets`, `onboarding`, `settings`, `app-lock`. |
+| `components/<feature>/` | Feature UI: `dashboard`, `transactions`, `analytics`, `budgets`, `wallets`, `notification`, `onboarding`, `settings`, `app-lock`, and shared UI in `shared/`. |
 | `hooks/` | Custom React hooks (`useX`). |
 | `store/` | Zustand stores for global and persisted client state. |
 | `services/` | Database and business operations. No UI. Functions are standalone named exports, for example `getWallets`, `createTransaction`. |
-| `lib/` | Shared utilities with no database access: `cn`, formatters, logger, i18n config, event bus. |
-| `db/` | Drizzle schema (`schema.ts`), client, Zod validation (`validation.ts`), and seeds. Generated migrations under `drizzle/` are committed together with schema changes and never edited by hand. |
+| `lib/` | Shared utilities with no database access: `cn`, formatters, logger, i18n config, event bus, cloud sync helpers. |
+| `db/` | Drizzle schema (`schema.ts`), client, and Zod validation (`validation.ts`). Onboarding presets and optional demo seeds live in `services/onboarding.service.ts`. Generated migrations under `drizzle/` are committed together with schema changes and never edited by hand. |
+| `modules/` | Native Expo modules, currently `verdant-notification-listener` for Android notification filtering. |
+| `web/` | Optional cloud sync backend + web dashboard (Bun-only, separate toolchain; see `web/README.md`). |
 | `docs/` | Product requirements, feature specifications, architecture notes, and progress trackers. |
 
 ## Documentation
@@ -123,6 +128,7 @@ pnpm exec tsc --noEmit
 - [docs/adr/0001-visual-theme-obsidian-emerald.md](./docs/adr/0001-visual-theme-obsidian-emerald.md): visual theme decision record
 - [docs/todo/](./docs/todo/): project progress tracker (in progress, planned, completed)
 - [DEPLOY.md](./DEPLOY.md): local EAS builds and deployment profiles
+- [web/README.md](./web/README.md): cloud sync backend and web dashboard setup
 
 ## Getting started with the code
 
